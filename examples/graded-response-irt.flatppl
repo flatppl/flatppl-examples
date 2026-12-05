@@ -1,0 +1,50 @@
+%%%
+# Samejima's graded-response model
+
+Five people complete three tasks scored 1 (no credit), 2 (partial credit), or
+3 (full credit). In this item response model, each item has a positive
+discrimination $a_i$ and two ordered thresholds $b_{i1} < b_{i2}$.
+For a person with ability $\theta_p$,
+
+$$\Pr(Y_{pi} \le k) = \operatorname{invlogit}\!\left(a_i(b_{ik}-\theta_p)\right),
+\qquad k=1,2.$$
+
+At the first threshold, the person has a 50% chance of earning any credit.
+At the second, they have a 50% chance of earning full credit. Higher
+discrimination makes both transitions sharper.
+%%%
+flatppl_compat = "0.1"
+
+# Synthetic ratings, one row per person and item.
+responses = table(
+    person = [1, 1, 1,  2, 2, 2,  3, 3, 3,  4, 4, 4,  5, 5, 5],
+    item   = [1, 2, 3,  1, 2, 3,  1, 2, 3,  1, 2, 3,  1, 2, 3],
+    rating = [1, 1, 1,  2, 1, 2,  1, 2, 2,  2, 3, 3,  3, 2, 3],
+)
+
+# The standard Normal ability population fixes the origin and unit of the scale.
+# Positive discrimination makes higher ability favour higher scores on every item.
+ability        ~ iid(Normal(0.0, 1.0), 5)
+discrimination ~ iid(LogNormal(0.0, 0.5), 3)
+midpoint       ~ iid(Normal(0.0, 1.0), 3)
+gap            ~ iid(LogNormal(0.0, 0.5), 3)
+
+Pi_prior = lawof(record(ability = ability, discrimination = discrimination, midpoint = midpoint, gap = gap))
+
+# Each item's thresholds sit half its positive gap on either side of its midpoint.
+lower = midpoint .- 0.5 .* gap
+lower_logit = discrimination[responses.item] .* (lower[responses.item] .- ability[responses.person])
+logit_gap = discrimination .* gap
+
+# The middle probability is invlogit(z + w) - invlogit(z), factored to retain
+# precision when both cumulative probabilities are close to one.
+rating_law(z, w) = Categorical([
+    invlogit(z),
+    invlogit(z + w) * invlogit(-z) * (-expm1(-w)),
+    invlogit(-z - w),
+])
+rating ~ rating_law.(lower_logit, logit_gap[responses.item])
+
+K_model = kernelof(record(rating = rating), ability, discrimination, midpoint, gap)
+L = likelihoodof(K_model, record(rating = responses.rating))
+Pi_post = bayesupdate(L, Pi_prior)
