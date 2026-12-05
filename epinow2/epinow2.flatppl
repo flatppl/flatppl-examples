@@ -45,6 +45,28 @@ n_seed  = 14  % Generation interval cutoff in days
 modes   = 45  % Gaussian process basis functions
 basis_coordinates = cartpow(reals, modes)
 
+# The GP amplitude, correlation length and reporting dispersion have separate priors.
+alpha_prior_mean = data.prior[1]
+alpha_prior_sd = data.prior[2]
+rho_prior_meanlog = data.prior[3]
+rho_prior_sdlog = data.prior[4]
+dispersion_prior_mean = data.prior[5]
+dispersion_prior_sd = data.prior[6]
+first_Rt_prior_meanlog = data.r0_prior[1]
+first_Rt_prior_sdlog = data.r0_prior[2]
+
+# EpiNow2 applies each delay prior on every observed day. The product has the
+# same Normal kernel with standard deviation divided by sqrt(n_obs).
+gt_shape_prior_mean = data.delay_mean[1]
+gt_rate_prior_mean = data.delay_mean[2]
+inc_meanlog_prior_mean = data.delay_mean[3]
+inc_sdlog_prior_mean = data.delay_mean[4]
+delay_scale = data.delay_sd ./ sqrt(n_obs)
+gt_shape_prior_sd = delay_scale[1]
+gt_rate_prior_sd = delay_scale[2]
+inc_meanlog_prior_sd = delay_scale[3]
+inc_sdlog_prior_sd = delay_scale[4]
+
 alpha = elementof(posreals)                  % GP amplitude
 rho   = elementof(interval(0, 60))           % GP correlation length in days
 eta   = elementof(basis_coordinates)         % Standard normal basis weights
@@ -88,27 +110,24 @@ report_history = transmission.report_history(infections, report_pmf, lengthof(da
 expected_reports = transmission.reports(report_history, Rt, weekday_share, weekday)  % Expected daily reports
 y ~ NegativeBinomial2.(expected_reports[indicesof(observed.cases)], 1 / dispersion^2)
 
-# EpiNow2 applies each delay prior on every observed day. The product has the
-# same Normal kernel with standard deviation divided by sqrt(n_obs).
-delay_scale = data.delay_sd ./ sqrt(n_obs)
 initial_guess = max(0, log(sum(observed.cases[indicesof(zeros(7))]) / 7))
-alpha_prior = truncate(Normal(data.prior[1], data.prior[2]), posreals)
-rho_prior   = truncate(LogNormal(data.prior[3], data.prior[4]), interval(0, 60))
+alpha_prior = truncate(Normal(alpha_prior_mean, alpha_prior_sd), posreals)
+rho_prior   = truncate(LogNormal(rho_prior_meanlog, rho_prior_sdlog), interval(0, 60))
 eta_prior   = iid(Normal(0, 1), modes)
 
 # Keep the original prior on day-one Rt after changing to R_mean. Conditional
 # on the GP path, log(R_mean) = log(first_Rt) + mean_log_path.
-R_mean_draw ~ LogNormal(data.r0_prior[1] + mean_log_path, data.r0_prior[2])
+R_mean_draw ~ LogNormal(first_Rt_prior_meanlog + mean_log_path, first_Rt_prior_sdlog)
 gp_prior = joint(alpha = alpha_prior, rho = rho_prior, eta = eta_prior)
 mean_given_gp = kernelof((R_mean = R_mean_draw), alpha, rho, eta)
 Pi_gp = jointchain(gp_prior, mean_given_gp)
 Pi_other = joint(
-    dispersion = truncate(Normal(data.prior[5], data.prior[6]), posreals),
+    dispersion = truncate(Normal(dispersion_prior_mean, dispersion_prior_sd), posreals),
     initial_infections = Normal(initial_guess, 2),
-    gt_shape = truncate(Normal(data.delay_mean[1], delay_scale[1]), posreals),
-    gt_rate  = truncate(Normal(data.delay_mean[2], delay_scale[2]), posreals),
-    inc_meanlog = Normal(data.delay_mean[3], delay_scale[3]),
-    inc_sdlog = truncate(Normal(data.delay_mean[4], delay_scale[4]), posreals),
+    gt_shape = truncate(Normal(gt_shape_prior_mean, gt_shape_prior_sd), posreals),
+    gt_rate  = truncate(Normal(gt_rate_prior_mean, gt_rate_prior_sd), posreals),
+    inc_meanlog = Normal(inc_meanlog_prior_mean, inc_meanlog_prior_sd),
+    inc_sdlog = truncate(Normal(inc_sdlog_prior_mean, inc_sdlog_prior_sd), posreals),
     weekday_share = Dirichlet(ones(7))
 )
 Pi_prior = joint(Pi_gp, Pi_other)
@@ -125,8 +144,8 @@ Pi_post_domain = cartprod(
 Pi_post_input = (
     alpha = 0.01, rho = 21.0, dispersion = 0.2, eta = zeros(modes),
     R_mean = 2.0, initial_infections = initial_guess,
-    gt_shape = data.delay_mean[1], gt_rate = data.delay_mean[2],
-    inc_meanlog = data.delay_mean[3], inc_sdlog = data.delay_mean[4], weekday_share = ones(7) ./ 7
+    gt_shape = gt_shape_prior_mean, gt_rate = gt_rate_prior_mean,
+    inc_meanlog = inc_meanlog_prior_mean, inc_sdlog = inc_sdlog_prior_mean, weekday_share = ones(7) ./ 7
 )
 
 ###
