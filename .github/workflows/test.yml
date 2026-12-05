@@ -17,10 +17,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build the current compiler
         run: cargo install --git https://github.com/flatppl/flatppl-rust --locked --features stablehlo flatppl-cli
-      - name: Prepare the pinned community ODE module
+      - name: Prepare pinned community modules
+        env:
+          FLATPPL_TRUST: "1"
         run: |
-          echo 'ode = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/main.flatppl")' > "$RUNNER_TEMP/ode.flatppl"
-          FLATPPL_TRUST=1 flatppl prepare "$RUNNER_TEMP/ode.flatppl"
+          flatppl prepare posteriordb/lotka_volterra.flatppl
+          flatppl prepare epinow2/epinow2.flatppl
       - name: Infer every example
         run: |
           python3 - <<'PY'
