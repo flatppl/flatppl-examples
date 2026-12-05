@@ -10,38 +10,53 @@ A scan carries the mean and precision through the observed outcomes.
 %%%
 flatppl_compat = "0.1"
 
+# Outcomes are inputs to belief updating; only the separate choices are scored.
 u_data = [1, 0, 1, 1, 0, 0]
+
 choice_data = [1, 0, 1, 0, 1, 0]
 
-omega ~ Normal(-2, 1)
-log_noise ~ Normal(0, 0.5)
-action_noise = exp(log_noise)
+# omega controls belief-process variance; the choice temperature controls response noise.
+omega ~ Normal(-2, 1)  % Log belief-process variance
+log_noise ~ Normal(0, 0.5)  % Log choice temperature
+action_noise = exp(log_noise)  % Positive choice temperature
 
 # Unit coupling, zero drift, unit autoconnection, and unit time steps.
 # The probability node uses ClassicUpdate: precision updates before the mean.
 prediction_variance(precision, omega) = 1 / precision + exp(omega)
-posterior_precision(mean, precision, omega) = 1 / prediction_variance(precision, omega) + invlogit(mean) * (1 - invlogit(mean))
+posterior_precision(mean, precision, omega) = (
+    1 / prediction_variance(precision, omega) +
+    invlogit(mean) * (1 - invlogit(mean))
+)
 step(mean, precision, input, omega) = (
     mean = mean + (input - invlogit(mean)) / posterior_precision(mean, precision, omega),
     precision = posterior_precision(mean, precision, omega)
 )
 
+# Begin with neutral log odds and unit precision.
 s0 = (mean = 0, precision = 1)
 update(state, input, omega) = step(state.mean, state.precision, input, omega)
+# Carry the updated belief into the next outcome, retaining the state after each input.
 states = scan(update, s0, u_data, omega)
+
 state_mean(state) = state.mean
 state_precision(state) = state.precision
+
 means = state_mean.(states)
 precisions = state_precision.(states)
-choice_probability = invlogit.(means ./ action_noise)
-choice ~ Bernoulli.(choice_probability)
+# Larger action_noise makes choices less decisive at the same updated log odds.
+choice_probability = invlogit.(means ./ action_noise)  % Choice probabilities after updating
+choice ~ Bernoulli.(choice_probability)  % Modeled binary choices
 
 prior = lawof((omega = omega, log_noise = log_noise))
-forward_kernel = kernelof((choice = choice), omega, log_noise)
-L = likelihoodof(forward_kernel, (choice = choice_data))
-posterior = bayesupdate(L, prior)
 
+forward_kernel = kernelof((choice = choice), omega, log_noise)
+L = likelihoodof(forward_kernel, (choice = choice_data))  % Likelihood of the observed choices
+posterior = bayesupdate(L, prior)  % Posterior learning and choice parameters
+
+# These functions expose how fitted parameters change the learner's belief trajectories.
 mean_trajectory = functionof(means, omega)
 precision_trajectory = functionof(precisions, omega)
 choice_probabilities = functionof(choice_probability, omega, log_noise)
+
+# A parameter point for comparing trajectories and choice probabilities.
 default_pars = (omega = -2, log_noise = 0)

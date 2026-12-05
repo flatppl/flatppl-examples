@@ -8,18 +8,19 @@ $x$. For observation $i$ in group $g_i$:
 $$\eta_i = a_{g_i} + b\,x_i,\qquad p_i = \operatorname{invlogit}(\eta_i),\qquad y_i \sim \mathrm{Bernoulli}(p_i).$$
 
 Ported from a PyMC model. Placeholder data: $G = 3$ groups, $N = 6$
-observations.
+observations. The posterior learns the common slope and how much the group
+intercepts differ, while sharing information between groups.
 %%%
 flatppl_compat = "0.1"
 
-# --- Data (placeholders) ---
+# Six binary outcomes with a predictor and a 1-based group label for each row.
 G = 3
 x_data     = [-1.2, 0.4, 1.1, -0.3, 0.8, 2.0]
 group_data = [1, 2, 3, 1, 2, 3]          # group label in 1..G for each obs
 y_data     = [0, 1, 1, 0, 1, 1]          # binary outcome for each obs
 
-# --- Priors ---
-mu_a ~ Normal(0.0, 1.0)
+# Group intercepts vary around a learned population mean.
+mu_a ~ Normal(0.0, 1.0)  % Population mean intercept
 
 %%%
 Group-intercept scale. PyMC specified Gamma by MEAN/SD (mu=2, sigma=1);
@@ -28,25 +29,23 @@ rate = mu/sigma^2 = 2.
 %%%
 sigma_a ~ Gamma(shape = 4.0, rate = 2.0)
 
-% Per-group intercepts: G iid draws sharing mean mu_a and scale sigma_a
-a ~ iid(Normal(mu_a, sigma_a), G)
+a ~ iid(Normal(mu_a, sigma_a), G)  % Intercepts for the three groups
 
-% Heavy-tailed slope prior: location-scale Student-t, nu=3, mu=0, sigma=2.5
-b ~ locscale(StudentT(3.0), 0.0, 2.5)
+# A heavy-tailed slope prior allows larger predictor effects than a Normal prior.
+b ~ locscale(StudentT(3.0), 0.0, 2.5)  % Shared slope: Student-t with 3 degrees of freedom and scale 2.5
 
 Pi_prior = lawof(record(mu_a = mu_a, sigma_a = sigma_a, a = a, b = b))
 
-# --- Linear predictor and likelihood ---
 %%%
 a[group_data] gathers each observation's group intercept (array-of-indices
 subset selection); broadcast the affine map and the link over observations.
 %%%
 eta = a[group_data] .+ b .* x_data
-p   = invlogit.(eta)
+p   = invlogit.(eta)  % Success probabilities
 
 y ~ Bernoulli.(p)
 
-# --- Posterior assembly ---
+# Score the six outcomes, retaining uncertainty in the population and group parameters.
 K_model = kernelof(record(y = y), mu_a = mu_a, sigma_a = sigma_a, a = a, b = b) % Forward kernel (observation model)
-L              = likelihoodof(K_model, record(y = y_data))
-Pi_post      = bayesupdate(L, Pi_prior)
+L = likelihoodof(K_model, record(y = y_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior group intercepts and common slope

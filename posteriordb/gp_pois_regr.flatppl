@@ -9,21 +9,28 @@ target.
 %%%
 flatppl_compat = "0.1"
 
+# Count k at each of the eleven input locations x.
 N = 11
 data = load_data("data/gp_pois_regr.json", cartprod(
     x = cartpow(reals, N), k = cartpow(nonnegintegers, N)))
-distance_sq = (addaxes(data.x, 0, 1) .- addaxes(data.x, 1, 0)).^2
+distance_sq = (addaxes(data.x, 0, 1) .- addaxes(data.x, 1, 0)).^2   % Squared distances between all pairs
 
-rho ~ Gamma(shape = 25, rate = 4)
-alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))
+rho ~ Gamma(shape = 25, rate = 4)   % Length scale in the units of x
+alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))   % Marginal GP amplitude
 f_tilde ~ iid(Normal(0, 1), N)
+
+# The Cholesky factor maps the independent standard Normals into correlated
+# log rates. Their covariance is the factor times its transpose.
 covariance = alpha^2 .* exp.(-0.5 .* distance_sq ./ rho^2) + 1e-10 * eye(N)
 f = lower_cholesky(covariance) * f_tilde
+
+# Exponentiating the field gives a positive Poisson rate at each location.
 y ~ Poisson.(exp.(f))
 
 Pi_prior = lawof(record(rho = rho, alpha = alpha, f_tilde = f_tilde))
 K_model = kernelof(record(y = y), rho = rho, alpha = alpha, f_tilde = f_tilde)
 L = likelihoodof(K_model, record(y = data.k))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(rho = posreals, alpha = posreals, f_tilde = cartpow(reals, N))
 Pi_post_input = record(rho = 5.7, alpha = 2.9, f_tilde = zeros(N))

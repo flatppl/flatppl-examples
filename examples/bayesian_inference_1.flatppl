@@ -11,37 +11,34 @@ variants 3–4 (disintegration and restriction).
 %%%
 flatppl_compat = "0.1"
 
-# Prior distributions
+# Independent beliefs about the two parameters are combined into a record measure.
 theta1_dist = Normal(0, 1)
 theta2_dist = Exponential(1)
 Pi_prior = joint(theta1 = theta1_dist, theta2 = theta2_dist)
 
-# Prior variates
+# The observations constrain abs(theta1), not its sign; theta2 also sets the mean.
 theta1 = elementof(reals)
 theta2 = elementof(nonnegreals)
 
-# Deterministic computation
+# The ten observations share mean a = 5 * theta2 and scale b = abs(theta1) * theta2.
 c = 5                   % Scaling factor
 f_a = par -> c * par    % Scale by c
 f_b = fn(abs(_) * _)    % abs(arg1) * arg2
 a = f_a(theta2)
 b = f_b(theta1, theta2)
 
-% Forward kernel (observation model)
-K_model = functionof(joint(obs = iid(Normal(mu = a, sigma = b), 10)))
+K_model = functionof(joint(obs = iid(Normal(mu = a, sigma = b), 10)))  % Forward kernel (observation model)
 
-# Observed data
+# Ten repeated measurements, all scored under the same Normal law.
 D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9] % Observed data
 
-# Likelihood and posterior
-% The likelihood
-L = likelihoodof(K_model, record(obs = D))
-% Non-normalized posterior
-Pi_post = bayesupdate(L, Pi_prior)
+# Holding the observations fixed turns the forward kernel into a function of theta1 and theta2.
+L = likelihoodof(K_model, record(obs = D))  % Likelihood for the ten measurements
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior for theta1 and theta2
 
-# Preset points:
+# Compare the likelihood at these two parameter choices.
 theta_default = record(theta1 = 0.5,  theta2 = 1.0) % Default parameter point
-theta_alt = record(theta1 = -1.5, theta2 = fixed(0.8)) % Alternative parameter point
+theta_alt = record(theta1 = -1.5, theta2 = fixed(0.8)) % Alternative point with theta2 fixed
 
-# Preset domain:
-Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2)) % Parameter space
+# A finite plotting window, distinct from the full prior support.
+Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2)) % Likelihood plotting domain

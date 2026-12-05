@@ -12,26 +12,27 @@ the array language, not a probabilistic model.
 %%%
 flatppl_compat = "0.1"
 
+# Two fixed matrices: A has two rows and three columns; B has three rows and two columns.
 A = rowstack([[1, 3, 5], [9, 5, 1]])
 B = rowstack([[1, 0], [0, 1], [1, 1]])
 
-# Matrix multiplication
-C = aggregate(sum, [.i, .k], A[.i, .j] * B[.j, .k])
+# Keep row .i and column .k; summing over .j gives the usual matrix product.
+C = aggregate(sum, [.i, .k], A[.i, .j] * B[.j, .k])  % Matrix product
 # → C = [[6, 8], [10, 6]]
 
-# Weighted sum of squared differences, reducing over .j
+# Compare each row of A with each column of B, weighting the middle entry twice.
 w = [1, 2, 1]
-D = aggregate(sum, [.i, .k], (A[.i, .j] - B[.j, .k])^2 * w[.j])
+D = aggregate(sum, [.i, .k], (A[.i, .j] - B[.j, .k])^2 * w[.j])  % Weighted squared distances
 # → D = [[34, 25], [114, 113]]
 
-# Column-wise variance of a matrix
-V = aggregate(var, [.j], A[.i, .j])
+# Keep columns and reduce the two rows using the sample variance.
+V = aggregate(var, [.j], A[.i, .j])  % Column sample variances
 # → V = [32, 2, 8]
 
-# Row-wise sum with one fixed column
-S = aggregate(sum, [.i], A[.i, 1])
+# With column 1 fixed, no reduced axis remains: this returns the first column.
+S = aggregate(sum, [.i], A[.i, 1])  % First column
 # → S = [1, 9]
 
-# Product over .j of (A + B) entries: prod-reduction over two matrices
-P = aggregate(prod, [.i, .k], A[.i, .j] + B[.j, .k])
+# The same retained axes can use a product instead of a sum.
+P = aggregate(prod, [.i, .k], A[.i, .j] + B[.j, .k])  % Products across the shared axis
 # → P = [[36, 24], [100, 108]]

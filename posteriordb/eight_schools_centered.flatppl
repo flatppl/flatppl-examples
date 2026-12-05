@@ -7,18 +7,23 @@ comparing inference methods. The normalized half-Cauchy adds log(2) to Stan's ta
 %%%
 flatppl_compat = "0.1"
 
+# One estimated treatment effect y and known standard error sigma per school.
 J = 8
 data = load_data("data/eight_schools.json", cartprod(
     y = cartpow(reals, J), sigma = cartpow(posreals, J)))
 
-mu ~ Normal(0, 5)
-tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))
+mu ~ Normal(0, 5)   % Population mean treatment effect
+tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))   % Between-school standard deviation
 theta ~ iid(Normal(mu, tau), J)
+
+# A school with a large standard error contributes less information about
+# its own theta, so the common distribution has more influence on its estimate.
 y ~ Normal.(theta, data.sigma)
 
 Pi_prior = lawof(record(theta = theta, mu = mu, tau = tau))
 K_model = kernelof(record(y = y), theta = theta, mu = mu, tau = tau)
 L = likelihoodof(K_model, record(y = data.y))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(theta = cartpow(reals, J), mu = reals, tau = posreals)
 Pi_post_input = record(theta = zeros(J), mu = 0.0, tau = 5.0)

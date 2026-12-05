@@ -8,10 +8,15 @@ sole fitted parameter. Impossible sizes retain zero likelihood.
 %%%
 flatppl_compat = "0.1"
 
+# Five helpers report how many questionnaires were returned. The number
+# originally sent by each helper is unknown and shared across helpers.
 data = load_data("data/Survey_data.json", cartprod(
     nmax = posintegers, m = posintegers, k = cartpow(nonnegintegers, 5)))
 
-theta ~ Uniform(unitinterval)
+theta ~ Uniform(unitinterval)   % Probability that one questionnaire is returned
+
+# Draw five counts conditional on one population size. Mixing afterwards
+# averages their joint likelihood over the same n for all five counts.
 counts(n, theta) = iid(Binomial(n, theta), 5)
 possible_sizes = indicesof(zeros(500))
 population_weights = ones(500)
@@ -21,5 +26,6 @@ Pi_prior = lawof(record(theta = theta))
 K_model = kernelof(record(y = y), theta = theta)
 L = likelihoodof(K_model, record(y = data.k))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(theta = unitinterval)
 Pi_post_input = record(theta = 0.1)

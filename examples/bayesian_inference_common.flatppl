@@ -1,11 +1,12 @@
-# Common definitions for some Bayesian inference examples
+# Shared building blocks for Bayesian inference variants 3 and 4.
+# The importing model supplies c; this module exposes the same priors and maps as variants 1 and 2.
 
 priors = load_module("bayesian_inference_priors.flatppl")
-# Prior distributions
+# Re-export the parameter laws so callers can use common.theta1_dist and common.theta2_dist.
 theta1_dist = priors.theta1_dist
 theta2_dist = priors.theta2_dist
 
-# Deterministic functions
-c = external(reals)    % Scaling factor
-f_a = par -> c * par    % Scale by c
-f_b = fn(abs(_) * _)    % abs(arg1) * arg2
+# c is supplied by load_module rather than assigned a prior here.
+c = external(reals)    % Externally supplied mean multiplier
+f_a = par -> c * par    % Observation mean as a function of theta2
+f_b = fn(abs(_) * _)    % Observation scale from theta1 and theta2

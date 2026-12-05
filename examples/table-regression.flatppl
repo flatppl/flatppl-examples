@@ -7,15 +7,28 @@ The posterior infers an intercept, two slopes, and the residual scale.
 %%%
 flatppl_compat = "0.1"
 reg = standard_module("regression", "0.1")
-data = table(x1 = [0.0, 1.0, 0.0, 1.0], x2 = [0.0, 0.0, 1.0, 1.0], response = [1.0, 2.0, 0.0, 1.0])
-% Four observation rows, two predictor columns
-x = colstack([data.x1, data.x2])
-alpha ~ Normal(0.0, 2.0)
-beta ~ iid(Normal(0.0, 2.0), 2)
-sigma ~ LogNormal(0.0, 0.5)
+
+# Each response stays beside its two predictor values in a single table.
+data = table(
+    x1 = [0.0, 1.0, 0.0, 1.0],
+    x2 = [0.0, 0.0, 1.0, 1.0],
+    response = [1.0, 2.0, 0.0, 1.0]
+)
+x = colstack([data.x1, data.x2])  % Four observation rows, two predictor columns
+
+# The two slopes multiply columns of x; alpha shifts every row.
+alpha ~ Normal(0.0, 2.0)  % Intercept
+beta ~ iid(Normal(0.0, 2.0), 2)  % Slopes for x1 and x2
+sigma ~ LogNormal(0.0, 0.5)  % Residual standard deviation
+
+# NormalGLM builds the response-vector law from the whole design matrix.
 y ~ reg.NormalGLM(x, alpha, beta, sigma)
+
 Pi_prior = lawof(record(alpha = alpha, beta = beta, sigma = sigma))
-K_model = kernelof(record(y = y), alpha = alpha, beta = beta, sigma = sigma)
-L = likelihoodof(K_model, record(y = data.response))
-Pi_post = bayesupdate(L, Pi_prior)
+
+K_model = kernelof(record(y = y), alpha = alpha, beta = beta, sigma = sigma)  % Forward kernel (observation model)
+L = likelihoodof(K_model, record(y = data.response))  % Likelihood of the response column
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior coefficients and residual scale
+
+# This preset reproduces the four responses exactly in its predicted means.
 L_input = record(alpha = 1.0, beta = [1.0, -1.0], sigma = 0.5)

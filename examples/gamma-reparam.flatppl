@@ -16,6 +16,7 @@ introduces no new machinery; the record body is what makes it multi-output.
 %%%
 flatppl_compat = "0.1"
 
+# Five repeated measurements share an unknown location and positive noise scale.
 y_data = [1.8, 2.3, 1.1, 2.9, 2.0]
 n = lengthof(y_data)
 
@@ -23,18 +24,18 @@ n = lengthof(y_data)
 # this is a multi-output function (spec §05).
 gamma_shape_rate(mu, sd) = record(shape = mu^2 / sd^2, rate = mu / sd^2)
 
-# --- Priors ---
-mu ~ Normal(0.0, 5.0)
+# A broad location prior is combined with a Gamma prior on the noise scale.
+mu ~ Normal(0.0, 5.0)  % Observation mean
 
 # Observation scale, specified by mean and sd and reparameterized on the
 # fly: the result record auto-splats into Gamma's shape/rate arguments.
-sigma ~ Gamma(gamma_shape_rate(2.0, 1.0))
+sigma ~ Gamma(gamma_shape_rate(2.0, 1.0))  % Noise-scale prior with mean 2 and SD 1
 
 Pi_prior = lawof(record(mu = mu, sigma = sigma))
 
-# --- Likelihood ---
-y ~ iid(Normal(mu, sigma), n)
+# The Gamma distribution is a prior for sigma; the measured values themselves are Normal.
+y ~ iid(Normal(mu, sigma), n)  % Repeated Normal observations
 
 K_model = kernelof(record(y = y), mu = mu, sigma = sigma) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = y_data))
-Pi_post = bayesupdate(L, Pi_prior)
+L = likelihoodof(K_model, record(y = y_data))  % Likelihood of the five measurements
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior mean and noise scale

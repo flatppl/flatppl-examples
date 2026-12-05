@@ -9,6 +9,7 @@ lognormal errors. The four positive parameters retain Stan's Cauchy densities.
 flatppl_compat = "0.1"
 ode = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/main.flatppl")
 
+# C_hat contains measured concentrations after a dose D, in a compartment of volume V.
 N = 20
 data = load_data("data/one_comp_mm_elim_abs.json", cartprod(t0 = reals, D = reals, V = reals,
     times = cartpow(reals, N), C_hat = cartpow(posreals, N)))
@@ -19,24 +20,33 @@ fractions = indicesof(zeros(substeps)) ./ substeps
 # Use shorter steps just after dosing, when the concentration changes fastest.
 subgrid(i) = knots[i] .+ (data.times[i] - knots[i]) .* ifelse(i == 1, fractions.^2, fractions)
 grid = cat([data.t0], joinblocks(subgrid.(indicesof(data.times))))
-observations = 1 .+ substeps .* indicesof(data.times)
+observations = 1 .+ substeps .* indicesof(data.times)   % Solution rows at the measurement times
 
-k_a = elementof(posreals)
-K_m = elementof(posreals)
-V_m = elementof(posreals)
-sigma = elementof(posreals)
+k_a = elementof(posreals)     % First-order absorption rate
+K_m = elementof(posreals)     % Concentration at half the maximum elimination rate
+V_m = elementof(posreals)     % Maximum elimination rate
+sigma = elementof(posreals)   % Standard deviation of log concentration
 positive_cauchy = truncate(Cauchy(0, 1), posreals)
-Pi_prior = joint(k_a = positive_cauchy, K_m = positive_cauchy, V_m = positive_cauchy, sigma = positive_cauchy)
+Pi_prior = joint(k_a = positive_cauchy, K_m = positive_cauchy,
+    V_m = positive_cauchy, sigma = positive_cauchy)
 
-# At the initial time zero, the first forward step uses the post-dose right limit.
+###
+After dosing, absorption supplies drug at rate $D k_a e^{-k_a t}$.
+Elimination removes it at rate $V_m C/(K_m+C)$, which approaches $V_m$
+at high concentration. Dividing the net flow by volume gives $\dot C$.
+At time zero the first forward step uses the post-dose right limit.
+###
 rate(t, c, p) = [(ifelse(t >= 0, data.D * p.k_a * exp(-p.k_a * t), 0.0) -
     p.V_m * c[1] / (p.K_m + c[1])) / data.V]
 trajectory(ka, km, vm) = rowstack(ode.vern7(rate, [0.0], grid, record(k_a = ka, K_m = km, V_m = vm)))
 C = trajectory(k_a, K_m, V_m)
+
+# The ODE concentrations are the medians of the lognormal measurements.
 concentration ~ LogNormal.(log.(C[observations, 1]), sigma)
 
 K_model = kernelof(concentration, k_a = k_a, K_m = K_m, V_m = V_m, sigma = sigma)
 L = likelihoodof(K_model, data.C_hat)
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(k_a = posreals, K_m = posreals, V_m = posreals, sigma = posreals)
 Pi_post_input = record(k_a = 1.0, K_m = 1.0, V_m = 1.0, sigma = 0.2)

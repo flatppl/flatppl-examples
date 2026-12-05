@@ -20,19 +20,18 @@ shrinkage differs across players.
 %%%
 flatppl_compat = "0.1"
 
-# --- Data (placeholders) ---
+# Each pair gives hits out of at-bats; uneven opportunities lead to unequal precision.
 at_bats_data = [45, 45, 45, 60, 20, 100, 15, 250]
 hits_data    = [12, 15, 10, 18,  8,  29,  6,  71]
 N = 8
 
-# --- Population hyperpriors ---
-% League-wide mean batting rate, on the unit interval
-phi ~ Uniform(interval(0.0, 1.0))
+# Learn both the league-wide rate and the spread of individual player rates.
+phi ~ Uniform(interval(0.0, 1.0))  % League-wide mean batting rate, on the unit interval
 
 %%%
-Concentration of individual rates around $\phi$. A broad Gamma (mean
-$\approx 40$): small $\kappa$ pools the players hard toward $\phi$, large
-$\kappa$ lets each $\theta_i$ follow its own data.
+Concentration of individual rates around $\phi$, with a broad Gamma prior
+of mean $40$. Larger $\kappa$ concentrates the population more tightly
+around $\phi$; smaller $\kappa$ allows more variation between players.
 %%%
 kappa ~ Gamma(2.0, 0.05)
 
@@ -40,15 +39,15 @@ kappa ~ Gamma(2.0, 0.05)
 alpha = phi * kappa
 beta  = (1.0 - phi) * kappa
 
-# --- Per-player rates (partially pooled) ---
-theta ~ iid(Beta(alpha, beta), N)
+# Every player draws a rate from the same learned Beta population.
+theta ~ iid(Beta(alpha, beta), N)  % Player-specific batting rates
 
 Pi_prior = lawof(record(phi = phi, kappa = kappa, theta = theta))
 
-# --- Likelihood: hits out of at-bats, broadcast over players ---
-y ~ Binomial.(at_bats_data, theta)
+# Match each player to their own number of opportunities and batting rate.
+y ~ Binomial.(at_bats_data, theta)  % Modeled hit counts
 
-# --- Posterior assembly ---
+# The observed hits update both the player rates and the population governing them.
 K_model = kernelof(record(y = y), phi = phi, kappa = kappa, theta = theta) % Forward kernel (observation model)
-L              = likelihoodof(K_model, record(y = hits_data))
-Pi_post      = bayesupdate(L, Pi_prior)
+L = likelihoodof(K_model, record(y = hits_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior player rates and population parameters

@@ -6,17 +6,18 @@ is updated with IID count observations to yield a closed-form Gamma posterior.
 %%%
 flatppl_compat = "0.1"
 
+# Five counts observed with the same exposure and one shared Poisson rate.
 counts_data = [2, 3, 7, 6, 4]
 n = lengthof(counts_data)
 
-% Conjugate Gamma(shape, rate) prior on the Poisson rate
-lambda ~ Gamma(2, 1)
+lambda ~ Gamma(2, 1)  % Conjugate Gamma(shape, rate) prior on the Poisson rate
 
-% IID Poisson counts
-y ~ iid(Poisson(lambda), n)
+# Conditional on lambda, the five counts are independent.
+y ~ iid(Poisson(lambda), n)  % Modeled counts
 
 Pi_prior = lawof(record(lambda = lambda))
 
 K_model = kernelof(record(y = y), lambda = lambda) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = counts_data))
-Pi_post = bayesupdate(L, Pi_prior)
+L = likelihoodof(K_model, record(y = counts_data))  % Likelihood of the five counts
+# Gamma(shape, rate) conjugacy gives shape 2 + sum(counts_data) = 24 and rate 1 + n = 6.
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior rate: Gamma(24, 6)

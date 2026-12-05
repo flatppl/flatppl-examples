@@ -33,18 +33,21 @@ counts_B = [6, 9, 12, 11, 7, 6, 1, 0, 0]
 counts_C = [1, 1, 6, 8, 23, 7, 5, 1, 0]
 counts_D = [0, 0, 0, 1, 3, 7, 14, 16, 11]
 
-% Cut points on the logit scale
-cuts ~ tilt(iid(Normal(0, 5), 8), Lebesgue(ordered(8)))
-% Locations of additives A, B and C relative to D
-effect ~ iid(Normal(0, 5), 3)
+cuts ~ tilt(iid(Normal(0, 5), 8), Lebesgue(ordered(8)))  % Cut points on the logit scale
+effect ~ iid(Normal(0, 5), 3)  % Locations of additives A, B and C relative to D
 
 Pi_prior = lawof(record(cuts = cuts, effect = effect))
 
-% Locations of additives A, B, C and D
-eta = cat(effect, [0.0])
+eta = cat(effect, [0.0])  % Locations of additives A, B, C and D
 
-# Rating probabilities: differences of neighbouring cumulative probabilities.
-rating_probs(cuts, location) = cat(invlogit.(cuts .- location), [1.0]) .- cat([0.0], invlogit.(cuts .- location))
+# A larger location shifts probability toward higher ratings.
+# Subtract neighbouring cumulative probabilities to obtain all nine category probabilities.
+rating_probs(cuts, location) = (
+    cat(invlogit.(cuts .- location), [1.0]) .-
+    cat([0.0], invlogit.(cuts .- location))
+)
+
+# Each additive supplies one vector of nine counts, totaling 52 judges.
 y_A ~ Multinomial(n = 52, p = rating_probs(cuts, eta[1]))
 y_B ~ Multinomial(n = 52, p = rating_probs(cuts, eta[2]))
 y_C ~ Multinomial(n = 52, p = rating_probs(cuts, eta[3]))
@@ -52,7 +55,7 @@ y_D ~ Multinomial(n = 52, p = rating_probs(cuts, eta[4]))
 
 K_model = kernelof(record(y_A = y_A, y_B = y_B, y_C = y_C, y_D = y_D), cuts = cuts, effect = effect) % Forward kernel (observation model)
 
-L = likelihoodof(K_model, record(y_A = counts_A, y_B = counts_B, y_C = counts_C, y_D = counts_D))
+L = likelihoodof(K_model, record(y_A = counts_A, y_B = counts_B, y_C = counts_C, y_D = counts_D))  % Likelihood of the four rating profiles
 
 % Point preset near the maximum-likelihood fit
 L_input = record(
@@ -60,10 +63,9 @@ L_input = record(
     effect = [-1.61, -4.96, -3.32]
 )
 
-% Log-likelihood at the preset point
-logL_input = logdensityof(L, L_input)
+logL_input = logdensityof(L, L_input)  % Log-likelihood at the preset point
 
-Pi_post = bayesupdate(L, Pi_prior)
+# Infer taste differences relative to D together with uncertainty in the rating thresholds.
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior additive effects and ordered cut points
 
-% Unnormalized log-posterior at the preset point
-logpost_input = logdensityof(Pi_post, L_input)
+logpost_input = logdensityof(Pi_post, L_input)  % Unnormalized log-posterior at the preset point

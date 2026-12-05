@@ -9,12 +9,16 @@ target. This fixed constant leaves the posterior law unchanged.
 %%%
 flatppl_compat = "0.1"
 
+# A thousand scalar measurements, with the component labels unobserved.
 N = 1000
 data = load_data("data/low_dim_gauss_mix.json", cartprod(y = cartpow(reals, N)))
 
-mu ~ tilt(iid(Normal(0, 2), 2), Lebesgue(ordered(2)))
+mu ~ tilt(iid(Normal(0, 2), 2), Lebesgue(ordered(2)))   % mu[1] labels the lower-mean component
 sigma ~ iid(normalize(truncate(Normal(0, 2), interval(0, inf))), 2)
-theta ~ Beta(5, 5)
+theta ~ Beta(5, 5)   % Probability of the lower-mean component
+
+# Sum the two weighted densities for one observation. Replicating that
+# mixture lets each measurement come from either component independently.
 component = normalize(superpose(
     weighted(theta, Normal(mu[1], sigma[1])),
     weighted(1 - theta, Normal(mu[2], sigma[2]))))
@@ -24,5 +28,6 @@ Pi_prior = lawof(record(mu = mu, sigma = sigma, theta = theta))
 K_model = kernelof(record(y = y), mu = mu, sigma = sigma, theta = theta)
 L = likelihoodof(K_model, record(y = data.y))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(mu = ordered(2), sigma = cartpow(posreals, 2), theta = unitinterval)
 Pi_post_input = record(mu = [-2.0, 2.0], sigma = [1.0, 1.0], theta = 0.5)
