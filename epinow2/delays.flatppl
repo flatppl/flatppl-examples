@@ -1,0 +1,55 @@
+%%%
+# From continuous delays to daily probabilities
+
+A primary event is uniform within its day. The integrated Gamma CDF gives
+the generation interval; integrated lognormal moments give incubation.
+Their second differences integrate the triangular daily censoring windows.
+Upper-tail moments avoid subtracting nearly linear lower-tail integrals.
+%%%
+flatppl_compat = "0.1"
+# EpiNow2 adaptation; the upstream MIT notice is retained in epinow2.flatppl.
+special = standard_module("special-functions", "0.1")
+
+# P(a+1,z) = P(a,z) - z^a exp(-z)/Gamma(a+1) avoids a second
+# CDF at shape a+1. Broadcast each tail over the edges before combining it.
+# G(x) is the lower moment E[max(x-D,0)] below the mean m, and the
+# upper moment E[max(D-x,0)] above it. Then H(x)=G(x)+max(x-m,0).
+# The second difference of the hinge is the unit tent max(1-abs(k-m),0).
+_gamma_moments(edges, mean, shape, z) =
+    mean .* exp.(shape .* log.(z) .- z .- loggamma(shape+1)) .+ ifelse.(edges .> mean,
+        (mean .- edges) .* special.gammaincc.(shape, z),
+        (edges .- mean) .* special.gammainc.(shape, z))
+# Match the strict x>m hinge at ties, so its derivative also cancels G's.
+_unit_tent(k, mean) = ifelse(k+1 <= mean, 0.0,
+    ifelse(k <= mean, 1+k-mean, ifelse(k-1 <= mean, 1-k+mean, 0.0)))
+_gamma_masses(lags, mean, moments) =
+    _diff(_diff(moments))[1 .+ indicesof(lags)] .+ _unit_tent.(lags, mean)
+# For the model's consecutive lags 1,...,14, G(0)=0. Keep bin centers and
+# edges exactly integral: near-integer linspace values give different ties.
+_gamma_edges(shape, rate, lags, edges) = _gamma_masses(lags, shape/rate,
+    _gamma_moments(edges, shape/rate, shape, rate .* edges))
+_gamma_grid(shape, rate, lags) = _gamma_edges(shape, rate, lags, cat([1.0], 1 .+ lags))
+generation_masses(shape, rate, lags) = _gamma_grid(shape, rate, indicesof(lags))
+
+# E[max(x-D,0)] and E[max(D-x,0)] for a lognormal incubation time D.
+_normal_cdf(z) = 0.5 * special.erfc(-z / sqrt(2))
+_delay_mean(mu, sigma) = exp(mu + 0.5 * sigma^2)
+_below(x, mu, sigma) =
+    x * _normal_cdf((log(x) - mu) / sigma) -
+    _delay_mean(mu, sigma) * _normal_cdf((log(x) - mu - sigma^2) / sigma)
+_above(x, mu, sigma) =
+    _delay_mean(mu, sigma) * _normal_cdf((mu + sigma^2 - log(x)) / sigma) -
+    x * _normal_cdf((mu - log(x)) / sigma)
+_diff(x) = x .- cat([0.0], x[indicesof(zeros(lengthof(x) - 1))])
+_lower_masses(edges, mu, sigma) = _diff(_diff(_below.(edges, mu, sigma)))
+_upper_values(edges, mu, sigma) = cat([_delay_mean(mu, sigma)], _above.(edges, mu, sigma))
+_upper_masses(h, i) = h[2 .+ i] .- 2 .* h[1 .+ i] .+ h[i]
+# Above the median, use the upper-tail expression to avoid cancellation.
+_daily_masses(lags, lower, upper, mu) = cat([lower[1]],
+    ifelse.(lags .> exp(mu), upper, lower[1 .+ indicesof(lags)]))
+incubation_masses(lags, edges, mu, sigma) = _daily_masses(lags,
+    _lower_masses(edges, mu, sigma),
+    _upper_masses(_upper_values(edges, mu, sigma), indicesof(lags)), mu)
+
+reporting_pmf(incubation, reporting) = conv(
+    cat(zeros(lengthof(reporting)-1), incubation, zeros(lengthof(reporting)-1)), reporting)
