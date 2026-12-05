@@ -10,12 +10,12 @@ flatppl_compat = "0.1"
 # Cognitive test scores for three- and four-year-olds, with maternal IQ and
 # a high-school completion indicator (1 for completion, 0 otherwise).
 N = 434
-data = load_data("data/kidiq.json", cartprod(kid_score = cartpow(reals, N),
-    mom_hs = cartpow(reals, N), mom_iq = cartpow(reals, N)))
+children = table(load_data("data/kidiq.json", cartprod(kid_score = cartpow(reals, N),
+    mom_hs = cartpow(reals, N), mom_iq = cartpow(reals, N))))
 
 # For mom_hs = 0 the IQ slope is beta[3]. For mom_hs = 1 the product
 # column adds beta[4] to that slope, and beta[2] shifts the intercept.
-X = colstack([ones(N), data.mom_hs, data.mom_iq, data.mom_hs .* data.mom_iq])
+X = colstack([ones(N), children.mom_hs, children.mom_iq, children.mom_hs .* children.mom_iq])
 
 beta = elementof(cartpow(reals, 4))
 sigma ~ normalize(truncate(Cauchy(0, 2.5), interval(0, inf)))
@@ -27,7 +27,7 @@ Pi_proper = lawof((sigma = sigma))
 Pi_improper = Lebesgue(cartprod(beta = cartpow(reals, 4)))
 Pi_prior = joint(Pi_improper, Pi_proper)
 K_model = kernelof(record(y = y), beta = beta, sigma = sigma)
-L = likelihoodof(K_model, record(y = data.kid_score))
+L = likelihoodof(K_model, record(y = children.kid_score))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(beta = cartpow(reals, 4), sigma = posreals)

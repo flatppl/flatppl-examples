@@ -9,9 +9,9 @@ flatppl_compat = "0.1"
 
 # The eleven responses form a single multivariate observation at locations x.
 N = 11
-data = load_data("data/gp_pois_regr.json", cartprod(
-    x = cartpow(reals, N), y = cartpow(reals, N)))
-distance_sq = (addaxes(data.x, 0, 1) .- addaxes(data.x, 1, 0)).^2
+observations = table(load_data("data/gp_pois_regr.json", cartprod(
+    x = cartpow(reals, N), y = cartpow(reals, N))))
+distance_sq = (addaxes(observations.x, 0, 1) .- addaxes(observations.x, 1, 0)).^2
 
 rho ~ Gamma(shape = 25, rate = 4)   % Length scale in the units of x
 alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))   % Marginal GP amplitude
@@ -24,7 +24,7 @@ y ~ MvNormal(zeros(N), covariance)
 
 Pi_prior = lawof(record(rho = rho, alpha = alpha, sigma = sigma))
 K_model = kernelof(record(y = y), rho = rho, alpha = alpha, sigma = sigma)
-L = likelihoodof(K_model, record(y = data.y))
+L = likelihoodof(K_model, record(y = observations.y))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(rho = posreals, alpha = posreals, sigma = posreals)

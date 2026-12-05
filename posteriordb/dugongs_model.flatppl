@@ -9,8 +9,8 @@ flatppl_compat = "0.1"
 
 # Each dugong contributes one age x and measured length Y.
 N = 27
-data = load_data("data/dugongs_data.json", cartprod(
-    x = cartpow(reals, N), Y = cartpow(reals, N)))
+dugongs = table(load_data("data/dugongs_data.json", cartprod(
+    x = cartpow(reals, N), Y = cartpow(reals, N))))
 
 alpha ~ Normal(0, 1000)              % Asymptotic length
 beta ~ Normal(0, 1000)               % Gap between the asymptote and the mean at age zero
@@ -19,11 +19,11 @@ tau ~ Gamma(shape = 0.0001, rate = 0.0001)
 
 # The source uses precision tau. The Normal observation law takes its standard deviation.
 sigma = 1 / sqrt(tau)
-y ~ Normal.(alpha .- beta .* lambda .^ data.x, sigma)
+y ~ Normal.(alpha .- beta .* lambda .^ dugongs.x, sigma)
 
 Pi_prior = lawof(record(alpha = alpha, beta = beta, lambda = lambda, tau = tau))
 K_model = kernelof(record(y = y), alpha = alpha, beta = beta, lambda = lambda, tau = tau)
-L = likelihoodof(K_model, record(y = data.Y))
+L = likelihoodof(K_model, record(y = dugongs.Y))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(alpha = reals, beta = reals, lambda = interval(0.5, 1), tau = posreals)

@@ -12,28 +12,37 @@ flatppl_compat = "0.1"
 # Rows are dogs and columns are trials. A one records a shock.
 J = 30
 T = 25
-data = load_data("data/dogs.json", cartprod(y = cartpow(nonnegintegers, [J, T])))
+data = load_data("data/dogs.json", cartprod(y = cartpow(cartpow(nonnegintegers, T), J)))
 dogs = indicesof(zeros(J))
 previous_trials = indicesof(zeros(T - 1))
 
 # Start each dog at zero and shift the cumulative shock count by one trial.
 # Subtracting shocks from completed trials gives the corresponding avoidances.
 shock_history(j) = cat([0], scan((total, shock) -> total + shock,
-    0, data.y[j, previous_trials]))
+    0, data.y[j][previous_trials]))
 avoid_history(j) = (indicesof(zeros(T)) .- 1) .- shock_history(j)
-previous_shocks = rowstack(shock_history.(dogs))
-previous_avoidances = rowstack(avoid_history.(dogs))
+previous_shocks = shock_history.(dogs)
+previous_avoidances = avoid_history.(dogs)
+
+# One row per dog and trial keeps the outcome beside its observed-history predictors.
+rows = indicesof(zeros(J * T)) .- 1
+trials = table(
+    dog = 1 .+ div.(rows, T), trial = 1 .+ mod.(rows, T),
+    shock = joinblocks(data.y), previous_shocks = joinblocks(previous_shocks),
+    previous_avoidances = joinblocks(previous_avoidances))
 
 a ~ Uniform(unitinterval)   % Factor applied to shock probability after each shock
 b ~ Uniform(unitinterval)   % Factor applied after each avoidance
 
 # On the first trial both exponents are zero, so the shock probability is one.
-shock_probability = (a .^ previous_shocks) .* (b .^ previous_avoidances)
+shock_probability = array(
+    (a .^ trials.previous_shocks) .* (b .^ trials.previous_avoidances),
+    [J, T], [1, 2])
 y ~ Bernoulli.(shock_probability)
 
 Pi_prior = lawof(record(a = a, b = b))
 K_model = kernelof(record(y = y), a = a, b = b)
-L = likelihoodof(K_model, record(y = data.y))
+L = likelihoodof(K_model, record(y = array(trials.shock, [J, T], [1, 2])))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(a = unitinterval, b = unitinterval)

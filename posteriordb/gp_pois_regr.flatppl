@@ -11,9 +11,9 @@ flatppl_compat = "0.1"
 
 # Count k at each of the eleven input locations x.
 N = 11
-data = load_data("data/gp_pois_regr.json", cartprod(
-    x = cartpow(reals, N), k = cartpow(nonnegintegers, N)))
-distance_sq = (addaxes(data.x, 0, 1) .- addaxes(data.x, 1, 0)).^2   % Squared distances between all pairs
+observations = table(load_data("data/gp_pois_regr.json", cartprod(
+    x = cartpow(reals, N), k = cartpow(nonnegintegers, N))))
+distance_sq = (addaxes(observations.x, 0, 1) .- addaxes(observations.x, 1, 0)).^2   % Squared distances between all pairs
 
 rho ~ Gamma(shape = 25, rate = 4)   % Length scale in the units of x
 alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))   % Marginal GP amplitude
@@ -29,7 +29,7 @@ y ~ Poisson.(exp.(f))
 
 Pi_prior = lawof(record(rho = rho, alpha = alpha, f_tilde = f_tilde))
 K_model = kernelof(record(y = y), rho = rho, alpha = alpha, f_tilde = f_tilde)
-L = likelihoodof(K_model, record(y = data.k))
+L = likelihoodof(K_model, record(y = observations.k))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(rho = posreals, alpha = posreals, f_tilde = cartpow(reals, N))

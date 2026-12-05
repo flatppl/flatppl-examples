@@ -11,7 +11,11 @@ flatppl_compat = "0.1"
 # Rows are items and columns are students. A one denotes a correct answer.
 I = 20
 J = 100
-data = load_data("data/irt_2pl.json", cartprod(y = cartpow(nonnegintegers, [I, J])))
+data = load_data("data/irt_2pl.json", cartprod(y = cartpow(cartpow(nonnegintegers, J), I)))
+# One row per item–student response, in the source matrix's item-major order.
+rows = indicesof(zeros(I * J)) .- 1
+responses = table(item = 1 .+ div.(rows, J), student = 1 .+ mod.(rows, J),
+    correct = joinblocks(data.y))
 
 sigma_theta ~ normalize(truncate(Cauchy(0, 2), interval(0, inf)))
 theta ~ iid(Normal(0, sigma_theta), J)   % Student abilities
@@ -22,17 +26,19 @@ mu_b ~ Normal(0, 5)
 sigma_b ~ normalize(truncate(Cauchy(0, 2), interval(0, inf)))
 b ~ iid(Normal(mu_b, sigma_b), I)        % Item difficulties on the ability scale
 
-# Both indices are output axes, so each item–student pair gets its own log odds.
+# Each response uses its item's parameters and its student's ability.
 # At theta[j] = b[i] the chance of a correct response is one half. Larger
 # a[i] makes the probability change more steeply with student ability.
-log_odds = aggregate(sum, [.i, .j], a[.i] * (theta[.j] - b[.i]))
+log_odds = array(
+    a[responses.item] .* (theta[responses.student] .- b[responses.item]),
+    [I, J], [1, 2])
 y ~ Bernoulli.(invlogit.(log_odds))
 
 Pi_prior = lawof(record(sigma_theta = sigma_theta, theta = theta, sigma_a = sigma_a,
                         a = a, mu_b = mu_b, sigma_b = sigma_b, b = b))
 K_model = kernelof(record(y = y), sigma_theta = sigma_theta, theta = theta,
                    sigma_a = sigma_a, a = a, mu_b = mu_b, sigma_b = sigma_b, b = b)
-L = likelihoodof(K_model, record(y = data.y))
+L = likelihoodof(K_model, record(y = array(responses.correct, [I, J], [1, 2])))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(sigma_theta = posreals, theta = cartpow(reals, J),

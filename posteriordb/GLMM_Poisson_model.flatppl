@@ -8,8 +8,8 @@ flatppl_compat = "0.1"
 
 # Simulated peregrine counts from the French Jura. The year values are centered and scaled.
 N = 40
-data = load_data("data/GLMM_Poisson_data.json", cartprod(
-    C = cartpow(nonnegintegers, N), year = cartpow(reals, N)))
+years = table(load_data("data/GLMM_Poisson_data.json", cartprod(
+    C = cartpow(nonnegintegers, N), year = cartpow(reals, N))))
 
 alpha ~ Uniform(interval(-20, 20))   % Cubic trend's log rate at standardized year zero
 beta1 ~ Uniform(interval(-10, 10))
@@ -20,15 +20,15 @@ eps ~ iid(Normal(0, sigma), N)
 
 # The cubic describes the long-term trend. Each year has its own departure
 # from that trend, so exp(eps[i]) multiplies that year's expected count.
-eta = alpha .+ beta1 .* data.year .+ beta2 .* data.year.^2 .+
-      beta3 .* data.year.^3 .+ eps
+eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2 .+
+      beta3 .* years.year.^3 .+ eps
 y ~ Poisson.(exp.(eta))
 
 Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2,
                         beta3 = beta3, eps = eps, sigma = sigma))
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2,
                   beta3 = beta3, eps = eps, sigma = sigma)
-L = likelihoodof(K_model, record(y = data.C))
+L = likelihoodof(K_model, record(y = years.C))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(alpha = interval(-20, 20), beta1 = interval(-10, 10),

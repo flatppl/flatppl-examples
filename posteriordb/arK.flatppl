@@ -14,8 +14,11 @@ data = load_data("data/arK.json", cartprod(y = cartpow(reals, T)))
 
 # For observation t, the predictors are y[t-1] through y[t-5], most recent first.
 times = indicesof(zeros(T - K)) .+ K
-lagged(t) = data.y[t .- indicesof(zeros(K))]
-X = rowstack(lagged.(times))
+observations = table(
+    lag1 = data.y[times .- 1], lag2 = data.y[times .- 2],
+    lag3 = data.y[times .- 3], lag4 = data.y[times .- 4],
+    lag5 = data.y[times .- 5], y = data.y[times])
+X = colstack([observations.lag1, observations.lag2, observations.lag3, observations.lag4, observations.lag5])
 
 alpha ~ Normal(0, 10)
 beta ~ iid(Normal(0, 10), K)   % One coefficient per lag in X
@@ -26,7 +29,7 @@ y ~ Normal.(alpha .+ X * beta, sigma)
 Pi_prior = lawof(record(alpha = alpha, beta = beta, sigma = sigma))
 K_model = kernelof(record(y = y), alpha = alpha, beta = beta, sigma = sigma)
 # Condition on the 195 outcomes that have a complete five-observation history.
-L = likelihoodof(K_model, record(y = data.y[times]))
+L = likelihoodof(K_model, record(y = observations.y))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(alpha = reals, beta = cartpow(reals, K), sigma = posreals)

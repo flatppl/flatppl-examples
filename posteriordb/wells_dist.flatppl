@@ -10,18 +10,18 @@ flatppl_compat = "0.1"
 # Each household in the Bangladesh data has one distance to a safe well and
 # a binary indicator of whether it switched its drinking-water source.
 N = 3020
-data = load_data("data/wells_data.json", cartprod(
-    switched = cartpow(nonnegintegers, N), dist = cartpow(reals, N)))
+households = table(load_data("data/wells_data.json", cartprod(
+    switched = cartpow(nonnegintegers, N), dist = cartpow(reals, N))))
 
 beta = elementof(cartpow(reals, 2))
 
 # At distance zero, beta[1] is the log odds of switching. Each additional
 # unit of distance multiplies those odds by exp(beta[2]).
-y ~ Bernoulli.(invlogit.(beta[1] .+ beta[2] .* data.dist))
+y ~ Bernoulli.(invlogit.(beta[1] .+ beta[2] .* households.dist))
 
 Pi_prior = Lebesgue(cartprod(beta = cartpow(reals, 2)))   % Flat joint prior on intercept and slope
 K_model = kernelof(record(y = y), beta = beta)
-L = likelihoodof(K_model, record(y = data.switched))
+L = likelihoodof(K_model, record(y = households.switched))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(beta = cartpow(reals, 2))
