@@ -1,5 +1,5 @@
-# Common definitions for some Bayesian inference examples
+# Independent parameter laws used by the shared Bayesian inference module.
+# theta1 can have either sign; theta2 is non-negative. No observations are scored here.
 
-# Prior distributions
-theta1_dist = Normal(0, 1)    % Prior for theta1
-theta2_dist = Exponential(1)  % Prior for theta2
+theta1_dist = Normal(0, 1)    % Prior for theta1 before taking its absolute value
+theta2_dist = Exponential(1)  % Prior for the positive factor theta2

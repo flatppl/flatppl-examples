@@ -1,28 +1,33 @@
+%%%
+# Binomial counts with an extra source of zeros
+
+Each observation is either a Binomial count or a structural zero.
+Infer p, the success probability within the Binomial component, and psi,
+the chance of using that component. A zero can arise through either route;
+its probability is (1 - psi) + psi * (1 - p)^K.
+%%%
 flatppl_compat = "0.1"
 
-% Number of trials per observation
-K = 20
+K = 20  % Number of trials per observation
 
-% Observed number of successes
-y_obs = [7, 0, 5, 8, 0, 6, 4, 0, 9, 3]
+y_obs = [7, 0, 5, 8, 0, 6, 4, 0, 9, 3]  % Observed number of successes
 N = lengthof(y_obs)
 
-% Probability of success for each Bernoulli trian (given not drawn from zero mixand)
-p ~ Beta(1.5, 1.5)
+p ~ Beta(1.5, 1.5)  % Success probability within the Binomial component
 
-% Probability of being drawn from the Binomial mixand
-psi ~ Beta(1.5, 1.5)
+psi ~ Beta(1.5, 1.5)  % Probability of using the Binomial component
 
-% A zero-inflated binomial distribution
+# The weights sum to one: no extra normalization is needed.
+% Binomial and structural-zero mixture
 ZeroInflatedBinomial = superpose(
     weighted(psi, Binomial(K, p)),
     weighted(1 - psi, Dirac(0))
 )
 
-y ~ iid(ZeroInflatedBinomial, N)
+y ~ iid(ZeroInflatedBinomial, N)  % Independent observed-count model
 
 Pi_prior = lawof(record(p = p, psi = psi))
 K_model = kernelof(record(y = y), p = p, psi = psi) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = y_obs))
+L = likelihoodof(K_model, record(y = y_obs))  % Likelihood including the extra zeros
 
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior success and mixture probabilities

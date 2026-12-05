@@ -8,21 +8,29 @@ The three normalized half-Normal scale priors add 3 log(2) to Stan's target.
 %%%
 flatppl_compat = "0.1"
 
+# Each home supplies a log radon measurement, a floor indicator, and an index
+# into the 85 county-specific intercepts and slopes.
 N = 919
 J = 85
 data = load_data("data/radon_mn.json", cartprod(
     county_idx = cartpow(posintegers, N), floor_measure = cartpow(reals, N),
     log_radon = cartpow(reals, N)))
 
-sigma_y ~ normalize(truncate(Normal(0, 1), interval(0, inf)))
+sigma_y ~ normalize(truncate(Normal(0, 1), interval(0, inf)))   % Within-county residual scale
 sigma_alpha ~ normalize(truncate(Normal(0, 1), interval(0, inf)))
 sigma_beta ~ normalize(truncate(Normal(0, 1), interval(0, inf)))
 alpha_raw ~ iid(Normal(0, 1), J)
 beta_raw ~ iid(Normal(0, 1), J)
 mu_alpha ~ Normal(0, 10)
 mu_beta ~ Normal(0, 10)
+
+# Shift and scale independent standard Normal draws to get effects in log
+# radon units. The population scales determine how much counties can differ.
 alpha = mu_alpha .+ sigma_alpha .* alpha_raw
 beta = mu_beta .+ sigma_beta .* beta_raw
+
+# At floor zero a home's mean is its county intercept. Floor one adds the
+# slope for that same county.
 mu = alpha[data.county_idx] .+ data.floor_measure .* beta[data.county_idx]
 y ~ Normal.(mu, sigma_y)
 
@@ -34,6 +42,7 @@ K_model = kernelof(record(y = y), sigma_y = sigma_y, sigma_alpha = sigma_alpha,
                    mu_alpha = mu_alpha, mu_beta = mu_beta)
 L = likelihoodof(K_model, record(y = data.log_radon))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(sigma_y = posreals, sigma_alpha = posreals,
                           sigma_beta = posreals, alpha_raw = cartpow(reals, J),
                           beta_raw = cartpow(reals, J), mu_alpha = reals, mu_beta = reals)

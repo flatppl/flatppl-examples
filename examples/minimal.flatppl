@@ -1,13 +1,23 @@
+%%%
+# Reusing a transform inside a stochastic model
+
+Reify a square-root expression as a function, then apply it to a random variance.
+Three observations share that noise scale. The kernel leaves their location free;
+applying it at 1.5 gives dist, the observation distribution at a chosen location.
+%%%
 flatppl_compat = "0.1"
 
-a = elementof(nonnegreals)
+# Start with a mathematical input, not a random draw.
+a = elementof(nonnegreals)  % Non-negative input
 b = a^0.5
-f_root = functionof(b)
+f_root = functionof(b)  % Reified square-root function
 
-mu = elementof(reals)
-sigma_sq ~ Exponential(1.0)
+# Replace the square-root input with a variance drawn from an Exponential prior.
+mu = elementof(reals)  % Free location parameter
+sigma_sq ~ Exponential(1.0)  % Random variance
 sigma = f_root(a = sigma_sq)
 
+# Reify the three-observation law as a function of its location.
 x ~ iid(Normal(mu = mu, sigma = sigma), 3)
-kernel = kernelof(x, mu = mu)
-dist = kernel(mu = 1.5)
+kernel = kernelof(x, mu = mu)  % Observation law with free location
+dist = kernel(mu = 1.5)  % Observation distribution at location 1.5

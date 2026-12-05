@@ -13,28 +13,27 @@ and constructs the unnormalized measure
   dmu = m*k1*k*|A|^2 dm dc.
 
 This is an exploration fixture, not a precision amplitude model.
+Its fixed resonance parameters define a relative phase-space intensity.
 Mass-dependent widths, barrier factors, and resolution are intentionally
 left for later. The two identical pi- are represented on the full labeled
 domain; a physical absolute rate would additionally use a global 1/2! factor.
 %%%
 flatppl_compat = "0.1"
 
-# --------------------------------------------------------------------
-# Fixed constants and square-domain coordinates
-# --------------------------------------------------------------------
+# Fix the particle masses, then use pair mass and helicity angle as coordinates.
 
-mpi = 0.13957039
-mD = 1.86965
+mpi = 0.13957039  % Charged-pion mass in GeV
+mD = 1.86965  % Parent mass in GeV
 
 m_lo = 2 * mpi
 m_hi = mD - mpi
 
-m = elementof(interval(m_lo, m_hi))
-c = elementof(interval(-1.0, 1.0))
+m = elementof(interval(m_lo, m_hi))  % Same-sign pair mass
+c = elementof(interval(-1.0, 1.0))  % Helicity-angle cosine
 
 kallen(x, y, z) = x^2 + y^2 + z^2 - 2*x*y - 2*x*z - 2*y*z
 
-# energy and momentum in the (p2+p3) rest frame
+# The Kallen function gives the two-body momenta in the same-sign-pair rest frame.
 E1_of(mass) = (mD^2 - mass^2 - mpi^2) / (2 * mass)
 q_of(mass) = sqrt(kallen(mD^2, mass^2, mpi^2)) / (2 * mass)
 k_of(mass) = sqrt(kallen(mass^2, mpi^2, mpi^2)) / (2 * mass)
@@ -57,9 +56,7 @@ g = rowstack([
     [0.0,  0.0,  0.0, -1.0]
 ])
 
-# --------------------------------------------------------------------
-# Kinematic invariants
-# --------------------------------------------------------------------
+# Contract each pair four-vector with the Minkowski metric to obtain its invariant mass squared.
 
 r12 = p1_event + p2_event
 r13 = p1_event + p3_event
@@ -68,31 +65,29 @@ g: s12[] := r12[.mu^] * r12[.mu_]
 g: s13[] := r13[.mu^] * r13[.mu_]
 g: s23[] := r23[.mu^] * r23[.mu_]
 
-dalitz_sum_residual = s12 + s13 + s23 - (mD^2 + 3*mpi^2)
+dalitz_sum_residual = s12 + s13 + s23 - (mD^2 + 3*mpi^2)  % Three-body invariant-mass identity residual
 
-# --------------------------------------------------------------------
-# Transverse projectors for the two opposite-sign isobars
-# h^{mu nu} = g^{mu nu} - r^mu r^nu / r^2
-# --------------------------------------------------------------------
+# Build one pair projector h^{mu nu} = g^{mu nu} - r^mu r^nu / r^2.
+# Reifying this graph below lets the same spin construction serve both opposite-sign pairs.
 
 p1 = elementof(cartpow(reals, 4))
 p2 = elementof(cartpow(reals, 4))
 p3 = elementof(cartpow(reals, 4))
 
-# four vector 
+# The pair sum, pair difference, total momentum, and bachelor combination enter the spin factors.
 r = p1 + p2
 d = p1 - p2
 P = p1 + p2 + p3
 b = P + p3
-# 
+# The projector removes the component parallel to the pair momentum.
 g: s[] := r[.mu^] * r[.mu_]
 rr[.mu, .nu] := r[.mu] * r[.nu]
 h = g - rr ./ s
-# 0
+# The spin-0 angular factor is constant.
 Z0 = 1.0
-# 1
+# Contract the projected pair and bachelor vectors for spin 1.
 g: Z1[] := d[.mu_] * h[.mu^, .nu^] * b[.nu_]
-# 2
+# The spin-2 factor subtracts the trace from the squared spin-1 contraction.
 g: dhd[] := d[.mu_] * h[.mu^, .nu^] * d[.nu_]
 g: bhb[] := b[.mu_] * h[.mu^, .nu^] * b[.nu_]
 Z2 = Z1^2 - dhd*bhb/3
@@ -100,7 +95,8 @@ Z2 = Z1^2 - dhd*bhb/3
 %%% 
     angular_tensors(p_first, p_second, p_third) = ...
 
-Computation for angular tensors for the two opposite-sign isobars
+Evaluate the spin factors for one opposite-sign pair and its bachelor pion.
+The two calls below exchange which identical pion belongs to that pair.
 %%% 
 angular_tensors = functionof(
     record(
@@ -113,6 +109,7 @@ angular_tensors = functionof(
     p3 = p3
 )
 
+# Evaluate the same graph with p1+p2 and p1+p3 as the resonance candidates.
 angular_tensors_12 = angular_tensors(p1_event, p2_event, p3_event)
 angular_tensors_13 = angular_tensors(p1_event, p3_event, p2_event)
 
@@ -125,7 +122,7 @@ Z1_13 = angular_tensors_13.Z1
 Z2_13 = angular_tensors_13.Z2
 
 # Algebraically equivalent form avoids complex/complex division while
-# preserving 1/(mR^2 - s - i*mR*width).
+# preserving 1/(s - mR^2 - i*mR*width).
 bw(s, mR, width) = (
     (s - mR^2 + mR * width * im) *
     (1 / ((s - mR^2)^2 + (mR * width)^2)))
@@ -143,6 +140,7 @@ a_scalar = 1.0 * cis(0.0)
 a_vector = 0.8 * cis(0.7)
 a_tensor = 0.5 * cis(-1.2)
 
+# Interference is retained by summing complex amplitudes before taking abs2.
 # Keep the complex value inside abs2: the current JS engine has its
 # strongest support for complex intermediate arithmetic with real output.
 intensity = abs2(
@@ -161,7 +159,7 @@ intensity = abs2(
 )
 
 # Reify the useful graph outputs as scalar-input functions.
-intensity_fn = functionof(intensity, m = m, c = c)
+intensity_fn = functionof(intensity, m = m, c = c)  % Intensity as a function of pair mass and angle
 kinematics_fn = functionof(
     record(
         p1 = p1_event,
@@ -176,9 +174,7 @@ kinematics_fn = functionof(
     c = c
 )
 
-# --------------------------------------------------------------------
-# Unnormalized physical phase-space measure on the square
-# --------------------------------------------------------------------
+# Multiply the intensity by the three-body phase-space weight m*k1*k.
 
 # Positional cartprod gives the current JS engine a two-component array
 # variate [m, c], which is also convenient for its 2-D browser plotter.
@@ -187,19 +183,20 @@ square = cartprod(
     interval(-1.0, 1.0)
 )
 
-phase_space = Lebesgue(support = square)
+phase_space = Lebesgue(support = square)  % Coordinate reference measure
 phase_weight(point) = point[1] * q_of(point[1]) * k_of(point[1]) * intensity_fn(point[1], point[2])
-amplitude_measure = weighted(phase_weight, phase_space)
+amplitude_measure = weighted(phase_weight, phase_space)  % Unnormalized decay-intensity measure
 
 # Normalization is intentionally optional for the first validation pass.
 # amplitude_pdf = normalize(amplitude_measure)
 
-# Fixed smoke-test outputs visible immediately in the browser.
+# These fixed evaluations check kinematics and invariance under exchange of the identical pions.
 smoke_kinematics = kinematics_fn(1.0, 0.0)
 smoke_intensity = intensity_fn(1.0, 0.35)
 smoke_intensity_swapped = intensity_fn(1.0, -0.35)
-bose_intensity_residual = smoke_intensity - smoke_intensity_swapped
+bose_intensity_residual = smoke_intensity - smoke_intensity_swapped  % Bose-symmetry intensity residual
 
+# Choose a point and a coordinate window for inspecting the intensity surface.
 plot_point = record(
     m = 1.0,
     c = 0.0

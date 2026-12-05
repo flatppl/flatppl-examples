@@ -1,27 +1,35 @@
 %%%
 # Capture-recapture with unobserved animals
 
-PosteriorDB's `M0_data-M0_model`. Each augmented animal belongs to the
-population with probability omega. Present animals have a Binomial capture
-total, while absent animals have zero captures. The mixture marginalizes
-population membership separately for each animal.
+PosteriorDB's `M0_data-M0_model`. Three visits inform the probability of
+detecting an animal and the fraction of potential animals that belong to
+the population. A separate mixture for each animal sums over membership.
 %%%
 flatppl_compat = "0.1"
 
+# The capture matrix contains 87 animals seen at least once and 150 all-zero
+# rows added to allow for animals that were never seen.
 M = 237
 T = 3
 data = load_data("data/M0_data.json", cartprod(y = cartpow(nonnegintegers, [M, T])))
+
+# Capture probability is constant across visits, so only the row total is needed.
 capture_totals = aggregate(sum, [.i], data.y[.i, .j])
 
-omega ~ Uniform(unitinterval)
-p ~ Uniform(unitinterval)
+omega ~ Uniform(unitinterval)   % Probability that a potential animal is present
+p ~ Uniform(unitinterval)       % Capture probability per visit for a present animal
+
+# A positive total establishes presence. A zero can come from either an
+# absent animal or a present animal missed on all three visits.
 capture_total = normalize(superpose(
-    weighted(omega, Binomial(T, p)), weighted(1 - omega, Dirac(0))))
+    weighted(omega, Binomial(T, p)),
+    weighted(1 - omega, Dirac(0))))
 y ~ iid(capture_total, M)
 
 Pi_prior = lawof(record(omega = omega, p = p))
 K_model = kernelof(record(y = y), omega = omega, p = p)
 L = likelihoodof(K_model, record(y = capture_totals))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(omega = unitinterval, p = unitinterval)
 Pi_post_input = record(omega = 0.5, p = 0.5)

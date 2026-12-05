@@ -1,5 +1,5 @@
 %%%
-# Poisson regression
+# Poisson regression for breeding peregrine counts
 
 PosteriorDB's `GLM_Poisson_Data-GLM_Poisson_model`. A cubic year trend
 determines the log rate. Uniform priors on Stan's bounds preserve the
@@ -7,14 +7,19 @@ original posterior law and support prior sampling.
 %%%
 flatppl_compat = "0.1"
 
+# Annual counts of breeding peregrines in the French Jura, 1964–2003.
+# The year coordinate is centered and scaled.
 N = 40
 data = load_data("data/GLM_Poisson_Data.json", cartprod(
     C = cartpow(nonnegintegers, N), year = cartpow(reals, N)))
 
-alpha ~ Uniform(interval(-20, 20))
+alpha ~ Uniform(interval(-20, 20))   % Log expected count at the center of the series
 beta1 ~ Uniform(interval(-10, 10))
 beta2 ~ Uniform(interval(-10, 10))
 beta3 ~ Uniform(interval(-10, 10))
+
+# The coefficients set a cubic trend on the log scale. Exponentiating gives
+# the expected count for each of the 40 years.
 eta = alpha .+ beta1 .* data.year .+ beta2 .* data.year.^2 .+ beta3 .* data.year.^3
 y ~ Poisson.(exp.(eta))
 
@@ -22,6 +27,7 @@ Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = bet
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = beta3)
 L = likelihoodof(K_model, record(y = data.C))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(alpha = interval(-20, 20), beta1 = interval(-10, 10),
                           beta2 = interval(-10, 10), beta3 = interval(-10, 10))
 Pi_post_input = record(alpha = 1.0, beta1 = 0.0, beta2 = 0.0, beta3 = 0.0)

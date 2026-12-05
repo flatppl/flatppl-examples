@@ -9,18 +9,21 @@ the estimates. The half-Cauchy prior on $\tau$ is rendered with
 %%%
 flatppl_compat = "0.1"
 
+# Each coaching programme supplies an estimated effect and its known standard error.
 y_data = [28, 8, -3, 7, -1, 1, 18, 12]
 std_errs_data = [15, 10, 16, 11, 9, 11, 10, 18]
 J = 8
 
-mu ~ Normal(0, 5)
-tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))
-theta ~ iid(Normal(mu, tau), J)
+# The programmes share a population; tau determines how much their effects can differ.
+mu ~ Normal(0, 5)  % Population mean effect
+tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))  % Between-programme scale
+theta ~ iid(Normal(mu, tau), J)  % Programme-specific effects
 
 Pi_prior = lawof(record(mu = mu, tau = tau, theta = theta))
 
-y ~ Normal.(theta, std_errs_data)
+# Different standard errors give the eight estimates different amounts of information.
+y ~ Normal.(theta, std_errs_data)  % Modeled effect estimates
 
 K_model = kernelof(record(y = y), mu = mu, tau = tau, theta = theta) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = y_data))
-Pi_post = bayesupdate(L, Pi_prior)
+L = likelihoodof(K_model, record(y = y_data))  % Likelihood of the eight estimates
+Pi_post = bayesupdate(L, Pi_prior)  % Partially pooled programme effects

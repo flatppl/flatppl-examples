@@ -9,25 +9,32 @@ prior adds log(2) to Stan's target.
 %%%
 flatppl_compat = "0.1"
 
+# The 200 observations enter the scan in their recorded order.
 T = 200
 data = load_data("data/arma.json", cartprod(y = cartpow(reals, T)))
 
-mu ~ Normal(0, 10)
-phi ~ Normal(0, 2)
-theta ~ Normal(0, 2)
+mu ~ Normal(0, 10)      % Additive level in the one-step prediction
+phi ~ Normal(0, 2)      % Weight on the previous observation
+theta ~ Normal(0, 2)    % Weight on the previous prediction error
 sigma ~ normalize(truncate(Cauchy(0, 2.5), interval(0, inf)))
+
+# Predict before seeing the current value. Store its residual for the next
+# prediction and its predicted mean for the current Normal likelihood.
 prediction(state, mu, phi, theta) = mu + phi * state.previous + theta * state.error
 step(state, observation, p) = record(
-    previous = observation, error = observation - prediction(state, p.mu, p.phi, p.theta),
+    previous = observation,
+    error = observation - prediction(state, p.mu, p.phi, p.theta),
     mean = prediction(state, p.mu, p.phi, p.theta))
 states = scan(step, record(previous = mu, error = 0.0, mean = 0.0), data.y,
     (mu = mu, phi = phi, theta = theta))
 state_mean(state) = state.mean
+
 y ~ Normal.(state_mean.(states), sigma)
 
 Pi_prior = lawof(record(mu = mu, phi = phi, theta = theta, sigma = sigma))
 K_model = kernelof(record(y = y), mu = mu, phi = phi, theta = theta, sigma = sigma)
 L = likelihoodof(K_model, record(y = data.y))
 Pi_post = bayesupdate(L, Pi_prior)
+
 Pi_post_domain = cartprod(mu = reals, phi = reals, theta = reals, sigma = posreals)
 Pi_post_input = record(mu = 0.0, phi = 0.0, theta = 0.0, sigma = 1.0)
