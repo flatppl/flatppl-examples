@@ -11,8 +11,8 @@ by Sam Abbott and the EpiForecasts contributors; see
 [Abbott et al.](https://doi.org/10.12688/wellcomeopenres.16006.2) and the
 [pinned vignette](https://github.com/epiforecasts/EpiNow2/blob/62e4bc14f8cf4c1dd4d71466c26d0b7c72fb2b58/vignettes/EpiNow2.Rmd).
 It uses the full 60-day likelihood, 45 GP coefficients and 60 free coordinates.
-The generation interval uses 20-point quadrature for the primary-censored Gamma
-integrals. The mean reproduction number is sampled in EpiNow2's centered coordinates.
+The generation interval uses the analytic primary-censored Gamma CDF.
+The mean reproduction number is sampled in EpiNow2's centered coordinates.
 
 The 60 counts in `data.json` are Italy's reports from 22 February to 21 April 2020,
 selected without changing the counts from EpiNow2's `example_confirmed` and the
@@ -25,7 +25,9 @@ include [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for ECDC-owned
 %%%
 flatppl_compat = "0.1"
 gp = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-stats-gaussianprocesses/7c97f29d74b6ab7358d1f0a86d9aaa5daa25ebb8/main.flatppl")
-special = standard_module("special-functions", "0.1")
+delays = load_module("delays.flatppl")
+euler_lotka = load_module("euler-lotka.flatppl", lags = lags)
+transmission = load_module("transmission.flatppl", n_seed = n_seed)
 
 # Fourteen seed days precede the observations. Weekday labels also cover the forecast.
 data = load_data("data.json", cartprod(
@@ -64,89 +66,26 @@ mean_log_path = sum(log_path) / n_obs
 first_Rt = R_mean * exp(-mean_log_path)
 Rt = first_Rt .* exp.(cat(log_path, log_path[n_obs] .* ones(horizon)))  % Daily reproduction number
 
-# A primary event is uniform within its day. The Gamma density is integrated
-# against triangular windows over [k-1, k+1]. Its normalizer cancels below.
-quadrature = table(
-    nodes = [
-        0.0034357004074525577, 0.018014036361043095, 0.043882785874337027, 0.080441514088890609,
-        0.1268340467699246, 0.18197315963674249, 0.24456649902458644, 0.31314695564229023,
-        0.38610707442917747, 0.46173673943325133, 0.53826326056674867, 0.61389292557082253,
-        0.68685304435770977, 0.75543350097541362, 0.81802684036325757, 0.8731659532300754,
-        0.91955848591110945, 0.95611721412566297, 0.98198596363895696, 0.99656429959254744,
-    ],
-    weights = [
-        0.0088070035695763764, 0.02030071490019306, 0.031336024167054527, 0.04163837078835237,
-        0.050965059908620249, 0.059097265980759164, 0.065844319224588277, 0.071048054659191021,
-        0.074586493236301912, 0.076376693565362946, 0.076376693565362946, 0.074586493236301912,
-        0.071048054659191021, 0.065844319224588277, 0.059097265980759164, 0.050965059908620249,
-        0.04163837078835237, 0.031336024167054527, 0.02030071490019306, 0.0088070035695763764,
-    ]
-)
-u = quadrature.nodes
-w = quadrature.weights
-gamma_kernel(t, shape, rate) = exp.((shape-1) .* log.(t) .- rate .* t)
-# t = u^8 resolves the noninteger-power slope at zero in the first cell.
-first_cell(shape, rate) = 8 * sum(w .* exp.((8*shape+7) .* log.(u) .- rate .* u.^8))
-lag_mass(k, shape, rate) = ifelse(k < 1.5, first_cell(shape, rate),
-    sum((w .* u) .* gamma_kernel(k-1 .+ u, shape, rate))) +
-    sum((w .* (1 .- u)) .* gamma_kernel(k .+ u, shape, rate))
+# Primary censoring integrates over the unknown infection time within its day.
+# Condition the generation interval on positive lags through day 14.
 lags = linspace(1, n_seed, n_seed)
-gt_mass = lag_mass.(lags, gt_shape, gt_rate)
-gt = gt_mass ./ sum(gt_mass)  % Generation interval, conditioned on positive lags up to 14 days
+gt_mass = delays.generation_masses(gt_shape, gt_rate, lags)
+gt = gt_mass ./ sum(gt_mass)  % Generation interval probabilities
 
-# Incubation is lognormal. These complementary truncated moments integrate
-# its CDF over a day; two differences give the primary-censored daily masses.
-normal_cdf(z) = 0.5 * special.erfc(-z / sqrt(2))
-delay_mean(mu, sigma) = exp(mu + 0.5 * sigma^2)
-below(x, mu, sigma) =
-    x * normal_cdf((log(x) - mu) / sigma) -
-    delay_mean(mu, sigma) * normal_cdf((log(x) - mu - sigma^2) / sigma)
-above(x, mu, sigma) =
-    delay_mean(mu, sigma) * normal_cdf((mu + sigma^2 - log(x)) / sigma) -
-    x * normal_cdf((mu - log(x)) / sigma)
-diff(x) = x .- cat([0.0], x[indicesof(zeros(lengthof(x) - 1))])
-lower_masses(edges, mu, sigma) = diff(diff(below.(edges, mu, sigma)))
-upper_values(edges, mu, sigma) = cat([delay_mean(mu, sigma)], above.(edges, mu, sigma))
-upper_masses(h, i) = h[2 .+ i] .- 2 .* h[1 .+ i] .+ h[i]
-# Above the median, use the upper-tail expression to avoid cancellation.
-daily_masses(lags, lower, upper, mu) = cat([lower[1]],
-    ifelse.(lags .> exp(mu), upper, lower[1 .+ indicesof(lags)]))
-incubation_masses(lags, edges, mu, sigma) = daily_masses(lags,
-    lower_masses(edges, mu, sigma),
-    upper_masses(upper_values(edges, mu, sigma), indicesof(lags)), mu)
+# An infection must pass through incubation and then the fixed reporting delay.
 edges = linspace(1, n_seed + 1, n_seed + 1)
-inc_mass = incubation_masses(lags, edges, inc_meanlog, inc_sdlog)
+inc_mass = delays.incubation_masses(lags, edges, inc_meanlog, inc_sdlog)
 inc_pmf = inc_mass ./ sum(inc_mass)
-report_pad = zeros(lengthof(data.reporting_pmf) - 1)
-report_pmf = conv(cat(report_pad, inc_pmf, report_pad), data.reporting_pmf)
+report_pmf = delays.reporting_pmf(inc_pmf, data.reporting_pmf)
 
-# Before day one, infections grow at the rate compatible with first_Rt:
-# first_Rt * sum(gt .* exp.(-growth .* lags)) = 1 (the Euler–Lotka equation).
-# Preserve EpiNow2's Newton initialization, tolerance and 100-step cap.
-newton_weights(s, p) = p[1 .+ indicesof(lags)] .* exp.(-s.growth .* lags)
-newton_step_size(w, R) = (R * sum(w) - 1) / (-R * sum(lags .* w))
-newton_active_with_step(s, step) = (growth = s.growth - step, delta = step)
-newton_active(s, p) = newton_active_with_step(s,
-    newton_step_size(newton_weights(s, p), p[1]))
-newton_step(state, i, p) = ifelse(abs(state.delta) > 0.001, newton_active(state, p), state)
-initial_growth = max((first_Rt - 1) / (first_Rt * sum(lags .* gt)), -1)
-newton = scan(newton_step, (growth = initial_growth, delta = 1.001), ones(100), cat([first_Rt], gt))
-growth = newton.growth[100]
-seed = exp.(initial_infections .+ (lags .- (n_seed + 1)) .* growth)
+# Seed infections grow at the Euler–Lotka rate compatible with day-one Rt.
+growth = euler_lotka.growth(first_Rt, gt)
+seed = transmission.seed_history(initial_infections, growth, lags)
+infections = transmission.infections(seed, Rt, gt)  % Daily infections, including the 14 seed days
 
-# Each new day is Rt times the infectiousness of the preceding 14 days.
-renew(previous, rt, weights) = cat(
-    previous[1 .+ indicesof(zeros(n_seed - 1))],
-    [rt * sum(previous .* weights)]
-)
-windows = scan(renew, seed, Rt, reverse(gt))
-last_infection(w) = w[n_seed]
-infections = cat(seed, last_infection.(windows))  % Daily infections, including the 14 seed days
-
-# Convolve infections with both delays, then redistribute reports by weekday.
-history_pad = zeros(n_seed + lengthof(data.reporting_pmf) - 1)
-report_history = conv(cat(history_pad, infections), report_pmf)
-expected_reports = report_history[n_seed .+ indicesof(Rt)] .* (7 .* weekday_share[weekday])  % Expected daily reports
+# Both delays shift infections to reporting dates; weekday weights redistribute the reports.
+report_history = transmission.report_history(infections, report_pmf, lengthof(data.reporting_pmf))
+expected_reports = transmission.reports(report_history, Rt, weekday_share, weekday)  % Expected daily reports
 y ~ NegativeBinomial2.(expected_reports[indicesof(observed.cases)], 1 / dispersion^2)
 
 # EpiNow2 applies each delay prior on every observed day. The product has the

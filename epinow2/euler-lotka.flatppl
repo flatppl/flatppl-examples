@@ -1,0 +1,20 @@
+%%%
+# Seed growth from the Euler–Lotka equation
+
+Before the first observed day, infections grow exponentially. Solve
+$R_0\sum_k g_k\exp(-r k)=1$ with EpiNow2's initialization, absolute
+step tolerance 0.001 and cap of 100 Newton updates.
+%%%
+flatppl_compat = "0.1"
+# EpiNow2 adaptation; the upstream MIT notice is retained in epinow2.flatppl.
+lags = external(cartpow(posreals, 14))
+
+_newton_weights(s, p) = p[1 .+ indicesof(lags)] .* exp.(-s.growth .* lags)
+_newton_step_size(w, R) = (R * sum(w) - 1) / (-R * sum(lags .* w))
+_newton_active_with_step(s, step) = (growth = s.growth - step, delta = step)
+_newton_active(s, p) = _newton_active_with_step(s,
+    _newton_step_size(_newton_weights(s, p), p[1]))
+_newton_step(state, i, p) = ifelse(abs(state.delta) > 0.001, _newton_active(state, p), state)
+_initial_growth(R, gt) = max((R - 1) / (R * sum(lags .* gt)), -1)
+_history(R, gt) = scan(_newton_step, (growth = _initial_growth(R, gt), delta = 1.001), ones(100), cat([R], gt))
+growth(R, gt) = _history(R, gt).growth[100]

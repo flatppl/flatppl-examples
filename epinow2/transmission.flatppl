@@ -1,0 +1,24 @@
+%%%
+# Renewal infections and delayed reports
+
+Each new day is the reproduction number times the infectiousness of the
+preceding 14 days. Delay convolution shifts infections to their reporting
+dates, and weekday weights redistribute the expected reports.
+%%%
+flatppl_compat = "0.1"
+# EpiNow2 adaptation; the upstream MIT notice is retained in epinow2.flatppl.
+n_seed = external(posintegers)
+
+seed_history(initial, growth, lags) = exp.(initial .+ (lags .- (n_seed + 1)) .* growth)
+
+_renew(previous, rt, weights) = cat(
+    previous[1 .+ indicesof(zeros(n_seed - 1))],
+    [rt * sum(previous .* weights)]
+)
+_last_infection(w) = w[n_seed]
+infections(seed, Rt, gt) = cat(seed, _last_infection.(scan(_renew, seed, Rt, reverse(gt))))
+
+report_history(infections, pmf, report_days) = conv(
+    cat(zeros(n_seed + report_days - 1), infections), pmf)
+reports(history, Rt, weekday_share, weekday) =
+    history[n_seed .+ indicesof(Rt)] .* (7 .* weekday_share[weekday])
