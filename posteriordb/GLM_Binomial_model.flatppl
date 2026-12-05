@@ -7,10 +7,10 @@ trend determines the log odds, with independent Normal coefficient priors.
 flatppl_compat = "0.1"
 
 # Peregrine broods in the French Jura, 1964–2003. Each year has C successful
-# broods out of data.N observed broods.
+# broods out of years.N observed broods.
 N = 40
-data = load_data("data/GLM_Binomial_data.json", cartprod(
-    C = cartpow(nonnegintegers, N), N = cartpow(posintegers, N), year = cartpow(reals, N)))
+years = table(load_data("data/GLM_Binomial_data.json", cartprod(
+    C = cartpow(nonnegintegers, N), N = cartpow(posintegers, N), year = cartpow(reals, N))))
 
 alpha ~ Normal(0, 100)   % Log odds at year zero
 beta1 ~ Normal(0, 100)
@@ -18,12 +18,12 @@ beta2 ~ Normal(0, 100)
 
 # The quadratic acts on log odds. The inverse logit turns each year's
 # fitted value into a probability for its own set of trials.
-eta = alpha .+ beta1 .* data.year .+ beta2 .* data.year.^2
-y ~ Binomial.(data.N, invlogit.(eta))
+eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2
+y ~ Binomial.(years.N, invlogit.(eta))
 
 Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2))
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2)
-L = likelihoodof(K_model, record(y = data.C))
+L = likelihoodof(K_model, record(y = years.C))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(alpha = reals, beta1 = reals, beta2 = reals)

@@ -24,14 +24,19 @@ $-2\log\tau$, reflecting the two free effects.
 %%%
 flatppl_compat = "0.1"
 
-# Control, then treatment 1, then treatment 2.
-weight_data = [
-    4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14,
-    4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69,
-    6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26
-]
-# Match each weight to its control/treatment group.
-group = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  2, 2, 2, 2, 2, 2, 2, 2, 2, 2,  3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+# Each plant has a dried weight and a group (1 = control, 2 and 3 = treatments).
+plants = table(
+    group = [
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+        2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    ],
+    weight = [
+        4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14,
+        4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69,
+        6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26,
+    ],
+)
 
 mu ~ Normal(5, 2)  % Grand mean of the three groups
 effect_scale ~ Exponential(1)  % Shared scale of the group effects
@@ -41,11 +46,11 @@ sigma ~ Exponential(1)  % Within-group residual standard deviation
 Pi_prior = lawof(record(mu = mu, effects = effects, sigma = sigma, effect_scale = effect_scale))
 
 # Gather each plant's group effect; all plants share the same residual scale.
-weight ~ Normal.(mu .+ effects[group], sigma)  % Modeled plant weights
+weight ~ Normal.(mu .+ effects[plants.group], sigma)  % Modeled plant weights
 
 K_model = kernelof(record(weight = weight), mu = mu, effects = effects, sigma = sigma, effect_scale = effect_scale) % Forward kernel (observation model)
 
-L = likelihoodof(K_model, record(weight = weight_data))  % Likelihood of the thirty weights
+L = likelihoodof(K_model, record(weight = plants.weight))  % Likelihood of the thirty weights
 
 L_input = record(mu = 5.073, effects = [-0.041, -0.412, 0.453], sigma = 0.6, effect_scale = 1.0)  % Point preset at the group means: grand mean 5.073, effects -0.041, -0.412, 0.453
 

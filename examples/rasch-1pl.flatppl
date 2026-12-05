@@ -8,10 +8,9 @@ the gap between the two:
 
 $$\Pr(y_{p,i} = 1) = \operatorname{invlogit}(\theta_p - b_i).$$
 
-The data are stored in **long format** — one row per (person, item) pair —
-so the $P \times I$ response grid becomes flat index vectors plus a flat
-boolean outcome vector, which is the loop-free FlatPPL idiom (gather each
-row's ability and difficulty, then broadcast the link and the Bernoulli).
+The response table is in **long format**. Each row records a person, an item
+and whether the answer was correct. The person and item columns select the
+ability and difficulty for each answer.
 
 Placeholder data: $P = 4$ persons (low to high ability) $\times$ $I = 5$
 items (easy to hard), $N = 20$ responses, with a little noise off the
@@ -27,12 +26,17 @@ flatppl_compat = "0.1"
 P = 4
 I = 5
 
-# The three aligned arrays encode twenty individual responses.
-# person[k] / item[k] are 1-based labels gathering each response's ability
-# and difficulty. y_data[k] is that response (true = correct).
-person = [1, 1, 1, 1, 1,  2, 2, 2, 2, 2,  3, 3, 3, 3, 3,  4, 4, 4, 4, 4]
-item   = [1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5]
-y_data = [true, true, false, false, false, true, true, true, false, false, true, false, true, true, false, true, true, true, true, true]
+# Each block of five rows contains one person's answers in item order.
+responses = table(
+    person  = [1, 1, 1, 1, 1,  2, 2, 2, 2, 2,  3, 3, 3, 3, 3,  4, 4, 4, 4, 4],
+    item    = [1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5],
+    correct = [
+        true, true, false, false, false,
+        true, true, true,  false, false,
+        true, false, true, true,  false,
+        true, true, true,  true,  true,
+    ],
+)
 
 # Zero-centred priors anchor abilities and difficulties on a common logit scale.
 theta ~ iid(Normal(0.0, 1.5), P)  % Person abilities
@@ -42,11 +46,11 @@ Pi_prior = lawof(record(theta = theta, b = b))
 
 # Gather each response's ability and difficulty, take the gap through the
 # link, and broadcast a Bernoulli over all N responses.
-prob = invlogit.(theta[person] .- b[item])  % Probability of each correct answer
+prob = invlogit.(theta[responses.person] .- b[responses.item])  % Probability of each correct answer
 
 y ~ Bernoulli.(prob)
 
 # The response pattern updates people and items together; neither is assumed known.
 K_model = kernelof(record(y = y), theta = theta, b = b) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = y_data))
+L = likelihoodof(K_model, record(y = responses.correct))
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior abilities and item difficulties

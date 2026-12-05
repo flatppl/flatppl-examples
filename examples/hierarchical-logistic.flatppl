@@ -15,9 +15,11 @@ flatppl_compat = "0.1"
 
 # Six binary outcomes with a predictor and a 1-based group label for each row.
 G = 3
-x_data     = [-1.2, 0.4, 1.1, -0.3, 0.8, 2.0]
-group_data = [1, 2, 3, 1, 2, 3]          # group label in 1..G for each obs
-y_data     = [0, 1, 1, 0, 1, 1]          # binary outcome for each obs
+observations = table(
+    group   = [1, 2, 3, 1, 2, 3],
+    x       = [-1.2, 0.4, 1.1, -0.3, 0.8, 2.0],
+    outcome = [0, 1, 1, 0, 1, 1],
+)
 
 # Group intercepts vary around a learned population mean.
 mu_a ~ Normal(0.0, 1.0)  % Population mean intercept
@@ -37,15 +39,15 @@ b ~ locscale(StudentT(3.0), 0.0, 2.5)  % Shared slope: Student-t with 3 degrees 
 Pi_prior = lawof(record(mu_a = mu_a, sigma_a = sigma_a, a = a, b = b))
 
 %%%
-a[group_data] gathers each observation's group intercept (array-of-indices
-subset selection); broadcast the affine map and the link over observations.
+`a[observations.group]` gathers the group intercept for each observation.
+The predictor and link act elementwise on those rows.
 %%%
-eta = a[group_data] .+ b .* x_data
+eta = a[observations.group] .+ b .* observations.x
 p   = invlogit.(eta)  % Success probabilities
 
 y ~ Bernoulli.(p)
 
 # Score the six outcomes, retaining uncertainty in the population and group parameters.
 K_model = kernelof(record(y = y), mu_a = mu_a, sigma_a = sigma_a, a = a, b = b) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y = y_data))
+L = likelihoodof(K_model, record(y = observations.outcome))
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior group intercepts and common slope

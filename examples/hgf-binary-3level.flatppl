@@ -9,20 +9,21 @@ Choices follow updated log odds through HGFSoftmax. Outcomes are fixed inputs.
 %%%
 flatppl_compat = "0.1"
 
-# Outcomes are inputs to belief updating; only the separate choices are scored.
-u_data = [
-    1, 1, 1, 1, 1, 1, 1, 0,
-    0, 0, 0, 0, 0, 0, 0, 1,
-    1, 0, 1, 0, 1, 0, 1, 0,
-    1, 1, 0, 0, 1, 1, 0, 0,
-]
-
-choice_data = [
-    1, 1, 0, 1, 1, 1, 1, 1,
-    1, 0, 0, 1, 0, 0, 0, 0,
-    0, 1, 1, 0, 1, 0, 0, 1,
-    1, 0, 1, 0, 1, 1, 0, 0,
-]
+# On each trial the outcome updates the belief used to score the choice.
+trials = table(
+    outcome = [
+        1, 1, 1, 1, 1, 1, 1, 0,
+        0, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 1, 0, 1, 0, 1, 0,
+        1, 1, 0, 0, 1, 1, 0, 0,
+    ],
+    choice = [
+        1, 1, 0, 1, 1, 1, 1, 1,
+        1, 0, 0, 1, 0, 0, 0, 0,
+        0, 1, 1, 0, 1, 0, 0, 1,
+        1, 0, 1, 0, 1, 1, 0, 0,
+    ],
+)
 
 # Separate baseline belief-process variance from how quickly volatility itself changes.
 omega ~ Uniform(interval(-4, -1))  % Baseline log belief-process variance
@@ -62,7 +63,7 @@ s0 = record(
     volatility_mean = 0, volatility_precision = 1
 )
 # Carry the updated belief into the next outcome, retaining the state after each input.
-states = scan(update, s0, u_data, (omega = omega, omega_vol = omega_vol))
+states = scan(update, s0, trials.outcome, (omega = omega, omega_vol = omega_vol))
 
 state_mean(state) = state.mean
 state_precision(state) = state.precision
@@ -80,7 +81,7 @@ choice ~ Bernoulli.(choice_probability)  % Modeled binary choices
 prior = lawof(record(omega = omega, omega_vol = omega_vol, log_noise = log_noise))
 
 forward_kernel = kernelof(record(choice = choice), omega = omega, omega_vol = omega_vol, log_noise = log_noise)
-L = likelihoodof(forward_kernel, record(choice = choice_data))  % Likelihood of the observed choices
+L = likelihoodof(forward_kernel, record(choice = trials.choice))  % Likelihood of the observed choices
 posterior = bayesupdate(L, prior)  % Posterior learning and choice parameters
 
 # These functions expose how fitted parameters change the learner's belief trajectories.

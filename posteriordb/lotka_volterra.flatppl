@@ -14,13 +14,14 @@ ode = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-n
 N = 20
 data = load_data("data/hudson_lynx_hare.json", cartprod(
     ts = cartpow(reals, N), y_init = cartpow(posreals, 2), y = cartpow(posreals, [N, 2])))
+measurements = table(time = data.ts, hares = data.y[:, 1], lynx = data.y[:, 2])
 
 substeps = 16   % Integration steps between successive observations
-knots = cat([0.0], data.ts)
+knots = cat([0.0], measurements.time)
 fractions = indicesof(zeros(substeps)) ./ substeps
 subgrid(start, stop) = start .+ (stop - start) .* fractions
-grid = cat([0.0], joinblocks(subgrid.(knots[indicesof(data.ts)], data.ts)))
-observations = 1 .+ substeps .* indicesof(data.ts)   % Row 1 of the solution holds the initial state
+grid = cat([0.0], joinblocks(subgrid.(knots[indicesof(measurements.time)], measurements.time)))
+measurement_rows = 1 .+ substeps .* indicesof(measurements.time)   % Row 1 of the solution holds the initial state
 
 theta = elementof(cartpow(posreals, 4))
 z_init ~ iid(LogNormal(log(10), 1), 2)   % Latent initial populations
@@ -44,13 +45,13 @@ z = trajectory(theta, z_init)
 # The ODE gives the median of each lognormal measurement, including the
 # noisy first observation that anchors the two latent initial populations.
 y_init ~ LogNormal.(log.(z_init), sigma)
-hares ~ LogNormal.(log.(z[observations, 1]), sigma[1])
-lynx ~ LogNormal.(log.(z[observations, 2]), sigma[2])
+hares ~ LogNormal.(log.(z[measurement_rows, 1]), sigma[1])
+lynx ~ LogNormal.(log.(z[measurement_rows, 2]), sigma[2])
 
 K_model = kernelof(record(y_init = y_init, hares = hares, lynx = lynx),
     theta = theta, z_init = z_init, sigma = sigma)
 L = likelihoodof(K_model, record(
-    y_init = data.y_init, hares = data.y[:, 1], lynx = data.y[:, 2]))
+    y_init = data.y_init, hares = measurements.hares, lynx = measurements.lynx))
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(theta = cartpow(posreals, 4),
