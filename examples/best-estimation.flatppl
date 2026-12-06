@@ -23,8 +23,8 @@ flatppl_compat = "0.1"
 # Eight scores in each group; the small difference competes with within-group variation.
 y1_data = [101.0, 100.0, 102.0, 104.0, 100.0, 103.0, 99.0, 105.0]
 y2_data = [99.0, 101.0, 100.0, 98.0, 100.0, 97.0, 102.0, 100.0]
-N1 = 8
-N2 = 8
+N1 = lengthof(y1_data)
+N2 = lengthof(y2_data)
 
 # Put both group locations on the same broad score scale.
 mu1 ~ Normal(100.0, 20.0)  % Location of group 1

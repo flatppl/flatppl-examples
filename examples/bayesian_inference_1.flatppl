@@ -27,7 +27,7 @@ f_b = fn(abs(_) * _)    % abs(arg1) * arg2
 a = f_a(theta2)
 b = f_b(theta1, theta2)
 
-K_model = functionof(joint(obs = iid(Normal(mu = a, sigma = b), 10)))  % Forward kernel (observation model)
+K_model = functionof(joint(obs = iid(Normal(mu = a, sigma = b), lengthof(D))))  % Forward kernel (observation model)
 
 # Ten repeated measurements, all scored under the same Normal law.
 D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9] % Observed data

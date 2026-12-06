@@ -24,8 +24,8 @@ grid = cat([0.0], joinblocks(subgrid.(knots[indicesof(measurements.time)], measu
 measurement_rows = 1 .+ substeps .* indicesof(measurements.time)   % Row 1 of the solution holds the initial state
 
 theta = elementof(cartpow(posreals, 4))
-z_init ~ iid(LogNormal(log(10), 1), 2)   % Latent initial populations
-sigma ~ iid(LogNormal(-1, 1), 2)         % Species-specific standard deviations of log pelt returns
+z_init ~ iid(LogNormal(log(10), 1), lengthof(data.y_init))   % Latent initial populations
+sigma ~ iid(LogNormal(-1, 1), lengthof(data.y_init))         % Species-specific standard deviations of log pelt returns
 rate_prior = truncate(
     Normal.([1.0, 0.05, 1.0, 0.05], [0.5, 0.05, 0.5, 0.05]),
     cartpow(posreals, 4))
@@ -55,5 +55,5 @@ L = likelihoodof(K_model, record(
 Pi_post = bayesupdate(L, Pi_prior)
 
 Pi_post_domain = cartprod(theta = cartpow(posreals, 4),
-    z_init = cartpow(posreals, 2), sigma = cartpow(posreals, 2))
+    z_init = cartpow(posreals, lengthof(data.y_init)), sigma = cartpow(posreals, lengthof(data.y_init)))
 Pi_post_input = record(theta = [0.55, 0.028, 0.8, 0.024], z_init = [30.0, 4.0], sigma = [0.2, 0.25])

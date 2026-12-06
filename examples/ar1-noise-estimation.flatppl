@@ -54,7 +54,7 @@ x_data = [
 ]
 
 x_init = 0.0    % Known initial state, excluded from the trajectory
-n      = 120    % Trajectory length
+n      = lengthof(x_data)    % Trajectory length
 
 # Learn a persistent drift separately from random variation at each step.
 drift ~ Normal(0.0, 1.0)  % Per-step drift

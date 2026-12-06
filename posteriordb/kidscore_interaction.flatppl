@@ -17,18 +17,18 @@ children = table(load_data("data/kidiq.json", cartprod(kid_score = cartpow(reals
 # column adds beta[4] to that slope, and beta[2] shifts the intercept.
 X = colstack([ones(N), children.mom_hs, children.mom_iq, children.mom_hs .* children.mom_iq])
 
-beta = elementof(cartpow(reals, 4))
+beta = elementof(cartpow(reals, sizeof(X)[2]))
 sigma ~ normalize(truncate(Cauchy(0, 2.5), interval(0, inf)))
 
 y ~ Normal.(X * beta, sigma)
 
 # Combine the proper residual-scale prior with a flat density on the four coefficients.
 Pi_proper = lawof((sigma = sigma))
-Pi_improper = Lebesgue(cartprod(beta = cartpow(reals, 4)))
+Pi_improper = Lebesgue(cartprod(beta = cartpow(reals, sizeof(X)[2])))
 Pi_prior = joint(Pi_improper, Pi_proper)
 K_model = kernelof(record(y = y), beta = beta, sigma = sigma)
 L = likelihoodof(K_model, record(y = children.kid_score))
 Pi_post = bayesupdate(L, Pi_prior)
 
-Pi_post_domain = cartprod(beta = cartpow(reals, 4), sigma = posreals)
+Pi_post_domain = cartprod(beta = cartpow(reals, sizeof(X)[2]), sigma = posreals)
 Pi_post_input = record(beta = [25.0, 5.0, 0.5, 0.0], sigma = 20.0)
