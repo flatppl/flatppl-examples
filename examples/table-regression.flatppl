@@ -18,7 +18,7 @@ x = colstack([data.x1, data.x2])  % Four observation rows, two predictor columns
 
 # The two slopes multiply columns of x; alpha shifts every row.
 alpha ~ Normal(0.0, 2.0)  % Intercept
-beta ~ iid(Normal(0.0, 2.0), 2)  % Slopes for x1 and x2
+beta ~ iid(Normal(0.0, 2.0), sizeof(x)[2])  % Slopes for x1 and x2
 sigma ~ LogNormal(0.0, 0.5)  % Residual standard deviation
 
 # NormalGLM builds the response-vector law from the whole design matrix.

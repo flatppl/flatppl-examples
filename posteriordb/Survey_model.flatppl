@@ -17,7 +17,7 @@ theta ~ Uniform(unitinterval)   % Probability that one questionnaire is returned
 
 # Draw five counts conditional on one population size. Mixing afterwards
 # averages their joint likelihood over the same n for all five counts.
-counts(n, theta) = iid(Binomial(n, theta), 5)
+counts(n, theta) = iid(Binomial(n, theta), lengthof(data.k))
 possible_sizes = indicesof(zeros(500))
 population_weights = ones(500)
 y ~ normalize(ksuperpose(counts, population_weights, possible_sizes, theta))

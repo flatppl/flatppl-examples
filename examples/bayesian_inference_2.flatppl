@@ -25,7 +25,7 @@ a = f_a(theta2)
 b = f_b(theta1, theta2)
 
 # Conditional on the parameters, the ten measurements are independent.
-obs ~ iid(Normal(mu = a, sigma = b), 10)
+obs ~ iid(Normal(mu = a, sigma = b), lengthof(D))
 
 # Reify the parameter draws as a prior and the observation draw as a conditional model.
 Pi_prior = lawof((theta1 = theta1, theta2 = theta2))
