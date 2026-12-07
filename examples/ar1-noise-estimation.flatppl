@@ -68,9 +68,10 @@ step_kernel(prev, q) = Normal(prev + q.drift, q.sigma_step)  % One step of the w
 x ~ markovchain(step_kernel, x_init, n, (sigma_step = sigma_step, drift = drift))  % Modeled positions
 
 %%%
-The likelihood scores exactly: logdensityof(x, x_data) at fixed sigma_step
-and drift matches the closed form -n/2 log(2 pi) - n log s - sum (d_k - delta)^2 /
-(2 s^2). The posterior below has means 0.3599 (drift) and 0.8410 (sigma_step) and
+Evaluate the likelihood at a parameter point with `logdensityof(L, point)`,
+where `point = record(sigma_step = s, drift = delta)`. Its log density is
+$-\tfrac{n}{2}\log(2\pi)-n\log s-\sum_k(d_k-\delta)^2/(2s^2)$.
+The posterior below has means 0.3599 (drift) and 0.8410 (sigma_step) and
 standard deviations 0.0767 and 0.0550, from a two-dimensional quadrature oracle
 of the closed-form log posterior; the correlation is -0.004.
 %%%
