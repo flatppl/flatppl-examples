@@ -1,11 +1,11 @@
 # posteriorDB
 
-FlatPPL ports of twenty-six models from
+FlatPPL ports of twenty-seven models from
 [posteriorDB revision 91027f9](https://github.com/stan-dev/posteriordb/tree/91027f9cdd13b7e76283fec3f2898f59d4b83ec4).
 The original JSON files live in [`data/`](data). Each model loads its data
 relative to its own file with `load_data`.
 
-The playground lists the twenty-one models with at most ten parameters. The larger
+The playground lists the twenty-two models with at most ten parameters. The larger
 `GLMM_Poisson_model`, `Mh_model`, `gp_pois_regr`, `irt_2pl` and
 `radon_variable_intercept_slope_noncentered` remain available in this repository.
 
@@ -27,6 +27,7 @@ The playground lists the twenty-one models with at most ten parameters. The larg
 | [M0_model](M0_model.flatppl) | Capture-recapture with a shared capture probability | 2 |
 | [Mb_model](Mb_model.flatppl) | Capture-recapture with a behavioral response | 3 |
 | [arma11](arma11.flatppl) | ARMA(1,1) with observed history | 4 |
+| [garch11](garch11.flatppl) | GARCH(1,1) conditional volatility | 4 |
 | [Survey_model](Survey_model.flatppl) | Binomial surveys with a shared, marginalized population size | 1 |
 | [wells_dist](wells_dist.flatppl) | Logistic regression on distance | 2 |
 | [dugongs_model](dugongs_model.flatppl) | Nonlinear growth curve | 4 |
@@ -68,7 +69,7 @@ and keeps `lawof` confined to the proper priors. The means of `hmm_example` and 
 The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
 densities. These priors have no sampler, so
 prior-sampling methods such as IS, AMIS and SMC refuse them. Use NUTS for
-`logmesquite_logvolume`, which also has flat priors. All remaining
+`logmesquite_logvolume` and `garch11`, which also have flat priors. All remaining
 models have sampleable priors, including Uniform priors on fixed finite
 intervals.
 
@@ -89,7 +90,11 @@ The ordered mixture adds `3*log(2)` from its ordered means and two half-Normal s
 Stan starts the `hmm_example` forward recursion with weight one per state.
 Its uniform initial distribution adds `-log(2)`.
 These fixed offsets leave the posterior laws and gradients unchanged.
-All other offsets are zero.
+Other models use the same coordinates and scores as Stan, apart from
+`garch11`, which fits `variance_fraction = beta1 / (1 - alpha1)`. The
+score in that coordinate adds `log(2) + log(1 - alpha1)` to Stan's score
+at the matching physical weights. The first term normalizes the uniform
+triangle prior and the second is the coordinate Jacobian.
 
 The [testsuite corpus](https://github.com/flatppl/flatppl-testsuite/tree/main/corpora/posteriordb)
 holds original Stan sources and independent density/gradient checks at
