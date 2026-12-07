@@ -12,5 +12,9 @@
     ]
   },
   { "path": "epinow2", "title": "EpiNow2" },
-  { "path": "physics", "title": "Physics" }
+  {
+    "path": "physics",
+    "title": "Physics",
+    "exclude": ["Belle-II/branching-fraction.flatppl"]
+  }
 ]

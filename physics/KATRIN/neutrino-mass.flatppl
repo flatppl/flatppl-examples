@@ -1,0 +1,60 @@
+%%%
+# KATRIN neutrino mass from the near-endpoint spectrum
+
+This Bayesian fit uses the [released electron counts and calibration
+inputs](https://zenodo.org/records/13644900) from all seven campaigns of
+the [259-day KATRIN analysis](https://arxiv.org/abs/2406.13516).
+
+| Quantity | Published KATRIN result |
+| --- | ---: |
+| `mass_squared_ev2`, signed fit | −0.14 (+0.13, −0.15) eV² |
+| `neutrino_mass_ev`, 90% upper limit | 0.45 eV |
+
+The model fits the near-endpoint count spectrum with a Poisson likelihood.
+It sums detector patches and uses a campaign-averaged MAC-E transmission
+and a Gaussian approximation to the molecular ground-state excitations.
+The cut at 18,564 eV after voltage-offset correction selects the region
+where unscattered electrons dominate. Each campaign has its own effective
+endpoint, signal normalization and background. Background slope and
+Penning-trap corrections use the nominal released values.
+
+The paper fits a 40 eV window with the full detector and scattering model.
+The narrower window here has weaker mass sensitivity. This fit uses an
+exponential prior with mean 1 eV² on nonnegative mass squared. The resulting
+Bayesian limit and the paper's Lokhov–Tkachov limit have different constructions.
+
+Select `Pi_post`, sample with NUTS, and enable `neutrino_mass_ev`
+under **Generated**. Set the **Table** quantiles to `0.5, 0.9`.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+
+mass_domain = interval(0, inf)
+mass_squared_ev2 ~ Exponential(1.0)
+
+% An affine change of coordinates preserves the independent Gaussian priors on the campaign parameters.
+mass_shift = mass_squared_ev2 .* data.chart.mass_direction
+nuisance ~ MvNormal(data.chart.prior_mean .- mass_shift, rowstack(data.chart.prior_cov))
+campaign_params = data.chart.center .+ rowstack(data.chart.factor) * (nuisance .+ mass_shift)
+endpoint_ev = get(campaign_params, [1, 4, 7, 10, 13, 16, 19])
+log_signal = get(campaign_params, [2, 5, 8, 11, 14, 17, 20])
+log_background = get(campaign_params, [3, 6, 9, 12, 15, 18, 21])
+
+% Integrate the beta phase space over the pitch-angle and Gaussian broadening quadrature.
+energy_at_bin = get(endpoint_ev, data.campaign) .- data.retarding_offset_ev
+energy_at_node = tile(addaxes(energy_at_bin, 0, 1), [1, lengthof(data.node_weights)]) .- rowstack(data.energy_nodes_ev)
+positive_energy = max.(energy_at_node, 0.0)
+phase_space = max.(positive_energy .^ 2 .- mass_squared_ev2, 0.0) .^ 1.5
+integrated_spectrum = phase_space * data.node_weights ./ 3.0
+signal_cps = exp.(get(log_signal, data.campaign)) .* data.efficiency .* integrated_spectrum
+background_cps = exp.(get(log_background, data.campaign)) .+ data.background_correction_cps
+counts ~ Poisson.(data.exposure_s .* (signal_cps .+ background_cps))
+
+Pi_prior = lawof(record(mass_squared_ev2 = mass_squared_ev2, nuisance = nuisance))
+K_model = kernelof(record(counts = counts), mass_squared_ev2, nuisance)
+L = likelihoodof(K_model, record(counts = data.observed))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_squared_ev2 = mass_domain, nuisance = observations.chart_vector)
+
+neutrino_mass_ev = sqrt(mass_squared_ev2)

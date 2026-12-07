@@ -1,0 +1,39 @@
+%%%
+# Event and detector response data for IceCube's ten-year point-source sample
+
+The [collaboration release](https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/)
+contains the tracks, exposure, effective areas and reconstruction response.
+The last six seasons share the same detector response and are pooled.
+Exact duplicate event rows in those seasons are counted once.
+
+Each period contains the background-normalized spatial signal factor and
+reconstructed-energy bin for each track within seven of its angular
+standard deviations of NGC 1068. Every other track contributes the
+background-only part of the mixture. The response matrix integrates
+the released smearing probabilities over 0.1-wide bins in log10 muon
+energy after marginalizing the angular variables. It also includes the
+exposure and effective area. One normalization common to all periods
+cancels from the likelihood ratio.
+
+The background density assumes uniform right ascension. Within each
+period, the observed surface in sine declination and log10 energy is
+histogrammed and smoothed with a Gaussian of width 0.85 bins, with
+0.03 counts per bin added before normalization.
+%%%
+flatppl_compat = "0.1"
+response_rows = cartpow(cartpow(nonnegreals, 60), 90)
+period_schema(n) = cartprod(
+  energy_bin = cartpow(nonnegintegers, n),
+  spatial_weight = cartpow(posreals, n),
+  response = response_rows,
+)
+data = load_data("data.json", cartprod(
+  observed_total = cartpow(posintegers, 5),
+  period_1 = period_schema(146),
+  period_2 = period_schema(537),
+  period_3 = period_schema(328),
+  period_4 = period_schema(719),
+  period_5 = period_schema(4812),
+))
+e_low = 10.0 .^ linspace(2.0, 7.9, 60)
+e_high = 10.0 .^ linspace(2.1, 8.0, 60)

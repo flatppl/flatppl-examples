@@ -1,0 +1,69 @@
+%%%
+# IceCube's ten-year NGC 1068 point-source search
+
+This Bayesian fit conditions on the position of NGC 1068 at right
+ascension 40.67 degrees and declination −0.01 degrees. It uses
+the released 2008–2018 IceCube tracks. Each track contributes an
+unbinned mixture of atmospheric background and point-source signal.
+
+| Quantity | Published IceCube fit at NGC 1068 |
+| --- | ---: |
+| `signal_events` | 50.4 |
+| `spectral_index` | 3.2 |
+
+The [IceCube fit](https://arxiv.org/abs/1910.08488) used the internal
+detector simulation. This example follows the public-data likelihood in
+[Appendix A of Bellenghi et al.](https://arxiv.org/abs/2309.03115).
+It uses that paper's direction and energy factors with a smoothed
+empirical background. It fits one source and conditions on the observed
+total in each period.
+
+The signal fraction in each period is proportional to its expected
+acceptance for the fitted power-law spectrum. The signal count prior
+is exponential with mean 50 events and the spectral index prior is a
+truncated normal with mean 2.7 and standard deviation 0.8.
+
+Select `Pi_post`, sample with NUTS, and read the two parameters in **Table**.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+
+energy_integral(index) =
+  (observations.e_low .^ (1.0 - index) .- observations.e_high .^ (1.0 - index)) ./ (index - 1.0)
+rates(period, energy_flux) = rowstack(period.response) * energy_flux
+signals(index) = record(
+  one = rates(data.period_1, energy_integral(index)),
+  two = rates(data.period_2, energy_integral(index)),
+  three = rates(data.period_3, energy_integral(index)),
+  four = rates(data.period_4, energy_integral(index)),
+  five = rates(data.period_5, energy_integral(index)),
+)
+total_acceptance(signal) = sum(signal.one) + sum(signal.two) + sum(signal.three) + sum(signal.four) + sum(signal.five)
+period_score(period, total, signal, n_per_acceptance) =
+  sum(log1p.((n_per_acceptance / total) .* (10.0 .* get0(signal, period.energy_bin) .* period.spatial_weight .- sum(signal)))) +
+  (total - lengthof(period.energy_bin)) * log1p(-n_per_acceptance * sum(signal) / total)
+score_for_acceptance(signal, n_per_acceptance) =
+  period_score(data.period_1, data.observed_total[1], signal.one, n_per_acceptance) +
+  period_score(data.period_2, data.observed_total[2], signal.two, n_per_acceptance) +
+  period_score(data.period_3, data.observed_total[3], signal.three, n_per_acceptance) +
+  period_score(data.period_4, data.observed_total[4], signal.four, n_per_acceptance) +
+  period_score(data.period_5, data.observed_total[5], signal.five, n_per_acceptance)
+score_for_signal(signal_events, signal) = score_for_acceptance(signal, signal_events / total_acceptance(signal))
+log_likelihood(params) = score_for_signal(params.signal_events, signals(params.spectral_index))
+
+events_domain = interval(0, 1000)
+index_domain = interval(1.01, 5.0)
+signal_events ~ normalize(truncate(Exponential(0.02), events_domain))
+spectral_index ~ normalize(truncate(Normal(2.7, 0.8), index_domain))
+Pi_prior = lawof(record(signal_events = signal_events, spectral_index = spectral_index))
+% The score is a likelihood ratio with respect to the fixed background-only density.
+event_likelihood(signal_events, spectral_index) =
+  logweighted(log_likelihood(record(signal_events = signal_events, spectral_index = spectral_index)), Dirac(0))
+L = likelihoodof(functionof(event_likelihood(signal_events, spectral_index), signal_events, spectral_index), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(signal_events = events_domain, spectral_index = index_domain)
+Pi_post_input = record(signal_events = 30.0, spectral_index = 3.0)
+
+published_point = record(signal_events = 50.4, spectral_index = 3.2)
+published_point_log_likelihood_ratio = log_likelihood(published_point)

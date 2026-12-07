@@ -1,0 +1,26 @@
+%%%
+# MePS gallium oxide lifetime spectra
+
+The [CC BY 4.0 release](https://rodare.hzdr.de/record/3706) contains the
+6 keV spectra in the `3.5e15`, `3.5e16` and `Reference` subfolders
+of `PALS/PALS`. Their file identifiers are UB06B1, UB06C1 and UB06R1.
+Each spectrum is aligned to its largest raw bin. Counts from four
+consecutive 3 ps bins are summed between −480 ps and 1,500 ps.
+
+The shared timing response fits the unirradiated reference with the
+Fig. 4 lifetime mixture fixed at 190.8 ps, 387 ps and 75.4% short.
+%%%
+flatppl_compat = "0.1"
+bin_count = 165
+spectrum_schema = cartprod(
+  counts = cartpow(nonnegintegers, bin_count),
+  center = cartpow(reals, 4),
+  factor = cartpow(cartpow(reals, 4), 4),
+)
+data = load_data("data.json", cartprod(
+  before = spectrum_schema,
+  after = spectrum_schema,
+  lower_indices = cartpow(posintegers, bin_count),
+  upper_indices = cartpow(posintegers, bin_count),
+  resolution = cartprod(core_width = posreals, wide_width = posreals, offset = reals, fraction = unitinterval),
+))
