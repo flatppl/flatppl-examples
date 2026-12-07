@@ -1,0 +1,26 @@
+%%%
+# Axion-photon coupling limits at fixed mass
+
+The grand-spectrum excess has Gaussian noise of width one. Its mean equals
+the signal power times the calibrated response. Signal power is the square
+of the coupling in units of $10^{-11}$ GeV$^{-1}$.
+
+The nominal confidence limit clips downward fluctuations at one standard
+deviation as in the paper. It omits the paper's frequency-dependent
+systematic allowance. The Bayesian limit is the 95th percentile of the
+Gaussian likelihood truncated to the support of the uniform power prior.
+%%%
+flatppl_compat = "0.1"
+signal_attenuation = 0.95
+power_ceiling = 400
+critical_excess = probit(0.95)
+response(reference_snr, reference_coupling) =
+  signal_attenuation * reference_snr / reference_coupling ^ 2
+nominal_limit(excess, signal_response) =
+  sqrt((max(excess, -1.0) + critical_excess) / signal_response)
+bounded_gaussian_quantile(lower, upper, probability) =
+  probit((1.0 - probability) * invprobit(lower) + probability * invprobit(upper))
+power_quantile(excess, response, probability) =
+  (excess + bounded_gaussian_quantile(-excess, response * power_ceiling - excess, probability)) /
+  response
+credible_limit(excess, signal_response) = sqrt(power_quantile(excess, signal_response, 0.95))

@@ -1,0 +1,79 @@
+%%%
+# MADMAX and axion dark matter
+
+The MADMAX CB200 prototype searched for microwave power from axions in a
+magnetic field. This example uses the two published 2024 configurations at
+CERN. Each measurement window starts at the most sensitive mass in its
+configuration, chosen by the expected response to an axion signal.
+
+The [Figure 4 data release](https://zenodo.org/records/15496833) gives the
+95% confidence upper limits at those two masses.
+
+| Parameter | Axion mass (µeV) | Published upper limit ($10^{-11}$ GeV$^{-1}$) |
+| --- | ---: | ---: |
+| `coupling_1`, configuration 1 | 76.749060 | 3.075 |
+| `coupling_2`, configuration 2 | 79.493052 | 2.576 |
+
+The matched filter combines the released power measurements with the axion
+line shape. At each mass, the resulting grand-spectrum bin is Gaussian with
+unit noise and an expected excess proportional to the squared coupling.
+The two masses define separate hypotheses. The model uses a uniform prior
+on squared coupling at each mass and fixes the detector response.
+
+Select `Pi_post` and sample with NUTS. Enable `coupling_1` and `coupling_2`
+under **Generated**, then open **Table**. The upper endpoint of each central
+90% interval is the 95% upper limit, in units of $10^{-11}$ GeV$^{-1}$.
+`limit_comparison` gives the analytic Bayesian limits and the released
+95% confidence limits at those same masses.
+
+See `mass-scan.flatppl` for the full scan. The [paper](https://arxiv.org/abs/2409.11777)
+reports confidence limits with detector systematics. The Bayesian results
+here condition on the nominal detector response. The
+[MADMAX data release](https://zenodo.org/records/15496833) is CC BY 4.0.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+limits = load_module("limits.flatppl")
+data = observations.data
+
+config_1 = observations.match_window(data.config_1)
+config_2 = observations.match_window(data.config_2)
+response_1 = limits.response(config_1.reference_snr, data.config_1.reference_coupling)
+response_2 = limits.response(config_2.reference_snr, data.config_2.reference_coupling)
+
+power_domain = interval(0, limits.power_ceiling)
+% Squared coupling in units of (10⁻¹¹ GeV⁻¹)² at the first mass
+power_1 ~ Uniform(power_domain)
+% Squared coupling in units of (10⁻¹¹ GeV⁻¹)² at the second mass
+power_2 ~ Uniform(power_domain)
+excess_1 ~ Normal(response_1 * power_1, 1)
+excess_2 ~ Normal(response_2 * power_2, 1)
+
+Pi_prior = lawof(record(power_1 = power_1, power_2 = power_2))
+K_model = kernelof(
+  record(excess_1 = excess_1, excess_2 = excess_2),
+  power_1 = power_1,
+  power_2 = power_2,
+)
+L = likelihoodof(K_model, record(excess_1 = config_1.excess, excess_2 = config_2.excess))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(power_1 = power_domain, power_2 = power_domain)
+Pi_post_input = record(power_1 = 4.0, power_2 = 3.0)
+
+% Coupling at the first mass in units of 10⁻¹¹ GeV⁻¹
+coupling_1 = sqrt(power_1)
+% Coupling at the second mass in units of 10⁻¹¹ GeV⁻¹
+coupling_2 = sqrt(power_2)
+
+compare_limit(config, matched, response) = record(
+  mass_uev = config.mass_uev,
+  matched_excess = matched.excess,
+  released_excess = config.released_excess,
+  nominal_confidence_limit = limits.nominal_limit(matched.excess, response),
+  bayesian_credible_limit = limits.credible_limit(matched.excess, response),
+  released_confidence_limit = config.released_limit,
+)
+limit_comparison = record(
+  configuration_1 = compare_limit(data.config_1, config_1, response_1),
+  configuration_2 = compare_limit(data.config_2, config_2, response_2),
+)

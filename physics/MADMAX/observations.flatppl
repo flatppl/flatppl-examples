@@ -1,0 +1,38 @@
+%%%
+# CB200 matched-filter windows
+
+Each 235-bin window comes from the released combined spectrum, its binwise
+noise, and the matching axion line shape. The data also include the
+collaboration's grand-spectrum value and coupling limit at each mass.
+
+The ratio of our matched filter output to the released grand spectrum is
+0.958408 in both configurations. The paper rounds this scale to 0.96.
+The reference SNR uses the coupling given in the release for each
+configuration.
+%%%
+flatppl_compat = "0.1"
+window_size = 235
+window_schema = cartprod(
+  mass_uev = posreals,
+  reference_coupling = posreals,
+  released_excess = reals,
+  released_limit = posreals,
+  combined_excess = cartpow(reals, window_size),
+  combined_sd = cartpow(posreals, window_size),
+  lineshape = cartpow(nonnegreals, window_size),
+)
+data = load_data("data.json", cartprod(config_1 = window_schema, config_2 = window_schema))
+
+grand_spectrum_width = 0.958408
+reference_snr(shape, sd) = sqrt(sum((shape ./ sd) .^ 2))
+matched_excess(excess, sd, shape, snr) =
+  sum((excess ./ sd) .* (shape ./ sd)) / (grand_spectrum_width * snr)
+match_window(window) = record(
+  reference_snr = reference_snr(window.lineshape, window.combined_sd),
+  excess = matched_excess(
+    window.combined_excess,
+    window.combined_sd,
+    window.lineshape,
+    reference_snr(window.lineshape, window.combined_sd),
+  ),
+)
