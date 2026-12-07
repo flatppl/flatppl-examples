@@ -1,0 +1,21 @@
+%%%
+# NA62 signal-region counts and expectations
+
+The first 15 categories follow Table 4 of the [2016–2022 paper](https://arxiv.org/abs/2412.12015).
+The last six follow Table 3 of the [2023–2024 paper](https://arxiv.org/abs/2607.16413).
+Both papers quote the expected signal at a reference branching ratio of
+$8.4\times10^{-11}$. The 21 categories contain 84 candidates.
+%%%
+flatppl_compat = "0.1"
+category_count = 21
+counts = cartpow(nonnegintegers, category_count)
+yields = cartpow(posreals, category_count)
+data = load_data("data.json", cartprod(
+  observed = counts,
+  signal_sm = yields,
+  signal_sd = yields,
+  background = yields,
+  background_err_lo = yields,
+  background_err_hi = yields,
+))
+sm_branching_ratio_1e11 = 8.4
