@@ -1,0 +1,55 @@
+%%%
+# KamLAND geoneutrinos from uranium and thorium
+
+Uranium-238 and thorium-232 decay chains produce electron antineutrinos
+within Earth. Their energy spectra differ. KamLAND uses that difference
+and changes in the reactor background to estimate each contribution.
+
+This Bayesian fit uses the three prompt-energy spectra released with
+[Abe et al. (2022), Fig. 1(b–d)](https://arxiv.org/abs/2205.14934).
+The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper
+reports 1,178 candidates in that window.
+
+Each bin has a Poisson count with contributions from both decay chains
+and the four released background templates. The fit holds the background
+templates fixed and varies the two signal yields independently.
+
+| Quantity | Published KamLAND fit with free U and Th yields |
+| --- | ---: |
+| `uranium_events` from uranium-238 | $117^{+41}_{-39}$ |
+| `thorium_events` from thorium-232 | $58^{+25}_{-24}$ |
+| `total_geoneutrinos` | $174^{+31}_{-29}$ |
+
+The paper uses individual event energies and times and fits the reactor
+spectrum with oscillation constraints. Here the three periods retain
+coarse timing information. The posterior conditions on the released
+background spectra and uses uniform priors from 0 to 1,000 events.
+
+Select `Pi_post` and sample with NUTS. Open **Table** to read the two
+signal yields. Enable `total_geoneutrinos` under **Generated** to see
+their sum for each draw.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+
+yield_domain = interval(0, 1000)
+% Expected accepted events from uranium-238 across all three periods
+uranium_events ~ Uniform(yield_domain)
+% Expected accepted events from thorium-232 across all three periods
+thorium_events ~ Uniform(yield_domain)
+
+expected_counts =
+  observations.background_counts .+
+  uranium_events .* observations.uranium_bin_mass .+
+  thorium_events .* observations.thorium_bin_mass
+counts ~ Poisson.(expected_counts)
+
+Pi_prior = lawof(record(uranium_events = uranium_events, thorium_events = thorium_events))
+K_model = kernelof(record(counts = counts), uranium_events, thorium_events)
+L = likelihoodof(K_model, record(counts = observations.counts))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(uranium_events = yield_domain, thorium_events = yield_domain)
+Pi_post_input = record(uranium_events = 100.0, thorium_events = 50.0)
+
+% Total expected accepted geoneutrino events
+total_geoneutrinos = uranium_events + thorium_events
