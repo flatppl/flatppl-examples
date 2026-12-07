@@ -14,15 +14,24 @@ $\exp[-\Gamma\log(E/1\,\mathrm{TeV})-\beta\log^2(E/1\,\mathrm{TeV})]$,
 with natural logarithms. Divide the paper's base-10 curvature by $\ln 10$
 to use it here.
 
+The MAGIC-only fit in [Nigro et al., Table 2](https://arxiv.org/html/1903.06621#S3.T2)
+uses an earlier reduction of the same observations. The errors are statistical.
+
+| Parameter | Published MAGIC-only fit |
+| --- | ---: |
+| `amplitude` ($10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$ at 1 TeV) | $4.15 \pm 0.30$ |
+| `index`, photon index at 1 TeV | $2.60 \pm 0.10$ |
+| `curvature`, natural-log convention | $0.191 \pm 0.048$ |
+
+The paper reports base-10 curvature $0.44 \pm 0.11$.
+
 The OFF measurement constrains a separate positive background mean for each
 run and bin. The posterior includes these means, so the spectrum carries
 their uncertainty. Sample `Pi_post` with NUTS. The three spectral parameters
 come first in the plots.
 
 Gammapy's WStat fit to these reduced data gives $A=4.137$, $\Gamma=2.591$,
-and $\beta=0.206$. The [Joint Crab fit](https://arxiv.org/abs/1903.06621)
-used an earlier reduction of the same observations and reported $A=4.15$,
-$\Gamma=2.60$, and base-10 curvature $0.44$.
+and $\beta=0.206$.
 
 The [MAGIC Collaboration's PDR1 archive](https://doi.org/10.5281/zenodo.13898269)
 supplies runs 5029747 and 5029748 under
@@ -61,7 +70,8 @@ flux = astro_gamma.logparabola.(
   curvature,
   1.0,
 )
-run_source_counts = (run, true_flux) -> astro_gamma.fold_spectrum(run.migration, run.area_cm2, true_flux, data.quadrature_width_tev, run.livetime_s)
+run_source_counts(run, true_flux) =
+  astro_gamma.fold_spectrum(run.migration, run.area_cm2, true_flux, data.quadrature_width_tev, run.livetime_s)
 source_counts = cat(run_source_counts(run_5029747, flux), run_source_counts(run_5029748, flux))
 on ~ Poisson.(source_counts .+ background)
 off ~ Poisson.(off_on_ratio .* background)
