@@ -23,7 +23,7 @@ window_schema = cartprod(
 )
 data = load_data("data.json", cartprod(config_1 = window_schema, config_2 = window_schema))
 
-grand_spectrum_width = 0.958408
+grand_spectrum_width = 1.0 / 1.043397
 reference_snr(shape, sd) = sqrt(sum((shape ./ sd) .^ 2))
 matched_excess(excess, sd, shape, snr) =
   sum((excess ./ sd) .* (shape ./ sd)) / (grand_spectrum_width * snr)

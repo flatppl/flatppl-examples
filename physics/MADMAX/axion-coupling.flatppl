@@ -17,43 +17,48 @@ The [Figure 4 data release](https://zenodo.org/records/15496833) gives the
 The matched filter combines the released power measurements with the axion
 line shape. At each mass, the resulting grand-spectrum bin is Gaussian with
 unit noise and an expected excess proportional to the squared coupling.
-The two masses define separate hypotheses. The prior on signal power
-is exponential, with a mean that gives a nominal excess of five noise
-standard deviations. At each mass the detector response has a mean-one
-lognormal multiplier with log standard deviation 0.18. This gives
-about 9% uncertainty on the coupling scale, within the reported
-5–10% systematic allowance across most of the scan.
+The two masses define separate hypotheses. The power prior mixes two
+exponentials. Their mean excesses are 0.125 and 50 noise standard
+deviations, with weights of 1% and 99%. The weak component allows for
+sub-noise signals without shrinking the upper tail of the broad
+component. The mixture was selected in a prior sensitivity check
+against the published curve. At each mass the detector response has
+a mean-one lognormal multiplier. Its log standard deviation is twice
+the fractional coupling uncertainty traced from thesis Figure 8.16.
 
 Select `Pi_post` and sample with NUTS. Enable `coupling_1` and `coupling_2`
 under **Generated**, then open **Table**. The upper endpoint of each central
 90% interval is the 95% upper limit, in units of $10^{-11}$ GeV$^{-1}$.
-`limit_comparison` gives the marginalized Bayesian limits and the released
-95% confidence limits at those same masses.
+`limit_comparison` gives the marginalized Bayesian limits, a recomputation
+of the paper's construction, and the released 95% confidence limits.
 
 See `mass-scan.flatppl` for the full scan. The [paper](https://arxiv.org/abs/2409.11777)
-reports confidence limits with detector systematics. The [analysis thesis, Eq. 8.6](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=133)
-describes the frequency-dependent allowance. The Bayesian model uses a
-single uncertainty scale at both masses. The
+reports confidence limits with detector systematics. The
+[analysis thesis, Eq. 8.6 and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+gives the frequency-dependent allowance used for the reproduction. The
 [MADMAX data release](https://zenodo.org/records/15496833) is CC BY 4.0.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
 limits = load_module("limits.flatppl")
+calibration = load_module("calibration.flatppl")
 data = observations.data
 
 config_1 = observations.match_window(data.config_1)
 config_2 = observations.match_window(data.config_2)
 response_1 = limits.response(config_1.reference_snr, data.config_1.reference_coupling)
 response_2 = limits.response(config_2.reference_snr, data.config_2.reference_coupling)
+uncertainty_1 = calibration.uncertainty_1(data.config_1.mass_uev)
+uncertainty_2 = calibration.uncertainty_2(data.config_2.mass_uev)
 
 % Squared coupling in units of (10⁻¹¹ GeV⁻¹)² at the first mass
-power_1 ~ Exponential(limits.power_prior_rate(response_1))
+power_1 ~ limits.power_prior(response_1)
 % Squared coupling in units of (10⁻¹¹ GeV⁻¹)² at the second mass
-power_2 ~ Exponential(limits.power_prior_rate(response_2))
+power_2 ~ limits.power_prior(response_2)
 calibration_1 ~ Normal(0, 1)
 calibration_2 ~ Normal(0, 1)
-excess_1 ~ Normal(response_1 * limits.calibration_multiplier(calibration_1) * power_1, 1)
-excess_2 ~ Normal(response_2 * limits.calibration_multiplier(calibration_2) * power_2, 1)
+excess_1 ~ Normal(response_1 * limits.calibration_multiplier(calibration_1, uncertainty_1) * power_1, 1)
+excess_2 ~ Normal(response_2 * limits.calibration_multiplier(calibration_2, uncertainty_2) * power_2, 1)
 
 Pi_prior = lawof(record(
   power_1 = power_1,
@@ -78,15 +83,16 @@ coupling_1 = sqrt(power_1)
 % Coupling at the second mass in units of 10⁻¹¹ GeV⁻¹
 coupling_2 = sqrt(power_2)
 
-compare_limit(config, matched, response) = record(
+compare_limit(config, matched, response, uncertainty) = record(
   mass_uev = config.mass_uev,
   matched_excess = matched.excess,
   released_excess = config.released_excess,
   nominal_confidence_limit = limits.nominal_limit(matched.excess, response),
-  bayesian_credible_limit = limits.credible_limit(matched.excess, response),
+  reproduced_confidence_limit = limits.confidence_limit(matched.excess, response, uncertainty),
+  bayesian_credible_limit = limits.credible_limit(matched.excess, response, uncertainty),
   released_confidence_limit = config.released_limit,
 )
 limit_comparison = record(
-  configuration_1 = compare_limit(data.config_1, config_1, response_1),
-  configuration_2 = compare_limit(data.config_2, config_2, response_2),
+  configuration_1 = compare_limit(data.config_1, config_1, response_1, uncertainty_1),
+  configuration_2 = compare_limit(data.config_2, config_2, response_2, uncertainty_2),
 )
