@@ -1,11 +1,11 @@
 # posteriorDB
 
-FlatPPL ports of twenty-five models from
+FlatPPL ports of twenty-six models from
 [posteriorDB revision 91027f9](https://github.com/stan-dev/posteriordb/tree/91027f9cdd13b7e76283fec3f2898f59d4b83ec4).
 The original JSON files live in [`data/`](data). Each model loads its data
 relative to its own file with `load_data`.
 
-The playground lists the twenty models with at most ten parameters. The larger
+The playground lists the twenty-one models with at most ten parameters. The larger
 `GLMM_Poisson_model`, `Mh_model`, `gp_pois_regr`, `irt_2pl` and
 `radon_variable_intercept_slope_noncentered` remain available in this repository.
 
@@ -30,6 +30,7 @@ The playground lists the twenty models with at most ten parameters. The larger
 | [Survey_model](Survey_model.flatppl) | Binomial surveys with a shared, marginalized population size | 1 |
 | [wells_dist](wells_dist.flatppl) | Logistic regression on distance | 2 |
 | [dugongs_model](dugongs_model.flatppl) | Nonlinear growth curve | 4 |
+| [logmesquite_logvolume](logmesquite_logvolume.flatppl) | Log–log regression of mesquite weight on canopy volume | 3 |
 | [hmm_example](hmm_example.flatppl) | Two-state hidden Markov model, forward filter | 6 |
 | [gp_pois_regr](gp_pois_regr.flatppl) | Latent Gaussian process with Poisson counts | 13 |
 | [irt_2pl](irt_2pl.flatppl) | Two-parameter item response theory | 144 |
@@ -66,7 +67,8 @@ and keeps `lawof` confined to the proper priors. The means of `hmm_example` and 
 `lotka_volterra` retain Stan's unnormalized truncated Normal densities.
 The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
 densities. These priors have no sampler, so
-prior-sampling methods such as IS, AMIS and SMC refuse them. All remaining
+prior-sampling methods such as IS, AMIS and SMC refuse them. Use NUTS for
+`logmesquite_logvolume`, which also has flat priors. All remaining
 models have sampleable priors, including Uniform priors on fixed finite
 intervals.
 

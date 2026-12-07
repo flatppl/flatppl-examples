@@ -1,0 +1,34 @@
+%%%
+# Mesquite weight and canopy volume
+
+PosteriorDB's `mesquite-logmesquite_logvolume`. A Normal model for log shrub
+weight relates two measurements on a multiplicative scale. Doubling a shrub's
+canopy volume multiplies its predicted median weight by 2 raised to the
+slope.
+%%%
+flatppl_compat = "0.1"
+
+N = 46
+shrubs = table(load_data("data/mesquite.json", cartprod(
+    weight = cartpow(reals, N),
+    diam1 = cartpow(reals, N),
+    diam2 = cartpow(reals, N),
+    canopy_height = cartpow(reals, N))))
+
+# The two canopy diameters and the canopy height give a volume proxy.
+canopy_volume = shrubs.diam1 .* shrubs.diam2 .* shrubs.canopy_height
+X = colstack([ones(lengthof(shrubs)), log.(canopy_volume)])
+
+coefficients = cartpow(reals, sizeof(X)[2])
+beta = elementof(coefficients)   % Intercept and slope on the log scale
+sigma = elementof(posreals)
+log_weight ~ Normal.(X * beta, sigma)
+
+# The source uses flat priors on the coefficients and positive residual scale.
+Pi_prior = Lebesgue(cartprod(beta = coefficients, sigma = posreals))
+K_model = kernelof(record(log_weight = log_weight), beta = beta, sigma = sigma)
+L = likelihoodof(K_model, record(log_weight = log.(shrubs.weight)))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(beta = coefficients, sigma = posreals)
+Pi_post_input = record(beta = [5.17, 0.722], sigma = 0.427)
