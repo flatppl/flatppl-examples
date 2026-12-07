@@ -6,7 +6,7 @@ Examples of FlatPPL, the Flat Portable Probabilistic Language.
 - [`posteriordb/`](posteriordb): posteriorDB models with separate data files
   and links to independent density checks.
 - [`epinow2/`](epinow2): estimate daily infections and reproduction numbers from reported case counts.
-- [`physics/`](physics): the MAGIC Crab Nebula spectrum, the LEGEND-200 double-beta decay search, the MADMAX axion search, and the CRESST-III low-mass dark matter search.
+- [`physics/`](physics): the MAGIC Crab Nebula spectrum, the LEGEND-200 double-beta decay search, the MADMAX axion search, the CRESST-III low-mass dark matter search, and KamLAND geoneutrinos.
 
 ## About FlatPPL
 
