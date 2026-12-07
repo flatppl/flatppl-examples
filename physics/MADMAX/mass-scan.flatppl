@@ -1,0 +1,69 @@
+%%%
+# MADMAX coupling limits across both mass ranges
+
+The scan covers all 127,134 masses in the [CB200 data release](https://zenodo.org/records/15496833).
+`configuration_1` and `configuration_2` give mass, grand-spectrum excess, and
+three coupling curves in units of $10^{-11}$ GeV$^{-1}$. Each Bayesian limit
+conditions on its own fixed mass and the nominal detector response.
+`scan-data.json` aligns the released limits and grand spectra on the same
+frequency grid. The arrays retain 12 significant digits.
+
+| Configuration | Published mass range (µeV) | Smallest released 95% upper limit ($10^{-11}$ GeV$^{-1}$) |
+| --- | ---: | ---: |
+| 1 | 76.56–76.82 | 1.231 |
+| 2 | 79.31–79.53 | 1.294 |
+
+The [paper](https://arxiv.org/abs/2409.11777) reports a largest local excess
+of $4.0\sigma$ across both configurations, with a global $p$-value of 0.08.
+
+`nominal_confidence_limit` repeats the paper's Gaussian inversion and its
+lower clipping threshold. `released_limit` also includes the collaboration's
+frequency-dependent systematic allowance. See
+[Figure 4](https://arxiv.org/html/2409.11777#S0.F4) and the
+[analysis thesis, Section 7.4](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=126).
+`scan_summary` reports the largest observed excess, the smallest released
+and nominal limits, and the median ratio of those two limit curves.
+%%%
+flatppl_compat = "0.1"
+limits = load_module("limits.flatppl")
+
+config_1_schema = cartprod(
+  first_mass_uev = posreals,
+  last_mass_uev = posreals,
+  reference_coupling = posreals,
+  excess = cartpow(reals, 68567),
+  reference_snr = cartpow(posreals, 68567),
+  released_limit = cartpow(posreals, 68567),
+)
+config_2_schema = cartprod(
+  first_mass_uev = posreals,
+  last_mass_uev = posreals,
+  reference_coupling = posreals,
+  excess = cartpow(reals, 58567),
+  reference_snr = cartpow(posreals, 58567),
+  released_limit = cartpow(posreals, 58567),
+)
+data = load_data("scan-data.json", cartprod(config_1 = config_1_schema, config_2 = config_2_schema))
+
+mass_limits(config, signal_response) = record(
+  mass_uev = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess)),
+  excess = config.excess,
+  nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
+  bayesian_credible_limit = limits.credible_limit.(config.excess, signal_response),
+  released_limit = config.released_limit,
+)
+read_scan(config) =
+  mass_limits(config, limits.response.(config.reference_snr, config.reference_coupling))
+configuration_1 = read_scan(data.config_1)
+configuration_2 = read_scan(data.config_2)
+
+summarize_scan(config) = record(
+  largest_excess = maximum(config.excess),
+  smallest_released_limit = minimum(config.released_limit),
+  smallest_nominal_limit = minimum(config.nominal_confidence_limit),
+  median_released_to_nominal = median(config.released_limit ./ config.nominal_confidence_limit),
+)
+scan_summary = record(
+  configuration_1 = summarize_scan(configuration_1),
+  configuration_2 = summarize_scan(configuration_2),
+)
