@@ -14,9 +14,10 @@ N = 62
 data = load_data("data/kilpisjarvi_mod.json", cartprod(
     x = cartpow(reals, N), y = cartpow(reals, N), pmualpha = reals, psalpha = posreals,
     pmubeta = reals, psbeta = posreals))
+summers = table(year = data.x, temperature = data.y)
 
-center = mean(data.x)
-time = data.x .- center
+center = mean(summers.year)
+time = summers.year .- center
 
 beta ~ Normal(data.pmubeta, data.psbeta)                  % Temperature change per time unit
 level ~ Normal(data.pmualpha + center * beta, data.psalpha)   % Expected temperature at the center
@@ -27,7 +28,7 @@ Pi_proper = lawof(record(level = level, beta = beta))
 Pi_improper = Lebesgue(cartprod(sigma = posreals))
 Pi_prior = joint(Pi_proper, Pi_improper)
 K_model = kernelof(record(y = y), level = level, beta = beta, sigma = sigma)
-L = likelihoodof(K_model, record(y = data.y))
+L = likelihoodof(K_model, record(y = summers.temperature))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(level = reals, beta = reals, sigma = posreals)
 Pi_post_input = record(level = -60.7 + center * 0.0176, beta = 0.0176, sigma = 1.13)
