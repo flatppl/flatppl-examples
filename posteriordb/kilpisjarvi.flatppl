@@ -1,0 +1,33 @@
+%%%
+# Kilpisjarvi summer temperatures
+
+PosteriorDB's `kilpisjarvi_mod-kilpisjarvi`. Mean summer temperature at
+Kilpisjarvi follows a linear trend in the year. The data set supplies the
+Normal prior means and scales of the intercept and slope. The residual scale
+has a flat prior. The intercept is the expected temperature at the middle
+of the observed time range. Its conditional prior follows from Stan's
+original intercept prior by shifting it along the fitted line.
+%%%
+flatppl_compat = "0.1"
+
+N = 62
+data = load_data("data/kilpisjarvi_mod.json", cartprod(
+    x = cartpow(reals, N), y = cartpow(reals, N), pmualpha = reals, psalpha = posreals,
+    pmubeta = reals, psbeta = posreals))
+
+center = mean(data.x)
+time = data.x .- center
+
+beta ~ Normal(data.pmubeta, data.psbeta)                  % Temperature change per time unit
+level ~ Normal(data.pmualpha + center * beta, data.psalpha)   % Expected temperature at the center
+sigma = elementof(posreals)
+y ~ Normal.(level .+ beta .* time, sigma)
+
+Pi_proper = lawof(record(level = level, beta = beta))
+Pi_improper = Lebesgue(cartprod(sigma = posreals))
+Pi_prior = joint(Pi_proper, Pi_improper)
+K_model = kernelof(record(y = y), level = level, beta = beta, sigma = sigma)
+L = likelihoodof(K_model, record(y = data.y))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(level = reals, beta = reals, sigma = posreals)
+Pi_post_input = record(level = -60.7 + center * 0.0176, beta = 0.0176, sigma = 1.13)
