@@ -1,0 +1,54 @@
+%%%
+# NA62's rare charged kaon decay
+
+The [2026 NA62 measurement](https://arxiv.org/abs/2607.16413) combines
+84 candidates in 21 independent categories to measure $K^+\to\pi^+\nu\bar\nu$.
+Each category's Poisson mean adds the expected signal and background.
+The branching ratio scales the Standard Model signal template.
+
+| Quantity | Published 2016–2024 measurement |
+| --- | ---: |
+| `branching_ratio_1e11` ($10^{-11}$) | $9.6^{+1.9}_{-1.8}$ |
+
+This Bayesian reanalysis uses a uniform signal-strength prior from 0 to 10.
+Each signal expectation has a Gaussian uncertainty, truncated ten standard
+deviations below its nominal value to keep it positive. Each background
+has an independent standard-normal nuisance with positive interpolation
+through the nominal and the two quoted errors. This models the information
+in the published tables. The paper reports a profile-likelihood interval.
+
+Select `Pi_post` and run NUTS. Enable `branching_ratio_1e11` under **Generated**.
+Open **Table**, then set quantiles to `0.16, 0.5, 0.84` in the **Show** menu.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+pyhf = standard_module("pyhf-helpers", "0.1")
+data = observations.data
+category_count = observations.category_count
+
+strength_domain = interval(0, 10)
+signal_z_domain = interval(-10, inf)
+signal_strength ~ Uniform(strength_domain)
+signal_z ~ iid(normalize(truncate(Normal(0, 1), signal_z_domain)), category_count)
+background_z ~ iid(Normal(0, 1), category_count)
+
+background_lo = 1 .- data.background_err_lo ./ data.background
+background_hi = 1 .+ data.background_err_hi ./ data.background
+signal_expectation = data.signal_sm .+ signal_z .* data.signal_sd
+background_expectation = data.background .* pyhf.normsys_factor.(background_lo, background_hi, background_z)
+expected_events = signal_strength .* signal_expectation .+ background_expectation
+counts ~ Poisson.(expected_events)
+
+Pi_prior = lawof(record(signal_strength = signal_strength, signal_z = signal_z, background_z = background_z))
+K_model = kernelof(record(counts = counts), signal_strength, signal_z, background_z)
+L = likelihoodof(K_model, record(counts = data.observed))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+  signal_strength = strength_domain,
+  signal_z = cartpow(signal_z_domain, category_count),
+  background_z = cartpow(reals, category_count),
+)
+Pi_post_input = record(signal_strength = 1.0, signal_z = zeros(category_count), background_z = zeros(category_count))
+
+% Branching ratio in units of 10⁻¹¹
+branching_ratio_1e11 = observations.sm_branching_ratio_1e11 * signal_strength
