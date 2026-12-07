@@ -1,0 +1,96 @@
+%%%
+# CRESST-III and low-mass dark matter
+
+A dark-matter particle scattering in the Detector A crystal can cause a
+nuclear recoil. The [first CRESST-III search](https://arxiv.org/abs/1904.00498)
+used 441 candidate energies to set a spin-independent cross-section limit.
+
+This example fits the same candidates at a fixed mass of 1 GeV/c².
+The [data release](https://arxiv.org/abs/1905.07335) provides the acceptance
+curves and cut efficiency used to fold the signal into reconstructed energy.
+
+| Quantity | Published CRESST-III result |
+| --- | ---: |
+| Spin-independent dark-matter–nucleon cross section at 1 GeV/c² | $<0.00735987$ pb (90% confidence) |
+
+The table gives the [released analytic-response curve](https://arxiv.org/src/1905.07335v3/anc/C3P1_DetA_DataRelease_SI.xy).
+The original Fig. 7 uses simulated detector pulses. Both curves use Yellin's
+optimum-interval method.
+
+The Bayesian model uses Poisson bin counts, a flat continuum, and two
+exponential components for the low-energy excess. The exponentials follow
+the energy dependence in the [later CRESST likelihood paper, Eq. 18](https://arxiv.org/html/2403.03824#S3.SS3.SSS7).
+The model orders their scales and fits their yields in the acceptance region.
+A uniform prior on the accepted signal yield gives a uniform cross-section
+prior at this fixed mass. The detector response is fixed.
+
+Select `Pi_post` and sample with NUTS. Enable `cross_section_pb` under
+**Generated** to see draws in pb. Select `cross_section_interval` under
+**Intervals by index**. Set **Central interval** to 80% and hover to read
+its upper endpoint, the Bayesian 90% upper limit in pb. This limit depends
+on the background model and its priors.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+
+counts_per_pb = sum(data.signal_counts_per_pb)
+signal_bin_mass = data.signal_counts_per_pb ./ counts_per_pb
+signal_domain = interval(0, 1000)
+fraction_domain = interval(0, 1)
+
+% Expected accepted dark-matter events
+signal_events ~ Uniform(signal_domain)
+% Expected continuum events
+continuum_events ~ Exponential(0.02)
+% Expected events in the steeper excess
+fast_events ~ Exponential(0.002)
+% Expected events in the shallower excess
+slow_events ~ Exponential(0.002)
+% Decay scale of the shallower excess in keV
+slow_scale_kev ~ LogNormal(log(0.1), 1)
+% Ratio of the steeper to the shallower decay scale
+scale_ratio ~ Beta(2, 2)
+
+fast_scale_kev = scale_ratio * slow_scale_kev
+expected_counts =
+  signal_events .* signal_bin_mass .+
+  continuum_events .* observations.uniform_bin_mass .+
+  fast_events .* observations.excess_bin_mass(fast_scale_kev) .+
+  slow_events .* observations.excess_bin_mass(slow_scale_kev)
+counts ~ Poisson.(expected_counts)
+
+Pi_prior = lawof(record(
+  signal_events = signal_events,
+  continuum_events = continuum_events,
+  fast_events = fast_events,
+  slow_events = slow_events,
+  slow_scale_kev = slow_scale_kev,
+  scale_ratio = scale_ratio,
+))
+K_model = kernelof(
+  record(counts = counts),
+  signal_events, continuum_events, fast_events, slow_events, slow_scale_kev, scale_ratio,
+)
+L = likelihoodof(K_model, record(counts = data.counts))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+  signal_events = signal_domain,
+  continuum_events = posreals,
+  fast_events = posreals,
+  slow_events = posreals,
+  slow_scale_kev = posreals,
+  scale_ratio = fraction_domain,
+)
+Pi_post_input = record(
+  signal_events = 10.0,
+  continuum_events = 1.0,
+  fast_events = 335.0,
+  slow_events = 95.0,
+  slow_scale_kev = 0.08,
+  scale_ratio = 0.2,
+)
+
+% Spin-independent dark-matter–nucleon cross section in pb
+cross_section_pb = signal_events / counts_per_pb
+cross_section_interval = [cross_section_pb]
