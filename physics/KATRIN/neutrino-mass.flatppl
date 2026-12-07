@@ -10,7 +10,7 @@ KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days
 | Quantity | Published result | Source |
 | --- | ---: | --- |
 | Signed best fit for `mass_squared_ev2` | $-0.14^{+0.13}_{-0.15}$ eV² | Results, combined fit |
-| 90% CL upper limit on `neutrino_mass_ev` | $<0.45$ eV | Results and Supplementary Fig. 18 |
+| 90% Lokhov–Tkachov upper limit on `neutrino_mass_ev` | $<0.45$ eV | Results and Supplementary Fig. 18 |
 
 ## Model
 
@@ -29,6 +29,16 @@ response mass squared propagates the total systematic uncertainty of
 0.072 eV² from Table 2. The physical mass-squared prior is exponential
 with mean 1 eV², truncated at 1 eV². The paper's upper limit uses the
 Lokhov–Tkachov construction.
+
+## Lokhov–Tkachov check
+
+Select `lokhov_tkachov_sensitivity_ev` to see the 90% confidence limit for
+nonpositive signed fits. `prepare-confidence.py` builds Asimov profiles
+from the same Poisson count model. It profiles the campaign parameters
+and Gaussian calibration constraint. The profiles approximate the
+sampling distribution of the signed fit. The limit occurs where its
+lower 5% quantile crosses zero, marking the edge of the central 90%
+acceptance region. [KATRIN, Supplement §4.4 and Fig. 18](https://arxiv.org/html/2406.13516v1#S4.SS4)
 
 ## Playground
 
@@ -81,3 +91,15 @@ Pi_post_domain = cartprod(
 )
 
 neutrino_mass_ev = sqrt(mass_squared_ev2)
+
+confidence_grid = cartpow(reals, 21)
+confidence = load_data("confidence.json", cartprod(
+  true_mass_squared_ev2 = confidence_grid,
+  probability_positive_fit = confidence_grid,
+  signed_best_fit_ev2 = reals,
+))
+splines = standard_module("splines", "0.1")
+signed_best_fit_ev2 = confidence.signed_best_fit_ev2
+lokhov_tkachov_sensitivity_ev = sqrt(splines.interp_linear(
+  0.95, confidence.probability_positive_fit, confidence.true_mass_squared_ev2, "error",
+))
