@@ -1,0 +1,35 @@
+%%%
+# CUPID-Mo exposure and efficiencies
+
+Section 15 of the [CUPID-Mo paper](https://arxiv.org/abs/2202.08716) gives
+zero candidates and 1.47 kg yr of molybdenum-100 exposure at the nominal
+enrichment. Section 14.3 gives the exposure-averaged containment efficiency.
+Table 3 gives the Gaussian priors for enrichment, analysis efficiency,
+and the relative containment scale.
+
+Convert the nominal isotope exposure to nucleus-years. Divide by the
+nominal enrichment so the model can apply the sampled enrichment once.
+Include the nominal containment efficiency in this factor and apply its
+relative uncertainty in the model.
+%%%
+flatppl_compat = "0.1"
+fraction_domain = interval(0, 1)
+data = load_data(
+  "data.json",
+  cartprod(
+    candidate_count = nonnegintegers,
+    isotope_exposure_kgyr = posreals,
+    enrichment_mean = fraction_domain,
+    enrichment_sd = posreals,
+    analysis_efficiency_mean = fraction_domain,
+    analysis_efficiency_sd = posreals,
+    containment_efficiency = fraction_domain,
+    containment_scale_sd = posreals,
+  ),
+)
+
+avogadro_per_mol = 6.02214076e23
+molybdenum100_kg_per_mol = 0.0999075
+accepted_exposure =
+  data.isotope_exposure_kgyr * avogadro_per_mol * data.containment_efficiency /
+  (molybdenum100_kg_per_mol * data.enrichment_mean)

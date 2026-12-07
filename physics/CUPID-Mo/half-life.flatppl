@@ -1,0 +1,76 @@
+%%%
+# CUPID-Mo and neutrinoless double-beta decay
+
+A neutrinoless double-beta decay of molybdenum-100 would deposit energy near
+3034 keV in the CUPID-Mo calorimeters. The [final CUPID-Mo analysis](https://arxiv.org/abs/2202.08716)
+observed zero events in its signal region and both sidebands after all cuts.
+
+| Quantity | Published 90% credible limit |
+| --- | ---: |
+| `half_life_1e24_years` ($10^{24}$ yr) | $>1.8$ |
+| `decay_rate` ($10^{-25}$ yr$^{-1}$) | $<3.8$ |
+| `signal_counts` (accepted events) | $<2.3$ |
+
+This example uses the zero count and the published exposure-averaged signal
+acceptance. With zero events, the Poisson likelihood factors into
+$e^{-s}e^{-b}$. The background term integrates to a constant under
+independent signal and background priors, so the model uses just $e^{-s}$
+for inference on the signal. It keeps the paper's uniform decay-rate prior
+and propagates the Gaussian uncertainties in enrichment, analysis efficiency,
+and containment. The model uses the mean signal-region containment in place
+of separate efficiencies for each channel, dataset, and analysis bin.
+
+Select `Pi_post` and sample with NUTS. Enable `half_life_1e24_years` and
+`signal_counts` under **Generated**. Open **Table**, then set **Quantiles**
+to `0.1, 0.9` in the **Show** menu. Read the 10% column for the half-life
+lower limit and the 90% column for the decay-rate and signal-count upper
+limits.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+
+rate_domain = interval(0, 400)
+fraction_domain = interval(0, 1)
+containment_scale_domain = interval(0, 1 / data.containment_efficiency)
+
+% Neutrinoless double-beta decay rate in units of 10⁻²⁵ yr⁻¹
+decay_rate ~ Uniform(rate_domain)
+% Molybdenum-100 isotopic enrichment
+enrichment ~ normalize(truncate(Normal(data.enrichment_mean, data.enrichment_sd), fraction_domain))
+% Efficiency of the event selection
+analysis_efficiency ~ normalize(truncate(
+  Normal(data.analysis_efficiency_mean, data.analysis_efficiency_sd), fraction_domain,
+))
+% Relative uncertainty in containment efficiency
+containment_scale ~ normalize(truncate(Normal(1, data.containment_scale_sd), containment_scale_domain))
+
+exposure_in_rate_units = 1e-25 * observations.accepted_exposure
+% Expected signal counts in the signal region
+signal_counts = exposure_in_rate_units * decay_rate * enrichment * analysis_efficiency * containment_scale
+counts ~ Poisson(signal_counts)
+
+Pi_prior = lawof(record(
+  decay_rate = decay_rate,
+  enrichment = enrichment,
+  analysis_efficiency = analysis_efficiency,
+  containment_scale = containment_scale,
+))
+K_model = kernelof(record(counts = counts), decay_rate, enrichment, analysis_efficiency, containment_scale)
+L = likelihoodof(K_model, record(counts = data.candidate_count))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+  decay_rate = rate_domain,
+  enrichment = fraction_domain,
+  analysis_efficiency = fraction_domain,
+  containment_scale = containment_scale_domain,
+)
+Pi_post_input = record(
+  decay_rate = 1.0,
+  enrichment = data.enrichment_mean,
+  analysis_efficiency = data.analysis_efficiency_mean,
+  containment_scale = 1.0,
+)
+
+% Half-life in units of 10²⁴ yr
+half_life_1e24_years = 10 * log(2) / decay_rate
