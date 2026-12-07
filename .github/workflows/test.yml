@@ -24,7 +24,6 @@ jobs:
           flatppl prepare posteriordb/lotka_volterra.flatppl
           flatppl prepare epinow2/epinow2.flatppl
           flatppl prepare physics/MAGIC/crab-spectrum.flatppl
-          flatppl prepare physics/LEGEND-200/half-life.flatppl
       - name: Infer every example
         run: |
           python3 - <<'PY'

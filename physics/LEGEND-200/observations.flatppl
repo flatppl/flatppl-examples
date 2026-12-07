@@ -25,16 +25,7 @@ data = load_data(
 )
 fit_width_kev = 2190 - 1930 - 2 * 10
 fwhm_per_sigma = sqrt(8 * log(2))
-event_group = data.background_group[data.event_partition]
-event_exposure_kgyr = data.exposure_kgyr[data.event_partition]
 event_bias_kev = data.bias_kev[data.event_partition]
 event_bias_sd_kev = data.bias_sd_kev[data.event_partition]
 event_sigma_kev = data.fwhm_kev[data.event_partition] ./ fwhm_per_sigma
 event_sigma_sd_kev = data.fwhm_sd_kev[data.event_partition] ./ fwhm_per_sigma
-exposure_tonne_yr = divide.(
-  [
-    sum(ifelse.(data.background_group .== 1, data.exposure_kgyr, 0.0)),
-    sum(ifelse.(data.background_group .== 2, data.exposure_kgyr, 0.0)),
-  ],
-  1000,
-)
