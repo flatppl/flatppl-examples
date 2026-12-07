@@ -31,12 +31,11 @@ m_hi = mD - mpi
 m = elementof(interval(m_lo, m_hi))  % Same-sign pair mass
 c = elementof(interval(-1.0, 1.0))  % Helicity-angle cosine
 
-kallen(x, y, z) = x^2 + y^2 + z^2 - 2*x*y - 2*x*z - 2*y*z
-
-# The Kallen function gives the two-body momenta in the same-sign-pair rest frame.
+# Factor the Källén expressions around the mass bounds, where the momenta vanish.
 E1_of(mass) = (mD^2 - mass^2 - mpi^2) / (2 * mass)
-q_of(mass) = sqrt(kallen(mD^2, mass^2, mpi^2)) / (2 * mass)
-k_of(mass) = sqrt(kallen(mass^2, mpi^2, mpi^2)) / (2 * mass)
+q_of(mass) = sqrt((m_hi - mass) * (m_hi + mass) *
+    (mD + mpi - mass) * (mD + mpi + mass)) / (2 * mass)
+k_of(mass) = sqrt((mass - m_lo) * (mass + m_lo)) / 2
 
 E1 = E1_of(m)
 k1 = q_of(m)

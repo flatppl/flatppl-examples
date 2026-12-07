@@ -20,4 +20,4 @@ Pi_prior = lawof(record(lambda = lambda))
 K_model = kernelof(record(y = y), lambda = lambda) % Forward kernel (observation model)
 L = likelihoodof(K_model, record(y = counts_data))  % Likelihood of the five counts
 # Gamma(shape, rate) conjugacy gives shape 2 + sum(counts_data) = 24 and rate 1 + n = 6.
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior rate: Gamma(24, 6)
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior measure proportional to Gamma(24, 6)

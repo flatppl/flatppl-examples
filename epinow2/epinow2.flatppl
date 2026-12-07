@@ -131,19 +131,19 @@ Pi_other = joint(
     weekday_share = Dirichlet(ones(7))
 )
 Pi_prior = joint(Pi_gp, Pi_other)
-K_model = kernelof((y = y), alpha, rho, dispersion, eta, R_mean,
+K_model = kernelof((y = y), alpha, rho, eta, R_mean, dispersion,
     initial_infections, gt_shape, gt_rate, inc_meanlog, inc_sdlog, weekday_share)
 L = likelihoodof(K_model, (y = observed.cases))
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior given the 60 daily case counts
 Pi_post_domain = cartprod(
-    alpha = posreals, rho = interval(0, 60), dispersion = posreals,
-    eta = basis_coordinates, R_mean = posreals, initial_infections = reals,
+    alpha = posreals, rho = interval(0, 60), eta = basis_coordinates,
+    R_mean = posreals, dispersion = posreals, initial_infections = reals,
     gt_shape = posreals, gt_rate = posreals, inc_meanlog = reals,
     inc_sdlog = posreals, weekday_share = stdsimplex(7)
 )
 Pi_post_input = (
-    alpha = 0.01, rho = 21.0, dispersion = 0.2, eta = zeros(modes),
-    R_mean = 2.0, initial_infections = initial_guess,
+    alpha = 0.01, rho = 21.0, eta = zeros(modes),
+    R_mean = 2.0, dispersion = 0.2, initial_infections = initial_guess,
     gt_shape = gt_shape_prior_mean, gt_rate = gt_rate_prior_mean,
     inc_meanlog = inc_meanlog_prior_mean, inc_sdlog = inc_sdlog_prior_mean, weekday_share = ones(7) ./ 7
 )
