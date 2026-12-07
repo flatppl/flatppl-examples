@@ -1,29 +1,35 @@
 %%%
 # Belle II's rare neutral B decay to a tau pair
 
-Belle II searched for $B^0 \to K^{*0}\tau^+\tau^-$ with 365 fb$^{-1}$
-of data. Its [released HistFactory workspace](https://www.hepdata.net/record/ins2911582)
-contains 5,842 measured candidates across 60 bins in four tau decay categories.
+## Paper
 
-| Quantity | Published result |
-| --- | ---: |
-| `branching_fraction_1e3` best fit | $-0.15 \pm 0.86\ ({\rm stat}) \pm 0.52\ ({\rm syst})$ |
-| `branching_fraction_1e3` observed 90% upper limit | 1.8 |
-| `branching_fraction_1e3` expected 90% upper limit | 1.7 |
+Belle II Collaboration (2025). [Search for $B^0\to K^{*0}\tau^+\tau^-$ decays at the Belle II experiment](https://arxiv.org/abs/2504.10042).
 
-All branching fractions in the table are in units of $10^{-3}$. The
-[paper](https://arxiv.org/abs/2504.10042) permits a signed signal in the
-profile fit and reports a CL$_s$ limit. This posterior uses a half-normal
-signal prior of width 3 in these units, truncated at the workspace's upper
-fit bound of 10. The nuisance priors are uniform within the fit bounds.
-All auxiliary observations remain in the likelihood.
+## Published results
 
-Select `Pi_post`, sample with NUTS, and enable `branching_fraction_1e3`
-under **Generated**. Read the 0.90 quantile in **Table**.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Branching fraction `branching_fraction_1e3` ($10^{-3}$), best fit | $-0.15\pm0.86\ ({\rm stat})\pm0.52\ ({\rm syst})$ | Fig. 2 and Table 2 |
+| Branching fraction ($10^{-3}$), observed 90% CL upper limit | $<1.8$ | Text accompanying Fig. 2 |
+| Branching fraction ($10^{-3}$), expected 90% CL upper limit | $<1.7$ | Sensitivity paragraph preceding Fig. 2 |
+
+## Model
+
+The released HistFactory workspace contains 5,842 measured candidates
+across 60 bins in four tau decay categories. The paper permits a signed
+signal in its profile fit and uses CL$_s$ for the upper limit. The posterior
+uses a half-normal signal prior of width 3 in units of $10^{-3}$, truncated
+at 10. The nuisance priors are uniform within the fit bounds.
+[HEPData workspace](https://www.hepdata.net/record/ins2911582)
 
 `likelihood.flatppl` comes from the pyhf converter at Rust revision
-`14200c7b`. The workspace's `content` entry documents the binning
-and is omitted before conversion, as in the released pyhf fitting script.
+`14200c7b`. The conversion omits the workspace's binning metadata
+under `content`, as in the released pyhf fitting script.
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `branching_fraction_1e3` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
 workspace = load_module("likelihood.flatppl")

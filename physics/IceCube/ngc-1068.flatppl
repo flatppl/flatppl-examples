@@ -1,59 +1,79 @@
 %%%
 # IceCube's ten-year NGC 1068 point-source search
 
-This Bayesian fit conditions on the position of NGC 1068 at right
-ascension 40.67 degrees and declination −0.01 degrees. It uses
-the released 2008–2018 IceCube tracks. Each track contributes an
-unbinned mixture of atmospheric background and point-source signal.
+## Paper
 
-| Quantity | Published IceCube fit at NGC 1068 |
-| --- | ---: |
-| `signal_events` | 50.4 |
-| `spectral_index` | 3.2 |
+IceCube Collaboration (2020). [Time-Integrated Neutrino Source Searches with 10 Years of IceCube Data](https://arxiv.org/abs/1910.08488).
 
-The [IceCube fit](https://arxiv.org/abs/1910.08488) used the internal
-detector simulation. This example follows the public-data likelihood in
-[Appendix A of Bellenghi et al.](https://arxiv.org/abs/2309.03115).
-It uses that paper's direction and energy factors with a smoothed
-empirical background. It fits one source and conditions on the observed
-total in each period.
+IceCube Collaboration (2023). [Extending SkyLLH software for neutrino point
+source analyses with 10 years of IceCube public data](https://pos.sissa.it/444/1061/).
 
-The signal fraction in each period is proportional to its expected
-acceptance for the fitted power-law spectrum. The signal count prior
-is exponential with mean 50 events and the spectral index prior is a
-truncated normal with mean 2.7 and standard deviation 0.8.
+## Published results
 
-Select `Pi_post`, sample with NUTS, and read the two parameters in **Table**.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `signal_events` at NGC 1068 | 50.4 | 2020 paper, Table 3 |
+| `spectral_index` at NGC 1068 | 3.2 | 2020 paper, Table 3 |
+| Public-data fitted signal events | 54.75 | SkyLLH public-data reference fit |
+| Public-data fitted spectral index | 3.162 | SkyLLH public-data reference fit |
+| Public-data likelihood-ratio statistic | 19.379 | SkyLLH public-data reference fit |
+
+The public fit uses the released response and event selection.
+[SkyLLH reference test](https://github.com/icecube/skyllh/blob/bb24a761aec6cdd5825d837c395e2663c1b40dcc/tests/publicdata_ps/test_time_integrated_ps_dr1.py)
+
+## Model
+
+The position is fixed at right ascension 40.67 degrees and declination
+−0.01 degrees. Each track contributes an unbinned mixture of atmospheric
+background and point-source signal. The event ratios and detector yields
+come from SkyLLH's response to the released tracks. FlatPPL calculates
+the mixture likelihood and samples the posterior.
+[IceCube track release](https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/)
+
+The signal count prior is exponential with mean 50 events. The spectral
+index prior is a normal with mean 2.7 and standard deviation 0.8,
+truncated to SkyLLH's public response range of 1 to 4.
+
+## Playground
+
+Sample `Pi_post` with NUTS. Open **Table** and set **Show → Quantiles**
+to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
 data = observations.data
 
-energy_integral(index) =
-  (observations.e_low .^ (1.0 - index) .- observations.e_high .^ (1.0 - index)) ./ (index - 1.0)
-rates(period, energy_flux) = rowstack(period.response) * energy_flux
-signals(index) = record(
-  one = rates(data.period_1, energy_integral(index)),
-  two = rates(data.period_2, energy_integral(index)),
-  three = rates(data.period_3, energy_integral(index)),
-  four = rates(data.period_4, energy_integral(index)),
-  five = rates(data.period_5, energy_integral(index)),
-)
-total_acceptance(signal) = sum(signal.one) + sum(signal.two) + sum(signal.three) + sum(signal.four) + sum(signal.five)
-period_score(period, total, signal, n_per_acceptance) =
-  sum(log1p.((n_per_acceptance / total) .* (10.0 .* get0(signal, period.energy_bin) .* period.spatial_weight .- sum(signal)))) +
-  (total - lengthof(period.energy_bin)) * log1p(-n_per_acceptance * sum(signal) / total)
-score_for_acceptance(signal, n_per_acceptance) =
-  period_score(data.period_1, data.observed_total[1], signal.one, n_per_acceptance) +
-  period_score(data.period_2, data.observed_total[2], signal.two, n_per_acceptance) +
-  period_score(data.period_3, data.observed_total[3], signal.three, n_per_acceptance) +
-  period_score(data.period_4, data.observed_total[4], signal.four, n_per_acceptance) +
-  period_score(data.period_5, data.observed_total[5], signal.five, n_per_acceptance)
-score_for_signal(signal_events, signal) = score_for_acceptance(signal, signal_events / total_acceptance(signal))
-log_likelihood(params) = score_for_signal(params.signal_events, signals(params.spectral_index))
+# SkyLLH evaluates the energy ratio on a 0.1-wide index grid and
+# interpolates about the nearest node with a three-point parabola.
+ratio_at_index(rows, center, offset) =
+  (0.5 * offset * (offset - 1.0)) .* get0(rows, center - 1) .+
+  (1.0 - offset^2) .* get0(rows, center) .+
+  (0.5 * offset * (offset + 1.0)) .* get0(rows, center + 1)
+period_score(rows, total, fraction, center, offset) =
+  sum(log1p.(fraction .* (ratio_at_index(rows, center, offset) .- 1.0))) +
+  (total - lengthof(get0(rows, 0))) * log1p(-fraction)
+
+# Interpolate the normalized detector yields and their index derivatives.
+detector_weights(left, t) =
+  (1.0 - t)^2 .* ((1.0 + 2.0 * t) .* get0(data.weights, left) .+ (0.05 * t) .* get0(data.weight_slopes, left)) .+
+  t^2 .* ((3.0 - 2.0 * t) .* get0(data.weights, left + 1) .+ (0.05 * (t - 1.0)) .* get0(data.weight_slopes, left + 1))
+weights_at_index(position, left) = detector_weights(left, position - left)
+signal_fractions(signal_events, position) =
+  signal_events .* weights_at_index(position, min(floor(position), 59)) ./ data.total
+
+score(center, offset, fractions) =
+  period_score(data.selected_ratios.period_1, data.total[1], fractions[1], center, offset) +
+  period_score(data.selected_ratios.period_2, data.total[2], fractions[2], center, offset) +
+  period_score(data.selected_ratios.period_3, data.total[3], fractions[3], center, offset) +
+  period_score(data.selected_ratios.period_4, data.total[4], fractions[4], center, offset) +
+  period_score(data.selected_ratios.period_5, data.total[5], fractions[5], center, offset)
+score_at_center(center, index, signal_events) =
+  score(center, 10.0 * index - 9.0 - center, signal_fractions(signal_events, 20.0 * (index - 1.0)))
+log_likelihood(params) =
+  score_at_center(ceil(10.0 * params.spectral_index - 9.5), params.spectral_index, params.signal_events)
 
 events_domain = interval(0, 1000)
-index_domain = interval(1.01, 5.0)
+index_domain = interval(1.0, 4.0)
 signal_events ~ normalize(truncate(Exponential(0.02), events_domain))
 spectral_index ~ normalize(truncate(Normal(2.7, 0.8), index_domain))
 Pi_prior = lawof(record(signal_events = signal_events, spectral_index = spectral_index))
@@ -63,7 +83,10 @@ event_likelihood(signal_events, spectral_index) =
 L = likelihoodof(functionof(event_likelihood(signal_events, spectral_index), signal_events, spectral_index), 0)
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(signal_events = events_domain, spectral_index = index_domain)
-Pi_post_input = record(signal_events = 30.0, spectral_index = 3.0)
+Pi_post_input = record(signal_events = 50.0, spectral_index = 3.2)
 
 published_point = record(signal_events = 50.4, spectral_index = 3.2)
 published_point_log_likelihood_ratio = log_likelihood(published_point)
+
+public_data_fit = record(signal_events = 54.7527586, spectral_index = 3.1622577)
+public_data_log_likelihood_ratio = log_likelihood(public_data_fit)

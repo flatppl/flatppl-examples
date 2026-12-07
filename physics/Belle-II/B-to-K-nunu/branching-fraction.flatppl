@@ -1,32 +1,39 @@
 %%%
 # Belle II's rare charged B decay
 
-Belle II measured $B^+\to K^+\nu\bar\nu$ using inclusive and hadronic tags.
-The [published HistFactory workspace](https://doi.org/10.17182/hepdata.166082)
-provides the 30 event counts and all 231 auxiliary constraints.
+## Paper
 
-| Quantity | Published combined fit |
-| --- | ---: |
-| `mu`, the signal strength | $4.6\pm1.3$ |
-| `branching_fraction_1e5` ($10^{-5}$) | $2.3\pm0.7$ |
+Belle II Collaboration (2024). [Evidence for $B^+\to K^+\nu\bar\nu$ decays](https://arxiv.org/abs/2311.14647).
 
-The [measurement](https://arxiv.org/abs/2311.14647) scales the Standard Model
-signal template by $\mu$. This Bayesian reanalysis uses independent uniform
-priors over the pyhf fit bounds and retains the published auxiliary likelihood.
-The branching fraction uses Belle II's benchmark $\mathcal B_{\rm SM}=4.97\times10^{-6}$.
-The table reports the paper's profile-likelihood fit. Allow time for NUTS
-warmup and sampling across the full model's 232 parameters.
+## Published results
 
-Select `Pi_post` and run NUTS. Enable `branching_fraction_1e5` under
-**Generated**. Open **Table**, then set quantiles to `0.16, 0.5, 0.84`.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Signal strength `mu` | $4.6\pm1.3$ | Sec. XII, combined fit |
+| Branching fraction `branching_fraction_1e5` ($10^{-5}$) | $2.3\pm0.7$ | Sec. XII, combined fit |
 
-`likelihood.flatppl` is the output of the Rust CLI at `14200c7b`, built with
-`--features hs3`. It uses the combined workspace from the linked HEPData record.
+## Model
+
+Belle II combines inclusive and hadronic tags. The released HistFactory
+workspace provides the 30 event counts and all 231 auxiliary constraints.
+The fit uses the converter's likelihood and uniform priors over the
+pyhf bounds. The branching fraction scales the benchmark
+$\mathcal B_{\rm SM}=4.97\times10^{-6}$.
+[HEPData workspace](https://doi.org/10.17182/hepdata.166082)
+
+Rust CLI revision `14200c7b`, built with `--features hs3`, converts the
+combined workspace to `likelihood.flatppl`.
 
 ```sh
 curl -fsSL 'https://www.hepdata.net/record/resource/3999113?view=true' -o workspace.pyhf.json
 flatppl convert --from pyhf workspace.pyhf.json likelihood.flatppl
 ```
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `branching_fraction_1e5` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
+The full model has 232 parameters.
 %%%
 flatppl_compat = "0.1"
 workspace = load_module("likelihood.flatppl")

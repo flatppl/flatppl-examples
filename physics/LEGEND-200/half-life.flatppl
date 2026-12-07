@@ -1,39 +1,37 @@
 %%%
 # LEGEND-200 and neutrinoless double-beta decay
 
-If germanium-76 undergoes neutrinoless double-beta decay, the two electrons
-deposit a total energy near 2039.06 keV. A narrow Gaussian peak describes the
-signal. A flat continuum describes the background in each of two detector groups.
+## Paper
 
-This example fits the 11 event energies from the first LEGEND-200 analysis
-using 61.0 kg yr of germanium exposure. It follows the extended unbinned
-likelihood in [Acharya et al.](https://arxiv.org/abs/2505.10440) and the uniform
-rate bounds in [ZeroNuFit v2.3.1](https://doi.org/10.5281/zenodo.15126294).
-The detector partitions have different resolutions, biases, and acceptances.
-The model shares one acceptance shift across the partitions and gives each
-partition with an event its own energy bias and resolution.
+Acharya et al. (LEGEND Collaboration, 2025). [First Results on the Search for Lepton Number Violating Neutrinoless Double Beta Decay with the LEGEND-200 Experiment](https://arxiv.org/abs/2505.10440).
 
-| Quantity | Published LEGEND-200 result | Interval |
+## Published results
+
+| Quantity | Published result | Source |
 | --- | ---: | --- |
-| Half-life $T_{1/2}$ ($10^{26}$ yr) | $>0.5$ | 90% credible lower limit |
-| `half_rate` ($10^{-27}$ yr$^{-1}$) | $<20$ | Equivalent 90% credible upper limit |
-| `golden_background` (counts per keV per tonne-year) | $0.5^{+0.3}_{-0.2}$ | 68% confidence interval |
-| `silver_background` (counts per keV per tonne-year) | $1.3^{+0.8}_{-0.5}$ | 68% confidence interval |
+| 90% credible lower limit on `half_life_1e26_years` ($10^{26}$ yr) | $>0.5$ | Bayesian LEGEND-200 result after Fig. 2 |
+| 90% credible upper limit on `half_rate` ($10^{-27}$ yr$^{-1}$) | $<20$ | Inverse of the rounded half-life limit |
+| `golden_background` (counts per keV per tonne-year), 68% CL | $0.5^{+0.3}_{-0.2}$ | Profile-likelihood results after Fig. 2 |
+| `silver_background` (counts per keV per tonne-year), 68% CL | $1.3^{+0.8}_{-0.5}$ | Profile-likelihood results after Fig. 2 |
 
-The released Bayesian posterior histogram gives a half-life lower limit of
-about $0.513\times10^{26}$ yr.
+## Model
 
-Select `Pi_post` in the graph and sample with NUTS. Enable
-`half_life_1e26_years` under **Generated** to see draws in the paper's units.
-To read the 90% lower limit, select `half_life_interval` under **Intervals by
-index**. Set **Central interval** to 80% and hover to read its lower endpoint.
+The fit uses 11 event energies from 61.0 kg yr of germanium exposure.
+A Gaussian peak near 2039.06 keV models signal. A flat continuum models
+each background group. Partition-specific energy bias and resolution
+vary for partitions with an event. The fit shares one acceptance
+shift and uses the ZeroNuFit uniform rate bounds.
+[ZeroNuFit v2.3.1](https://doi.org/10.5281/zenodo.15126294)
 
-The [LEGEND Collaboration release](https://doi.org/10.5281/zenodo.15411219)
-provides the event and partition tables under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-`data.json` reformats those tables and indexes each event by detector and
-timestamp. It keeps the published 1930–2190 keV fit window and excludes
-the 10 keV regions around the 2104 and 2119 keV gamma lines.
+The released posterior histogram gives a lower limit of about
+$0.513\times10^{26}$ yr. The release includes the events and partitions
+under CC BY 4.0. [LEGEND data release](https://doi.org/10.5281/zenodo.15411219)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `half_life_1e26_years` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.1, 0.16, 0.5, 0.84, 0.9`.
+Read 0.1 for the half-life lower limit and 0.9 for the rate upper limit.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")

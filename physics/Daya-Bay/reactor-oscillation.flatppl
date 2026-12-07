@@ -1,31 +1,33 @@
 %%%
 # Daya Bay reactor antineutrino oscillations
 
-Daya Bay measured the disappearance of electron antineutrinos at eight
-detectors with different distances to six reactor cores. The deficits
-and prompt-energy distortions constrain the amplitude and frequency of
-oscillation. This Bayesian fit uses the observed 3158-day spectra.
+## Paper
 
-| Quantity | Published result (normal ordering) |
-| --- | ---: |
-| `sin2_2theta13` | $0.0851 \pm 0.0024$ |
-| `delta_m2_32` ($10^{-3}\,\mathrm{eV}^2$) | $2.466 \pm 0.060$ |
+Daya Bay Collaboration (2023). [Precision Measurement of Reactor Antineutrino Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/abs/2211.14988).
 
-The [paper](https://arxiv.org/abs/2211.14988) uses a combined
-Neyman–Pearson chi-squared and fits the reactor spectrum corrections.
-This model uses a fixed Gaussian covariance and integrates over
-Gaussian spectrum corrections and the reference model's systematic
-uncertainties. See `observations.flatppl` for the transformation of
-the measured counts. The released confidence surface is used only
-as a benchmark.
+## Published results
 
-The mixing amplitude has a broad Beta(2, 20) prior. The positive
-mass splitting has a rescaled Beta(2, 2) prior on
-$[1.5, 3.5]\times10^{-3}\,\mathrm{eV}^2$, the range used for the
-detector-integrated atmospheric response.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Mixing amplitude `sin2_2theta13` | $0.0851\pm0.0024$ | Best-fit paragraph accompanying Fig. 1 |
+| Normal-ordering `delta_m2_32` ($10^{-3}\,\mathrm{eV}^2$) | $2.466\pm0.060$ | Best-fit paragraph accompanying Fig. 1 |
 
-Select `Pi_post` and sample with NUTS. Open **Table**, then enable
-`delta_m2_32` under **Generated** to compare in the paper's units.
+## Model
+
+The fit uses 3,158 days of spectra at eight detectors. The paper fits
+the reactor-spectrum corrections with a combined Neyman–Pearson
+chi-squared. This fit uses a fixed covariance and integrates Gaussian
+spectrum corrections and reference-model systematics. See
+`observations.flatppl` for the count transformation. The released
+confidence surface serves as a benchmark.
+
+The mixing amplitude has a Beta(2, 20) prior. The positive mass splitting
+has a rescaled Beta(2, 2) prior on $[1.5,3.5]\times10^{-3}\,\mathrm{eV}^2$.
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `delta_m2_32` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
