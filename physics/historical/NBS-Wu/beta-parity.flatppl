@@ -1,0 +1,63 @@
+%%%
+# Wu's cobalt-60 test of parity
+
+## Paper
+
+Wu, Ambler, Hayward, Hoppes and Hudson (1957). [Experimental Test of Parity Conservation in Beta Decay](https://doi.org/10.1103/PhysRev.105.1413). Lee and Yang's theoretical work on parity received the [1957 Nobel Prize](https://www.nobelprize.org/prizes/physics/1957/summary/).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `cold_beta_asymmetry` in the plotted normalized rate | About −0.2 for field up and +0.2 for field down | Fig. 2, lower panel |
+| Time for the asymmetry to fade | About six minutes | p. 1414 and Fig. 2 |
+
+## Model
+
+Digitize the beta counting-rate ratios for both field directions and the polar and equatorial gamma ratios in Fig. 2. Fit a shared empirical warm-up curve with opposite beta shifts under field reversal. Allow small uncertainty in each warm baseline and fit separate scatter scales for beta and gamma points. The fitted asymmetry describes the plotted rates before backscatter and polarization corrections.
+
+Sample `Pi_post` with NUTS and enable `minutes_until_90_percent_faded` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+# Fig. 2 points, converted from plot coordinates to minutes and rate ratios.
+beta_time = [0.86, 2.54, 4.40, 5.96, 7.71, 9.43, 11.19, 13.00, 16.05, 17.76,
+  0.81, 2.43, 4.00, 5.76, 7.43, 9.10, 10.95, 12.67, 15.71, 17.38]
+beta_data = [1.183, 1.135, 1.108, 0.986, 1.014, 1.002, 1.038, 1.002, 0.995, 0.966,
+  0.817, 0.861, 0.880, 0.971, 1.007, 0.993, 1.019, 1.005, 0.988, 0.993]
+beta_sign = [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+  1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+beta_group = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+gamma_time = [0.55, 1.14, 1.72, 2.30, 2.87, 3.45, 4.01, 4.53, 5.17, 5.74,
+  0.57, 1.08, 1.70, 2.27, 2.82, 3.44, 4.02, 4.50, 5.17, 5.74, 6.29, 6.90, 7.45, 8.00, 9.14, 10.27, 10.80, 12.03, 12.55, 13.10]
+gamma_data = [1.121, 1.106, 1.067, 1.010, 1.108, 1.079, 1.076, 1.027, 1.024, 1.019,
+  0.747, 0.805, 0.853, 0.853, 0.882, 0.923, 0.954, 0.916, 0.988, 0.966, 1.031, 1.007, 0.962, 0.988, 0.985, 0.998, 1.022, 1.050, 1.012, 1.009]
+gamma_group = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+
+cold_beta_asymmetry ~ Normal(0, 0.4)
+gamma_shift ~ iid(Normal(0, 0.4), 2)
+beta_base ~ iid(Normal(1, 0.02), 2)
+gamma_base ~ iid(Normal(1, 0.02), 2)
+relaxation_minutes ~ LogNormal(log(4), 0.7)
+beta_scatter ~ LogNormal(log(0.03), 0.6)
+gamma_scatter ~ LogNormal(log(0.03), 0.6)
+remaining(time, relaxation) = exp.(-1.0 .* (time ./ relaxation).^1.5)
+beta_mean = get(beta_base, beta_group) .+
+  cold_beta_asymmetry .* beta_sign .* remaining(beta_time, relaxation_minutes)
+gamma_mean = get(gamma_base, gamma_group) .+ get(gamma_shift, gamma_group) .* remaining(gamma_time, relaxation_minutes)
+beta_rate ~ Normal.(beta_mean, beta_scatter)
+gamma_rate ~ Normal.(gamma_mean, gamma_scatter)
+Pi_prior = lawof(record(cold_beta_asymmetry = cold_beta_asymmetry, gamma_shift = gamma_shift,
+  beta_base = beta_base, gamma_base = gamma_base, relaxation_minutes = relaxation_minutes,
+  beta_scatter = beta_scatter, gamma_scatter = gamma_scatter))
+K_model = kernelof(record(beta_rate = beta_rate, gamma_rate = gamma_rate), cold_beta_asymmetry, gamma_shift,
+  beta_base, gamma_base, relaxation_minutes, beta_scatter, gamma_scatter)
+L = likelihoodof(K_model, record(beta_rate = beta_data, gamma_rate = gamma_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(cold_beta_asymmetry = reals, gamma_shift = cartpow(reals, 2),
+  beta_base = cartpow(reals, 2), gamma_base = cartpow(reals, 2), relaxation_minutes = posreals,
+  beta_scatter = posreals, gamma_scatter = posreals)
+Pi_post_input = record(cold_beta_asymmetry = -0.2, gamma_shift = [0.12, -0.25], beta_base = [1.0, 1.0],
+  gamma_base = [1.0, 1.0], relaxation_minutes = 3.5, beta_scatter = 0.03, gamma_scatter = 0.03)
+
+minutes_until_90_percent_faded = relaxation_minutes * log(10)^(2.0 / 3.0)

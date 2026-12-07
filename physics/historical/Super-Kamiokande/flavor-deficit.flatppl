@@ -1,0 +1,44 @@
+%%%
+# Super-Kamiokande atmospheric neutrino flavor ratios
+
+## Paper
+
+Fukuda et al. (1998). [Evidence for Oscillation of Atmospheric Neutrinos](https://arxiv.org/abs/hep-ex/9807003). [2015 Nobel Prize](https://www.nobelprize.org/prizes/physics/2015/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Sub-GeV `sub_gev_double_ratio` | $0.63\pm0.03\;\mathrm{(stat.)}\pm0.05\;\mathrm{(syst.)}$ | Table I |
+| Multi-GeV `multi_gev_double_ratio`, including partially contained events | $0.65\pm0.05\;\mathrm{(stat.)}\pm0.08\;\mathrm{(syst.)}$ | Table I |
+
+## Model
+
+Condition on each sample's total count. Use a binomial likelihood with muon-like odds equal to the no-oscillation Monte Carlo odds times the double ratio. Mean-one lognormal factors propagate the quoted fractional systematic errors. This fit measures the two integrated flavor deficits. The oscillation-parameter fit requires the separate momentum and zenith bins.
+
+Sample `Pi_post` with NUTS and enable the double ratios under **Generated**.
+%%%
+flatppl_compat = "0.1"
+electron_data = [1231, 290]
+muon_data = [1158, 230 + 301]
+mc_odds = [1573.6 / 1049.1, (295.7 + 371.6) / 236.0]
+relative_systematic = [0.05 / 0.63, 0.08 / 0.65]
+log_systematic_sd = sqrt.(log.(1.0 .+ relative_systematic.^2))
+
+log_sub_gev_ratio ~ Normal(0, 0.7)
+log_multi_gev_ratio ~ Normal(0, 0.7)
+mc_shift ~ iid(Normal(0, 1), 2)
+log_double_ratio = [log_sub_gev_ratio, log_multi_gev_ratio]
+mc_correction = exp.(log_systematic_sd .* mc_shift .- 0.5 .* log_systematic_sd.^2)
+muon_odds = exp.(log_double_ratio) .* mc_odds .* mc_correction
+muon_fraction = muon_odds ./ (1.0 .+ muon_odds)
+muon ~ Binomial.(electron_data .+ muon_data, muon_fraction)
+Pi_prior = lawof(record(log_sub_gev_ratio = log_sub_gev_ratio, log_multi_gev_ratio = log_multi_gev_ratio, mc_shift = mc_shift))
+K_model = kernelof(record(muon = muon), log_sub_gev_ratio, log_multi_gev_ratio, mc_shift)
+L = likelihoodof(K_model, record(muon = muon_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(log_sub_gev_ratio = reals, log_multi_gev_ratio = reals, mc_shift = cartpow(reals, 2))
+Pi_post_input = record(log_sub_gev_ratio = -0.46, log_multi_gev_ratio = -0.43, mc_shift = [0.0, 0.0])
+
+sub_gev_double_ratio = exp(log_sub_gev_ratio)
+multi_gev_double_ratio = exp(log_multi_gev_ratio)

@@ -1,0 +1,74 @@
+%%%
+# COBE/FIRAS and the microwave background blackbody spectrum
+
+## Paper
+
+Fixsen et al. (1996). [The Cosmic Microwave Background Spectrum from the Full COBE/FIRAS Data Set](https://arxiv.org/abs/astro-ph/9605054). Fixsen and Mather (2002). [The Spectral Results of the FIRAS Instrument on COBE](https://doi.org/10.1086/344402). [2006 Nobel Prize](https://www.nobelprize.org/prizes/physics/2006/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| CMB `temperature_k` | $2.725\pm0.001$ K | Fixsen and Mather (2002), updated calibration |
+
+## Model
+
+Fit the [released monopole residuals](https://lambda.gsfc.nasa.gov/product/cobe/firas_monopole_spect.html) using the difference between two Planck spectra. The reference temperature is 2.725 K. Use the tabulated channel errors and fit a residual Galactic template. A separate 1 mK Gaussian offset represents absolute calibration uncertainty. The likelihood uses a diagonal spectral covariance.
+
+Sample `Pi_post` with NUTS and enable `temperature_k` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+residual_data = [
+  5.0, 9.0, 15.0, 4.0, 19.0, -30.0, -30.0, -10.0, 32.0, 4.0, -2.0, 13.0, -22.0, 8.0, 8.0, -21.0,
+  9.0, 12.0, 11.0, -29.0, -46.0, 58.0, 6.0, -6.0, 6.0, -17.0, 6.0, 26.0, -12.0, -19.0, 8.0, 7.0,
+  14.0, -33.0, 6.0, 26.0, -26.0, -6.0, 8.0, 26.0, 57.0, -116.0, -432.0,
+]
+residual_sd = [
+  14.0, 19.0, 25.0, 23.0, 22.0, 21.0, 18.0, 18.0, 16.0, 14.0, 13.0, 12.0, 11.0, 10.0, 11.0,
+  12.0, 14.0, 16.0, 18.0, 22.0, 22.0, 23.0, 23.0, 23.0, 22.0, 21.0, 20.0, 19.0, 19.0, 19.0,
+  21.0, 23.0, 26.0, 28.0, 30.0, 32.0, 33.0, 35.0, 41.0, 55.0, 88.0, 155.0, 282.0,
+]
+galaxy_template = [
+  4.0, 3.0, -1.0, -1.0, 3.0, 6.0, 8.0, 8.0, 10.0, 10.0, 12.0, 20.0, 25.0, 30.0, 36.0, 41.0,
+  46.0, 57.0, 65.0, 73.0, 93.0, 98.0, 105.0, 121.0, 135.0, 147.0, 160.0, 178.0, 199.0, 221.0,
+  227.0, 250.0, 275.0, 295.0, 312.0, 336.0, 363.0, 405.0, 421.0, 435.0, 477.0, 519.0, 573.0,
+]
+photon_energy_kelvin = [
+  3.266023512, 3.913473107, 4.57531047, 5.222760065, 5.87020966, 6.532047024, 7.179496619,
+  7.841333982, 8.488783577, 9.136233172, 9.798070536, 10.445520131, 11.092969726, 11.754807089,
+  12.402256684, 13.064094048, 13.711543643, 14.358993237, 15.020830601, 15.668280196,
+  16.315729791, 16.977567155, 17.625016749, 18.286854113, 18.934303708, 19.581753303,
+  20.243590666, 20.891040261, 21.538489856, 22.20032722, 22.847776815, 23.509614178,
+  24.157063773, 24.804513368, 25.466350732, 26.113800327, 26.77563769, 27.423087285,
+  28.07053688, 28.732374244, 29.379823839, 30.027273434, 30.689110797,
+]
+planck_amplitude_kjy = [
+  464712.441321543, 799490.744006466, 1277579.951458968, 1900319.404933771, 2698281.261021824,
+  3717699.530572346, 4936377.508661885, 6431262.4798443, 8159485.273907796, 10172504.810510734,
+  12547235.915681666, 15202555.239470167, 18208319.36848517, 21665708.59785214,
+  25446527.4852643, 29741596.244578764, 34386298.58436058, 39491020.06929508, 45207264.02469607,
+  51308623.93321182, 57935651.04956732, 65275882.191262364, 73032302.70241071,
+  81572426.20236884, 90547068.80228251, 100156952.94996212, 110659580.7081048,
+  121620441.91576134, 133282192.7338709, 145950136.74040568, 159095619.5897037,
+  173325668.78281713, 188043712.35727626, 203572219.8821144, 220306102.39551046,
+  237539925.6167213, 256062421.0633286, 275090388.6748846, 295038394.5767459,
+  316403240.41552633, 338278145.67894435, 361138737.2953547, 385548745.51651573,
+]
+
+fitted_shift_mk ~ Normal(0, 5)
+calibration_shift_mk ~ Normal(0, 1)
+galactic_scale ~ Normal(0, 0.5)
+reference_temperature = 2.725
+fitted_temperature = reference_temperature + 0.001 * fitted_shift_mk
+blackbody(temperature) = planck_amplitude_kjy ./ expm1.(photon_energy_kelvin ./ temperature)
+mean_residual = blackbody(fitted_temperature) .- blackbody(reference_temperature) .+ galactic_scale .* galaxy_template
+residual ~ Normal.(mean_residual, residual_sd)
+Pi_prior = lawof(record(fitted_shift_mk = fitted_shift_mk, calibration_shift_mk = calibration_shift_mk, galactic_scale = galactic_scale))
+K_model = kernelof(record(residual = residual), fitted_shift_mk, calibration_shift_mk, galactic_scale)
+L = likelihoodof(K_model, record(residual = residual_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(fitted_shift_mk = reals, calibration_shift_mk = reals, galactic_scale = reals)
+Pi_post_input = record(fitted_shift_mk = 0.0, calibration_shift_mk = 0.0, galactic_scale = 0.0)
+
+temperature_k = reference_temperature + 0.001 * (fitted_shift_mk + calibration_shift_mk)
