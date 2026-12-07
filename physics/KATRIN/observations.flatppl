@@ -1,0 +1,34 @@
+%%%
+# KATRIN electron counts and response quadrature
+
+The [seven released campaigns](https://zenodo.org/records/13644900)
+are KNM1, KNM2, KNM3-SAP, KNM3-NAP, KNM4-NOM, KNM4-OPT and KNM5.
+The 72 selected settings sum counts over patches. The voltage axis
+adds the campaign's mean calibrated voltage offset and subtracts
+18,574 eV. The upper cut on the uncorrected setting is 18,624 V.
+
+Each setting uses five Gauss–Legendre nodes in accepted pitch-angle
+cosine and nine Gauss–Hermite nodes for the summed Gaussian broadening.
+The molecular ground-state width is 0.42 eV. The broadening also
+includes the spread of the patch offsets, mean transmission
+broadening variance, source potential and potential drift terms.
+The effective endpoint absorbs the molecular excitation mean.
+The Penning correction averages the quadratic rate over each dwell.
+%%%
+flatppl_compat = "0.1"
+bin_count = 72
+chart_size = 21
+chart_vector = cartpow(reals, chart_size)
+chart_matrix = cartpow(chart_vector, chart_size)
+chart_schema = cartprod(center = chart_vector, factor = chart_matrix, prior_mean = chart_vector, prior_cov = chart_matrix, mass_direction = chart_vector)
+data = load_data("data.json", cartprod(
+  campaign = cartpow(posintegers, bin_count),
+  retarding_offset_ev = cartpow(reals, bin_count),
+  exposure_s = cartpow(posreals, bin_count),
+  observed = cartpow(nonnegintegers, bin_count),
+  efficiency = cartpow(posreals, bin_count),
+  background_correction_cps = cartpow(reals, bin_count),
+  energy_nodes_ev = cartpow(cartpow(reals, 45), bin_count),
+  node_weights = cartpow(posreals, 45),
+  chart = chart_schema,
+))
