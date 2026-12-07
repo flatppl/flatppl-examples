@@ -1,0 +1,53 @@
+%%%
+# Rubens and Kurlbaum's long-wave blackbody measurements
+
+## Paper
+
+Rubens and Kurlbaum (1900). *Über die Emission langwelliger Wärmestrahlen durch den schwarzen Körper bei verschiedenen Temperaturen*. [English version (1901)](https://www.adsabs.harvard.edu/pdf/1901ApJ....14..335R). The measurements helped motivate Planck's radiation law and the work honored by the [1918 Nobel Prize](https://www.nobelprize.org/prizes/physics/1918/summary/).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Normalized deflection at 85 K, `deflection_85k` | −20.6 observed, −21.9 Planck, −107.5 Wien | Table II, p. 348 |
+| Normalized deflection at 1773 K, `deflection_1773k` | 196.8 observed, 200 Planck, 147.5 Wien | Table II, p. 348 |
+
+## Model
+
+Fit the tabulated 51.2 μm rock-salt curve. Calculate both radiation laws at the paper's normalization of zero at 293 K and 132 divisions at 1273 K. Fit an unrestricted departure along the difference between the two curves. A value of zero gives Planck's law and one gives Wien's. Infer the effective scatter across the reduced values and omit the two fixed normalization rows.
+
+Sample `Pi_post` with NUTS and enable the normalized deflections under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+temperature_k = [85.0, 193.0, 523.0, 773.0, 1023.0, 1523.0, 1773.0]
+deflection_data = [-20.6, -11.8, 31.0, 64.5, 98.1, 164.5, 196.8]
+
+wavelength_um = 51.2
+wien_displacement_um_k = 2940.0
+planck_occupation(temperature) = 1.0 / expm1(4.965 * wien_displacement_um_k / (wavelength_um * temperature))
+wien_occupation(temperature) = exp(-5.0 * wien_displacement_um_k / (wavelength_um * temperature))
+planck_deflection(temperature) = 132.0 * (planck_occupation(temperature) - planck_occupation(293.0)) /
+  (planck_occupation(1273.0) - planck_occupation(293.0))
+wien_deflection(temperature) = 132.0 * (wien_occupation(temperature) - wien_occupation(293.0)) /
+  (wien_occupation(1273.0) - wien_occupation(293.0))
+planck_curve = planck_deflection.(temperature_k)
+wien_curve = wien_deflection.(temperature_k)
+
+departure_toward_wien ~ Normal(0.5, 1)
+deflection_scatter ~ Exponential(0.1)
+predicted_deflection = planck_curve .+ departure_toward_wien .* (wien_curve .- planck_curve)
+deflection ~ Normal.(predicted_deflection, deflection_scatter)
+Pi_prior = lawof(record(departure_toward_wien = departure_toward_wien, deflection_scatter = deflection_scatter))
+K_model = kernelof(record(deflection = deflection), departure_toward_wien, deflection_scatter)
+L = likelihoodof(K_model, record(deflection = deflection_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(departure_toward_wien = reals, deflection_scatter = posreals)
+Pi_post_input = record(departure_toward_wien = 0.0, deflection_scatter = 2.0)
+
+planck_85k = planck_deflection(85.0)
+wien_85k = wien_deflection(85.0)
+planck_1773k = planck_deflection(1773.0)
+wien_1773k = wien_deflection(1773.0)
+deflection_85k = planck_85k + departure_toward_wien * (wien_85k - planck_85k)
+deflection_1773k = planck_1773k + departure_toward_wien * (wien_1773k - planck_1773k)

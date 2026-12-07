@@ -1,0 +1,53 @@
+%%%
+# Michelson's rotating-mirror speed of light
+
+## Paper
+
+Michelson (1880). [Experimental Determination of the Velocity of Light](https://www.gutenberg.org/files/11753/11753-h/11753-h.htm). Observations from June and July 1879. [1907 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1907/summary/)
+
+## Published results
+
+| Quantity | Published speed | Published offset from 299,800 km/s | Source |
+| --- | ---: | ---: | --- |
+| Uncorrected mean reading, `reading_mean_offset_kms` | 299,852 km/s | 52 km/s | Tables of Results |
+| Temperature-corrected speed in air, `air_speed_offset_kms` | 299,864 km/s | 64 km/s | Final Result |
+| Speed in vacuum, `vacuum_speed_offset_kms` | 299,944 ± 51 km/s | 144 ± 51 km/s | Final Result |
+
+## Model
+
+Use the 100 readings in the paper's tables. Fit their common mean and measurement scatter. Apply Michelson's +12 km/s temperature correction and +80 km/s air-to-vacuum correction. Model a common calibration error with a uniform prior over the paper's ±45 km/s worst-case systematic range. The stated ±51 km/s is a historical error bound.
+
+Sample `Pi_post` with NUTS and enable `air_speed_offset_kms` and `vacuum_speed_offset_kms` under **Generated**. Use the published offset column for comparison.
+%%%
+flatppl_compat = "0.1"
+
+speed_reference_kms = 299800.0
+recorded_speed_kms = [
+  299850, 299740, 299900, 300070, 299930, 299850, 299950, 299980, 299980, 299880,
+  300000, 299980, 299930, 299650, 299760, 299810, 300000, 300000, 299960, 299960,
+  299960, 299940, 299960, 299940, 299880, 299800, 299850, 299880, 299900, 299840,
+  299830, 299790, 299810, 299880, 299880, 299830, 299800, 299790, 299760, 299800,
+  299880, 299880, 299880, 299860, 299720, 299720, 299620, 299860, 299970, 299950,
+  299880, 299910, 299850, 299870, 299840, 299840, 299850, 299840, 299840, 299840,
+  299890, 299810, 299810, 299820, 299800, 299770, 299760, 299740, 299750, 299760,
+  299910, 299920, 299890, 299860, 299880, 299720, 299840, 299850, 299850, 299780,
+  299890, 299840, 299780, 299810, 299760, 299810, 299790, 299810, 299820, 299850,
+  299870, 299870, 299810, 299740, 299810, 299940, 299950, 299800, 299810, 299870,
+]
+reading_data = recorded_speed_kms .- speed_reference_kms
+
+reading_mean_offset_kms ~ Normal(0, 500)
+reading_scatter_kms ~ Exponential(0.01)
+calibration_shift_kms ~ Uniform(interval(-45, 45))
+reading ~ iid(Normal(reading_mean_offset_kms, reading_scatter_kms), lengthof(reading_data))
+Pi_prior = lawof(record(reading_mean_offset_kms = reading_mean_offset_kms, reading_scatter_kms = reading_scatter_kms,
+  calibration_shift_kms = calibration_shift_kms))
+K_model = kernelof(record(reading = reading), reading_mean_offset_kms, reading_scatter_kms, calibration_shift_kms)
+L = likelihoodof(K_model, record(reading = reading_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(reading_mean_offset_kms = reals, reading_scatter_kms = posreals,
+  calibration_shift_kms = interval(-45, 45))
+Pi_post_input = record(reading_mean_offset_kms = 50.0, reading_scatter_kms = 80.0, calibration_shift_kms = 0.0)
+
+air_speed_offset_kms = reading_mean_offset_kms + calibration_shift_kms + 12.0
+vacuum_speed_offset_kms = reading_mean_offset_kms + calibration_shift_kms + 92.0

@@ -1,0 +1,41 @@
+%%%
+# Cavendish's measurement of Earth's density
+
+## Paper
+
+Cavendish (1798). [Experiments to determine the Density of the Earth](https://doi.org/10.1098/rstl.1798.0022). [Open scan](https://www.famaf.unc.edu.ar/~wolf/FisicaI/Phil.%20Trans.%20R.%20Soc.%20Lond.-1798-Cavendish-rstl.1798.0022.pdf#page=53)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Earth density relative to water, `earth_density_ratio` | 5.48 as printed | Page 521 |
+| Recomputed mean of the same observations | 5.448 | Page 520, density column |
+
+## Model
+
+Use all 29 determinations from the torsion balance designed by John Michell and operated by Henry Cavendish. Fit one mean with separate measurement scatter before and after the suspension wire changed. Treat the determinations as independent given the mean and scatters. The printed conclusion contains an arithmetic error.
+
+Sample `Pi_post` with NUTS and read `earth_density_ratio` in the summary table.
+%%%
+flatppl_compat = "0.1"
+
+first_wire_data = [5.50, 5.61, 4.88, 5.07, 5.26, 5.55]
+second_wire_data = [
+  5.36, 5.29, 5.58, 5.65, 5.57, 5.53, 5.62, 5.29, 5.44, 5.34, 5.79, 5.10,
+  5.27, 5.39, 5.42, 5.47, 5.63, 5.34, 5.46, 5.30, 5.75, 5.68, 5.85,
+]
+
+earth_density_ratio ~ LogNormal(log(5), 0.6)
+first_wire_scatter ~ Exponential(2)
+second_wire_scatter ~ Exponential(2)
+first_wire ~ iid(Normal(earth_density_ratio, first_wire_scatter), lengthof(first_wire_data))
+second_wire ~ iid(Normal(earth_density_ratio, second_wire_scatter), lengthof(second_wire_data))
+Pi_prior = lawof(record(earth_density_ratio = earth_density_ratio, first_wire_scatter = first_wire_scatter,
+  second_wire_scatter = second_wire_scatter))
+K_model = kernelof(record(first_wire = first_wire, second_wire = second_wire),
+  earth_density_ratio, first_wire_scatter, second_wire_scatter)
+L = likelihoodof(K_model, record(first_wire = first_wire_data, second_wire = second_wire_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(earth_density_ratio = posreals, first_wire_scatter = posreals, second_wire_scatter = posreals)
+Pi_post_input = record(earth_density_ratio = 5.45, first_wire_scatter = 0.3, second_wire_scatter = 0.2)

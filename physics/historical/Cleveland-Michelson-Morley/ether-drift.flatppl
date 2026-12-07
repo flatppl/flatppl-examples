@@ -1,0 +1,62 @@
+%%%
+# The Michelson–Morley interferometer
+
+## Paper
+
+Michelson and Morley (1887). [On the relative motion of the Earth and the luminiferous ether](https://ajsonline.org/article/62505-on-the-relative-motion-of-the-earth-and-the-luminiferous-ether). [1907 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1907/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Rotation-dependent displacement, `noon_fringe_shift` and `evening_fringe_shift` | Probably below 0.01 fringe, judged from the curves | Fig. 6 and pp. 340–341 |
+| Expected shift for a stationary ether at Earth's orbital speed | 0.4 fringe | Page 341 |
+
+## Model
+
+Use all six tabulated sequences of seventeen average readings, including the repeated azimuth at the end of each turn. Give each sequence its own offset and linear drift. Fit separate twice-per-turn harmonics at noon and in the evening, using the direction of rotation of each sequence. This models the averages with a common Gaussian error. The authors estimated the displacement by inspecting Fig. 6.
+
+Sample `Pi_post` with NUTS and enable the two peak-to-peak fringe shifts under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+micrometer_reading_data = [
+  44.7, 44.0, 43.5, 39.7, 35.2, 34.7, 34.3, 32.5, 28.2, 26.2, 23.8, 23.2, 20.3, 18.7, 17.5, 16.8, 13.7,
+  57.4, 57.3, 58.2, 59.2, 58.7, 60.2, 60.8, 62.0, 61.5, 63.3, 65.8, 67.3, 69.7, 70.7, 73.0, 70.2, 72.2,
+  27.3, 23.5, 22.0, 19.3, 19.2, 19.3, 18.7, 18.8, 16.2, 14.3, 13.3, 12.8, 13.3, 12.3, 10.2, 7.3, 6.5,
+  61.2, 63.3, 63.3, 68.2, 67.7, 69.3, 70.3, 69.8, 69.0, 71.3, 71.3, 70.5, 71.2, 71.2, 70.5, 72.5, 75.7,
+  26.0, 26.0, 28.2, 29.2, 31.5, 32.0, 31.3, 31.7, 33.0, 35.8, 36.5, 37.3, 38.8, 41.0, 42.7, 43.7, 44.0,
+  66.8, 66.5, 66.0, 64.3, 62.2, 61.0, 61.3, 59.7, 58.2, 55.7, 53.7, 54.7, 55.0, 58.2, 58.5, 57.0, 56.0,
+]
+reading_index = linspace(0.0, 101.0, 102)
+run_index = 1 .+ floor.(reading_index ./ 17.0)
+noon = 1.0 .- floor.(reading_index ./ 51.0)
+evening = 1.0 .- noon
+turn_position = tile(linspace(-1.0, 1.0, 17), 6)
+harmonic_phase = (2.0 * 3.141592653589793) .* (noon .- evening) .* turn_position
+
+run_level ~ iid(Normal(40, 30), 6)
+run_drift ~ iid(Normal(0, 20), 6)
+noon_cosine ~ Normal(0, 10)
+noon_sine ~ Normal(0, 10)
+evening_cosine ~ Normal(0, 10)
+evening_sine ~ Normal(0, 10)
+reading_scatter ~ Exponential(0.3)
+mean_reading = get(run_level, run_index) .+ get(run_drift, run_index) .* turn_position .+
+  (noon_cosine .* noon .+ evening_cosine .* evening) .* cos.(harmonic_phase) .+
+  (noon_sine .* noon .+ evening_sine .* evening) .* sin.(harmonic_phase)
+micrometer_reading ~ Normal.(mean_reading, reading_scatter)
+Pi_prior = lawof(record(noon_cosine = noon_cosine, noon_sine = noon_sine, evening_cosine = evening_cosine,
+  evening_sine = evening_sine, run_level = run_level, run_drift = run_drift, reading_scatter = reading_scatter))
+K_model = kernelof(record(micrometer_reading = micrometer_reading),
+  noon_cosine, noon_sine, evening_cosine, evening_sine, run_level, run_drift, reading_scatter)
+L = likelihoodof(K_model, record(micrometer_reading = micrometer_reading_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(noon_cosine = reals, noon_sine = reals, evening_cosine = reals, evening_sine = reals,
+  run_level = cartpow(reals, 6), run_drift = cartpow(reals, 6), reading_scatter = posreals)
+Pi_post_input = record(noon_cosine = 0.0, noon_sine = 0.0, evening_cosine = 0.0, evening_sine = 0.0,
+  run_level = [29.0, 64.0, 17.0, 69.0, 34.0, 59.0], run_drift = [-15.0, 7.0, -10.0, 7.0, 9.0, -5.0],
+  reading_scatter = 2.0)
+
+noon_fringe_shift = 0.04 * sqrt(noon_cosine^2 + noon_sine^2)
+evening_fringe_shift = 0.04 * sqrt(evening_cosine^2 + evening_sine^2)

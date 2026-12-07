@@ -1,0 +1,34 @@
+%%%
+# Thomson's cathode-ray mass-to-charge ratio
+
+## Paper
+
+J. J. Thomson (1897). [Cathode Rays](https://doi.org/10.1080/14786449708621070). [Open scan](https://www.nssp.uni-saarland.de/lehre/Vorlesung/Kernphysik_SS19/History/Papers/Thomson-Cathode_Rays.pdf). [1906 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1906/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Crossed-field mass-to-charge ratio, `mass_per_charge_1e11` | 1.1 to 1.5 in units of $10^{-11}$ kg/C | Seven determinations on p. 310 |
+| Mean of the reported ratios | 1.286 in the same units | Arithmetic mean of the seven determinations |
+
+## Model
+
+Fit the seven listed mass-to-charge estimates from balancing magnetic and electric deflections. Convert the electromagnetic CGS units to SI. Use a common ratio and infer an effective measurement scatter. Thomson noted an uncorrected magnetic-field effect outside the plates. This posterior describes the historical apparatus and the selected crossed-field method.
+
+Sample `Pi_post` with NUTS and read `mass_per_charge_1e11` in the summary table. Enable `charge_per_mass_1e11` under **Generated** for the reciprocal in units of $10^{11}$ C/kg.
+%%%
+flatppl_compat = "0.1"
+
+mass_per_charge_data = [1.3, 1.1, 1.2, 1.5, 1.5, 1.3, 1.1]
+mass_per_charge_1e11 ~ LogNormal(0, 0.8)
+measurement_scatter ~ Exponential(2)
+measurement ~ iid(Normal(mass_per_charge_1e11, measurement_scatter), lengthof(mass_per_charge_data))
+Pi_prior = lawof(record(mass_per_charge_1e11 = mass_per_charge_1e11, measurement_scatter = measurement_scatter))
+K_model = kernelof(record(measurement = measurement), mass_per_charge_1e11, measurement_scatter)
+L = likelihoodof(K_model, record(measurement = mass_per_charge_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_per_charge_1e11 = posreals, measurement_scatter = posreals)
+Pi_post_input = record(mass_per_charge_1e11 = 1.28, measurement_scatter = 0.16)
+
+charge_per_mass_1e11 = 1.0 / mass_per_charge_1e11
