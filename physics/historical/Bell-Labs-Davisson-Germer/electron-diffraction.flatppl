@@ -1,0 +1,45 @@
+%%%
+# Electron diffraction from nickel
+
+## Paper
+
+Davisson and Germer (1927). [Diffraction of Electrons by a Crystal of Nickel](https://doi.org/10.1103/PhysRev.30.705). [Open scan](https://www.if.ufrj.br/~maximo/Lab-1_arquivos/Davisson-Germer_Diffraction-Electrons-1927.pdf). [1937 Nobel Prize](https://www.nobelprize.org/prizes/physics/1937/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Wavelength at 54 V, `wavelength_54v_angstrom` | 1.67 Å | Table I, de Broglie value at the 54 V beam |
+| Grazing voltage, `grazing_voltage_v`, {100} and {111} azimuths | About 32.5 V | Table II and nearby text |
+| Grazing voltage, `grazing_voltage_110_v`, {110} azimuth | About 97.5 V | Table II and nearby text |
+
+## Model
+
+Use all 16 voltage and angle pairs for the first-order plane-grating beams in Table II. The grating equation gives $\lambda=d\sin\theta$ with spacings $\sqrt{3}s/2$ and $s/2$ for the two azimuth families, where $s=2.48$ Å. Fit a shared constant in $\lambda=C/\sqrt V$ and estimate the scatter in $d\sin\theta\sqrt V$. The 54 V wavelength is a prediction from that fit.
+
+Sample `Pi_post` with NUTS and enable the wavelength and grazing voltages under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+angle_deg = [85.0, 80.0, 75.0, 70.0, 65.0, 60.0, 85.0, 80.0, 75.0, 70.0, 65.0, 85.0, 80.0, 75.0, 70.0, 65.0]
+voltage_data = [32.0, 33.0, 35.0, 36.0, 38.5, 42.5, 32.5, 34.0, 35.0, 36.5, 35.0, 97.5, 100.0, 103.5, 108.0, 112.5]
+spacing_110 = 2.48 / 2.0
+spacing_100 = sqrt(3.0) * spacing_110
+spacing = [spacing_100, spacing_100, spacing_100, spacing_100, spacing_100, spacing_100,
+  spacing_100, spacing_100, spacing_100, spacing_100, spacing_100,
+  spacing_110, spacing_110, spacing_110, spacing_110, spacing_110]
+coefficient_data = spacing .* sin.(angle_deg .* (3.141592653589793 / 180.0)) .* sqrt.(voltage_data)
+
+coefficient_mean ~ LogNormal(log(10), 0.5)
+coefficient_scatter ~ Exponential(2)
+coefficient ~ iid(Normal(coefficient_mean, coefficient_scatter), lengthof(coefficient_data))
+Pi_prior = lawof(record(coefficient_mean = coefficient_mean, coefficient_scatter = coefficient_scatter))
+K_model = kernelof(record(coefficient = coefficient), coefficient_mean, coefficient_scatter)
+L = likelihoodof(K_model, record(coefficient = coefficient_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(coefficient_mean = posreals, coefficient_scatter = posreals)
+Pi_post_input = record(coefficient_mean = 12.0, coefficient_scatter = 0.25)
+
+wavelength_54v_angstrom = coefficient_mean / sqrt(54.0)
+grazing_voltage_v = (coefficient_mean / spacing_100)^2
+grazing_voltage_110_v = (coefficient_mean / spacing_110)^2

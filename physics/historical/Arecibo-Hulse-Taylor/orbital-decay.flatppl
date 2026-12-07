@@ -1,0 +1,58 @@
+%%%
+# Orbital decay of the Hulse–Taylor binary pulsar
+
+## Paper
+
+Taylor and Weisberg (1989). [Further experimental tests of relativistic gravity using the binary pulsar PSR 1913+16](https://articles.adsabs.harvard.edu/pdf/1989ApJ...345..434T). [1993 Nobel Prize](https://www.nobelprize.org/prizes/physics/1993/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Orbital period derivative in units of $10^{-12}$, `period_derivative_1e12` | $-2.427\pm0.026$ | Table 5, DD(1) fit |
+| Observed decay divided by the GR prediction, `decay_ratio` | $1.010\pm0.011$ | Eq. (27) |
+
+## Model
+
+Fit the 19 local periastron times and their errors from Table 6. The elapsed time after $N$ orbits is $P_b N + \tfrac12 P_b\dot P_b N^2$. Infer the intercept, period correction and quadratic term. Use the Table 4 period to assign orbit numbers and $-2.40216\times10^{-12}$ as the GR reference. The data are the paper's local timing solutions with other parameters held fixed.
+
+Sample `Pi_post` with NUTS and enable both published quantities under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+periastron_jed_offset = [
+  2331.446132, 2389.585675, 3118.5909664, 3356.6401066, 3493.5910292,
+  3593.3972500, 3663.487700, 3807.5445721, 3988.4231539, 4276.5368946,
+  4455.4774927, 4656.38191738, 4938.35870602, 5172.53186888, 5536.55001230,
+  5888.61724869, 6249.7284133, 6864.0695866, 7358.57869939,
+]
+periastron_sd_microdays = [
+  3.0, 2.0, 1.9, 1.8, 1.1, 0.6, 2.0, 0.9, 0.8, 0.7,
+  0.7, 0.14, 0.12, 0.11, 0.11, 0.17, 0.4, 0.3, 0.14,
+]
+seconds_per_day = 86400.0
+reference_jed_offset = 5888.61724869
+reference_period_s = 27906.980895
+gr_derivative_1e12 = -2.40216
+elapsed_s = seconds_per_day .* (periastron_jed_offset .- reference_jed_offset)
+orbit_number = round.(elapsed_s ./ reference_period_s)
+orbit_units = orbit_number ./ 10000.0
+curvature_s = (0.5 * reference_period_s * 1e-4) .* orbit_units.^2
+timing_data_s = elapsed_s .- reference_period_s .* orbit_number .- gr_derivative_1e12 .* curvature_s
+timing_sd_s = (seconds_per_day * 1e-6) .* periastron_sd_microdays
+
+epoch_shift_s ~ Normal(0, 1)
+period_shift_s_per_10000_orbits ~ Normal(0, 1)
+derivative_offset ~ Normal(0, 2)
+timing_mean_s = epoch_shift_s .+ period_shift_s_per_10000_orbits .* orbit_units .+ derivative_offset .* curvature_s
+timing_s ~ Normal.(timing_mean_s, timing_sd_s)
+Pi_prior = lawof(record(epoch_shift_s = epoch_shift_s, period_shift_s_per_10000_orbits = period_shift_s_per_10000_orbits,
+  derivative_offset = derivative_offset))
+K_model = kernelof(record(timing_s = timing_s), epoch_shift_s, period_shift_s_per_10000_orbits, derivative_offset)
+L = likelihoodof(K_model, record(timing_s = timing_data_s))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(epoch_shift_s = reals, period_shift_s_per_10000_orbits = reals, derivative_offset = reals)
+Pi_post_input = record(epoch_shift_s = 0.0, period_shift_s_per_10000_orbits = 0.0, derivative_offset = 0.0)
+
+period_derivative_1e12 = gr_derivative_1e12 + derivative_offset
+decay_ratio = 1.0 + derivative_offset / gr_derivative_1e12

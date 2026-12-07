@@ -1,0 +1,35 @@
+%%%
+# The Freedman–Clauser Bell test
+
+## Paper
+
+Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938). [Freedman's dissertation with tabulated rates](https://escholarship.org/uc/item/2f18n5nk). [2022 Nobel Prize](https://www.nobelprize.org/prizes/physics/2022/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Normalized coincidence rate at 22.5°, `rate_22_5` | $0.400\pm0.007$ | Dissertation, Table II |
+| Normalized coincidence rate at 67.5°, `rate_67_5` | $0.100\pm0.003$ | Dissertation, Table II |
+| Freedman's Bell contrast, `freedman_delta` | $0.050\pm0.008$ | Article, Eq. (1) and results |
+
+## Model
+
+Use the two reported coincidence rates that enter the Bell contrast. They are normalized to the rate with both polarizers removed. Give the latent rates independent Beta priors and use Gaussian measurement errors for the tabulated estimates. This uses the published marginal errors and neglects any covariance from the shared normalization. The comparison with the local bound of zero uses the experiment's supplementary assumption about detection.
+
+Sample `Pi_post` with NUTS and enable `freedman_delta` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+rate_22_5 ~ Beta(2, 2)
+rate_67_5 ~ Beta(2, 2)
+measured_22_5 ~ Normal(rate_22_5, 0.007)
+measured_67_5 ~ Normal(rate_67_5, 0.003)
+Pi_prior = lawof(record(rate_22_5 = rate_22_5, rate_67_5 = rate_67_5))
+K_model = kernelof(record(measured_22_5 = measured_22_5, measured_67_5 = measured_67_5), rate_22_5, rate_67_5)
+L = likelihoodof(K_model, record(measured_22_5 = 0.400, measured_67_5 = 0.100))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(rate_22_5 = interval(0, 1), rate_67_5 = interval(0, 1))
+Pi_post_input = record(rate_22_5 = 0.400, rate_67_5 = 0.100)
+
+freedman_delta = abs(rate_22_5 - rate_67_5) - 0.25

@@ -1,0 +1,36 @@
+%%%
+# The Z boson at UA1
+
+## Paper
+
+UA1 Collaboration (1983). [Experimental observation of lepton pairs of invariant mass around 95 GeV/c² at the CERN SPS collider](https://doi.org/10.1016/0370-2693(83)90188-0). [Open CERN report](https://inspirehep.net/files/c15afcc500d8e6247336d2e5598db78f). [1984 Nobel Prize](https://www.nobelprize.org/prizes/physics/1984/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Z mass, `mass_gev`, electron pairs | $95.2\pm2.5$ GeV/$c^2$ | Section 2 and Table 3 of the CERN report |
+| Invariant mass, muon pair | $95.5\pm7.3$ GeV/$c^2$ | Section 3 of the CERN report |
+
+## Model
+
+Fit the four corrected electron-pair masses in Table 3 and the unrounded muon-pair mass in Section 3. Condition on the five selected candidates and treat the quoted mass errors as effective Gaussian resolutions. This reproduces the mass estimate at discovery-era precision. Independent errors approximate the paper's weighting, including its treatment of the electron calorimeter calibration.
+
+Sample `Pi_post` with NUTS and enable `mass_gev` under **Generated**. The posterior combines the two channels.
+%%%
+flatppl_compat = "0.1"
+
+mass_reference = 95.0
+pair_mass_data = [91.0, 97.0, 98.0, 95.0, 95.5]
+pair_mass_sd = [5.0, 5.0, 5.0, 5.0, 7.3]
+
+mass_offset ~ Normal(0, 40)
+pair_mass ~ Normal.(mass_reference + mass_offset, pair_mass_sd)
+Pi_prior = lawof(record(mass_offset = mass_offset))
+K_model = kernelof(record(pair_mass = pair_mass), mass_offset)
+L = likelihoodof(K_model, record(pair_mass = pair_mass_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_offset = reals)
+Pi_post_input = record(mass_offset = 0.0)
+
+mass_gev = mass_reference + mass_offset

@@ -1,0 +1,60 @@
+%%%
+# Recoilless resonance in iridium-191
+
+## Paper
+
+Mössbauer (1959). [Kernresonanzabsorption von γ-Strahlung in Ir191](https://doi.org/10.1515/zna-1959-0303). [1961 Nobel Prize](https://www.nobelprize.org/prizes/physics/1961/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Natural linewidth of the 129 keV transition, `natural_linewidth_microev` | $4.6\pm0.6$ μeV | Page 215 and Fig. 3 |
+
+## Model
+
+Digitize the relative count rates and error bars at 88 K from Fig. 3, reproduced in [Principi (2020), Fig. 5(b)](https://doi.org/10.3390/met10080992). Use the finite-thickness transmission law of Eq. (10) with equal natural emission and absorption linewidths. Fit an effective optical depth with a broad prior on its logarithm. A constant baseline and separate dip depth account for the platinum reference and nonresonant counts.
+
+Sample `Pi_post` with NUTS and enable `natural_linewidth_microev` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+velocity_cms = [-4.0, -2.0, -1.25, -0.5, 0.0, 0.33, 0.8, 1.35, 2.0, 4.0, 12.0]
+relative_rate_percent_data = [-0.19, -0.34, -0.58, -0.96, -1.07, -1.06, -0.86, -0.49, -0.36, -0.08, -0.05]
+relative_rate_percent_sd = [0.10, 0.08, 0.13, 0.08, 0.07, 0.07, 0.07, 0.07, 0.13, 0.08, 0.10]
+
+baseline_percent ~ Normal(0, 0.3)
+depth_percent ~ LogNormal(log(0.7), 0.7)
+center_cms ~ Normal(0, 1)
+natural_fwhm_cms ~ LogNormal(log(1.0), 0.8)
+optical_depth ~ LogNormal(0, 0.8)
+
+lorentzian(x) = 1.0 ./ (1.0 .+ x.^2)
+absorption_fraction(line, thickness) = -expm1.(-thickness .* line)
+# Integrate in units of the natural half-width. A tangent transform maps the
+# Lorentzian measure to a uniform one. Average over nodes centered on each
+# line, weighting by its Lorentzian density relative to the sum of both.
+node_count = 128
+quadrature_x = tan.(linspace(-127.0, 127.0, node_count) .* (3.141592653589793 / 256.0))
+line_at_node = lorentzian(quadrature_x)
+detuning = 2.0 .* (velocity_cms .- center_cms) ./ natural_fwhm_cms
+loss_at_node(shift, x, line, thickness) =
+  line .* absorption_fraction(lorentzian(x + shift), thickness) ./ (line .+ lorentzian(x + shift)) .+
+  lorentzian(x - shift) .* absorption_fraction(line, thickness) ./ (line .+ lorentzian(x - shift))
+loss_matrix = aggregate(sum, [.i, .j], loss_at_node(detuning[.i], quadrature_x[.j], line_at_node[.j], optical_depth))
+loss_sum = loss_matrix * ones(node_count)
+center_loss_sum = sum(absorption_fraction(line_at_node, optical_depth))
+mean_rate_percent = baseline_percent .- depth_percent .* loss_sum ./ center_loss_sum
+relative_rate_percent ~ Normal.(mean_rate_percent, relative_rate_percent_sd)
+Pi_prior = lawof(record(baseline_percent = baseline_percent, depth_percent = depth_percent,
+  center_cms = center_cms, natural_fwhm_cms = natural_fwhm_cms, optical_depth = optical_depth))
+K_model = kernelof(record(relative_rate_percent = relative_rate_percent),
+  baseline_percent, depth_percent, center_cms, natural_fwhm_cms, optical_depth)
+L = likelihoodof(K_model, record(relative_rate_percent = relative_rate_percent_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(baseline_percent = reals, depth_percent = posreals,
+  center_cms = reals, natural_fwhm_cms = posreals, optical_depth = posreals)
+Pi_post_input = record(baseline_percent = 0.0, depth_percent = 1.0,
+  center_cms = 0.0, natural_fwhm_cms = 1.0, optical_depth = 1.0)
+
+natural_linewidth_microev = (129000.0 * 10000.0 / 299792458.0) * natural_fwhm_cms
