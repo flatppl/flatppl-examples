@@ -1,17 +1,18 @@
 # posteriorDB
 
-FlatPPL ports of twenty-four models from
+FlatPPL ports of twenty-eight models from
 [posteriorDB revision 91027f9](https://github.com/stan-dev/posteriordb/tree/91027f9cdd13b7e76283fec3f2898f59d4b83ec4).
 The original JSON files live in [`data/`](data). Each model loads its data
 relative to its own file with `load_data`.
 
-The playground lists the nineteen models with at most ten parameters. The larger
+The playground lists the twenty-three models with at most ten parameters. The larger
 `GLMM_Poisson_model`, `Mh_model`, `gp_pois_regr`, `irt_2pl` and
 `radon_variable_intercept_slope_noncentered` remain available in this repository.
 
 | Model | Description | Parameters |
 |---|---|---:|
 | [Rate_1_model](Rate_1_model.flatppl) | Binomial rate | 1 |
+| [Rate_4_model](Rate_4_model.flatppl) | Binomial rate with a prior-only comparison | 2 |
 | [GLM_Binomial_model](GLM_Binomial_model.flatppl) | Binomial regression with a quadratic trend | 3 |
 | [GLM_Poisson_model](GLM_Poisson_model.flatppl) | Poisson regression with a cubic trend | 4 |
 | [GLMM_Poisson_model](GLMM_Poisson_model.flatppl) | Poisson regression with year effects | 45 |
@@ -25,10 +26,13 @@ The playground lists the nineteen models with at most ten parameters. The larger
 | [low_dim_gauss_mix](low_dim_gauss_mix.flatppl) | Two-component Gaussian mixture with ordered means | 5 |
 | [M0_model](M0_model.flatppl) | Capture-recapture with a shared capture probability | 2 |
 | [Mb_model](Mb_model.flatppl) | Capture-recapture with a behavioral response | 3 |
+| [Mt_model](Mt_model.flatppl) | Capture-recapture with occasion-specific detection | 4 |
 | [arma11](arma11.flatppl) | ARMA(1,1) with observed history | 4 |
+| [garch11](garch11.flatppl) | GARCH(1,1) conditional volatility | 4 |
 | [Survey_model](Survey_model.flatppl) | Binomial surveys with a shared, marginalized population size | 1 |
 | [wells_dist](wells_dist.flatppl) | Logistic regression on distance | 2 |
 | [dugongs_model](dugongs_model.flatppl) | Nonlinear growth curve | 4 |
+| [logmesquite_logvolume](logmesquite_logvolume.flatppl) | Log–log regression of mesquite weight on canopy volume | 3 |
 | [hmm_example](hmm_example.flatppl) | Two-state hidden Markov model, forward filter | 6 |
 | [gp_pois_regr](gp_pois_regr.flatppl) | Latent Gaussian process with Poisson counts | 13 |
 | [irt_2pl](irt_2pl.flatppl) | Two-parameter item response theory | 144 |
@@ -65,9 +69,10 @@ and keeps `lawof` confined to the proper priors. The means of `hmm_example` and 
 `lotka_volterra` retain Stan's unnormalized truncated Normal densities.
 The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
 densities. These priors have no sampler, so
-prior-sampling methods such as IS, AMIS and SMC refuse them. The other
-nineteen models have sampleable priors, including Uniform priors on fixed
-finite intervals.
+prior-sampling methods such as IS, AMIS and SMC refuse them. Use NUTS for
+`logmesquite_logvolume` and `garch11`, which also have flat priors. All remaining
+models have sampleable priors, including Uniform priors on fixed finite
+intervals.
 
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
@@ -86,7 +91,11 @@ The ordered mixture adds `3*log(2)` from its ordered means and two half-Normal s
 Stan starts the `hmm_example` forward recursion with weight one per state.
 Its uniform initial distribution adds `-log(2)`.
 These fixed offsets leave the posterior laws and gradients unchanged.
-All other offsets are zero.
+Other models use the same coordinates and scores as Stan, apart from
+`garch11`, which fits `variance_fraction = beta1 / (1 - alpha1)`. The
+score in that coordinate adds `log(2) + log(1 - alpha1)` to Stan's score
+at the matching physical weights. The first term normalizes the uniform
+triangle prior and the second is the coordinate Jacobian.
 
 The [testsuite corpus](https://github.com/flatppl/flatppl-testsuite/tree/main/corpora/posteriordb)
 holds original Stan sources and independent density/gradient checks at

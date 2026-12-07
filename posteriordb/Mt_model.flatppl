@@ -1,0 +1,32 @@
+%%%
+# Capture-recapture with occasion effects
+
+PosteriorDB's `Mt_data-Mt_model`. An augmented list contains animals that
+may or may not belong to the population. Present animals can be captured
+with a different probability on each of three occasions.
+%%%
+flatppl_compat = "0.1"
+
+M = 237
+T = 3
+data = load_data("data/Mt_data.json", cartprod(y = cartpow(nonnegintegers, [M, T])))
+history(i) = data.y[i, :]
+histories = history.(indicesof(zeros(M)))
+
+omega ~ Uniform(unitinterval)             % Probability of belonging to the population
+p ~ iid(Uniform(unitinterval), T)         % Capture probability on each occasion if present
+
+# An all-zero history could come from a present animal that evaded every
+# capture or from an absent animal. A Binomial with one trial describes
+# the integer capture indicator on each occasion.
+capture_history = normalize(superpose(
+    weighted(omega, Binomial.(1, p)), weighted(1 - omega, Dirac(fill(0, T)))))
+y ~ iid(capture_history, M)
+
+Pi_prior = lawof(record(omega = omega, p = p))
+K_model = kernelof(record(y = y), omega = omega, p = p)
+L = likelihoodof(K_model, record(y = histories))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(omega = unitinterval, p = cartpow(unitinterval, T))
+Pi_post_input = record(omega = 0.401, p = [0.129, 0.6, 0.602])
