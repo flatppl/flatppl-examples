@@ -4,7 +4,9 @@
 The scan covers all 127,134 masses in the [CB200 data release](https://zenodo.org/records/15496833).
 `configuration_1` and `configuration_2` give mass, grand-spectrum excess, and
 three coupling curves in units of $10^{-11}$ GeV$^{-1}$. Each Bayesian limit
-conditions on its own fixed mass and the nominal detector response.
+conditions on its own fixed mass and uses the power and calibration priors
+from `axion-coupling.flatppl`. The scan interpolates the standardized
+posterior quantile on a grid with a spacing of 0.05 noise standard deviations.
 `scan-data.json` aligns the released limits and grand spectra on the same
 frequency grid. The arrays retain 12 significant digits.
 
@@ -49,7 +51,7 @@ mass_limits(config, signal_response) = record(
   mass_uev = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess)),
   excess = config.excess,
   nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
-  bayesian_credible_limit = limits.credible_limit.(config.excess, signal_response),
+  bayesian_credible_limit = limits.scan_credible_limit.(config.excess, signal_response),
   released_limit = config.released_limit,
 )
 read_scan(config) =

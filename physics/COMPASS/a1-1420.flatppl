@@ -1,0 +1,117 @@
+%%%
+# COMPASS: the $a_1(1420)$ in the three-pion spectrum
+
+[COMPASS](https://arxiv.org/abs/2006.05342) fits three partial waves to test
+whether a new resonance or $K^*\bar K$ rescattering accounts for the narrow
+structure in the $f_0\pi$ P-wave.
+
+| Quantity | Published comparison |
+| --- | ---: |
+| $f_0\pi$ intensity and phase relative to $\rho\pi$ S-wave | Figure 2 |
+| Reduced weighted residual sum, triangle / Breit–Wigner | 4.8 / 5.2 |
+
+This Bayesian reanalysis uses the lowest $t'$ bin shown in Figure 2. It fits
+the published transition amplitudes with their full within-bin covariance.
+The rescattering model uses a fixed-mass scalar triangle multiplied by the
+$a_1(1260)$ propagator. This approximates the spin-dependent dispersive
+projection in the paper. Both models use constant-width propagators and
+smooth coherent backgrounds. A shared error scale allows for the simpler
+line shapes. The paper's residual statistic uses spin-density elements and
+all eleven $t'$ bins.
+
+Sample `Pi_triangle` or `Pi_breit_wigner` with NUTS. In **Intervals by index**,
+select the corresponding intensity or phase. Intensity is in
+acceptance-corrected events and phase is in radians.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+
+rho_mass ~ Normal(1.23, 0.07)
+rho_width ~ LogNormal(log(0.35), 0.45)
+rho_strength ~ LogNormal(log(6.0), 0.7)
+rho_background ~ iid(Normal(0.0, 2.0), 2)
+d_coupling ~ iid(Normal(0.0, 4.0), 2)
+d_background ~ iid(Normal(0.0, 2.0), 2)
+p_coupling ~ iid(Normal(0.0, 2.0), 2)
+p_background ~ iid(Normal(0.0, 1.0), 2)
+error_scale ~ LogNormal(log(2.0), 0.7)
+resonance_mass ~ Normal(1.42, 0.06)
+resonance_width ~ LogNormal(log(0.15), 0.55)
+
+bw_den(m, m0, width) = (m0^2 - m^2)^2 + (m0 * width)^2
+bw_re(m, m0, width) = (m0 * width) * (m0^2 - m^2) / bw_den(m, m0, width)
+bw_im(m, m0, width) = (m0 * width)^2 / bw_den(m, m0, width)
+product_re(ar, ai, br, bi) = ar .* br .- ai .* bi
+product_im(ar, ai, br, bi) = ar .* bi .+ ai .* br
+wave_re(basis_re, basis_im, coupling, background, shape, phase_space) =
+  phase_space .* (product_re(basis_re, basis_im, coupling[1], coupling[2]) .+ background[1] .* shape)
+wave_im(basis_re, basis_im, coupling, background, shape, phase_space) =
+  phase_space .* (product_im(basis_re, basis_im, coupling[1], coupling[2]) .+ background[2] .* shape)
+
+shape = exp.(-2.0 .* (data.mass .- 1.4))
+a1_re = bw_re.(data.mass, rho_mass, rho_width)
+a1_im = bw_im.(data.mass, rho_mass, rho_width)
+rho_re = data.sqrt_phase_rho_s .* (rho_strength .* a1_re .+ rho_background[1] .* shape)
+rho_im = data.sqrt_phase_rho_s .* (rho_strength .* a1_im .+ rho_background[2] .* shape)
+rho_abs = sqrt.(rho_re .^ 2 .+ rho_im .^ 2)
+cos_ref = rho_re ./ rho_abs
+neg_sin_ref = -rho_im ./ rho_abs
+
+a2_re = bw_re.(data.mass, 1.32, 0.11)
+a2_im = bw_im.(data.mass, 1.32, 0.11)
+d_re = wave_re(a2_re, a2_im, d_coupling, d_background, shape, data.sqrt_phase_rho_d)
+d_im = wave_im(a2_re, a2_im, d_coupling, d_background, shape, data.sqrt_phase_rho_d)
+d_ref_re = product_re(d_re, d_im, cos_ref, neg_sin_ref)
+d_ref_im = product_im(d_re, d_im, cos_ref, neg_sin_ref)
+
+ts_re = product_re(a1_re, a1_im, data.triangle_real, data.triangle_imag)
+ts_im = product_im(a1_re, a1_im, data.triangle_real, data.triangle_imag)
+p_ts_re = wave_re(ts_re, ts_im, p_coupling, p_background, shape, data.sqrt_phase_f0_p)
+p_ts_im = wave_im(ts_re, ts_im, p_coupling, p_background, shape, data.sqrt_phase_f0_p)
+p_ts_ref_re = product_re(p_ts_re, p_ts_im, cos_ref, neg_sin_ref)
+p_ts_ref_im = product_im(p_ts_re, p_ts_im, cos_ref, neg_sin_ref)
+
+bw1420_re = bw_re.(data.mass, resonance_mass, resonance_width)
+bw1420_im = bw_im.(data.mass, resonance_mass, resonance_width)
+p_bw_re = wave_re(bw1420_re, bw1420_im, p_coupling, p_background, shape, data.sqrt_phase_f0_p)
+p_bw_im = wave_im(bw1420_re, bw1420_im, p_coupling, p_background, shape, data.sqrt_phase_f0_p)
+p_bw_ref_re = product_re(p_bw_re, p_bw_im, cos_ref, neg_sin_ref)
+p_bw_ref_im = product_im(p_bw_re, p_bw_im, cos_ref, neg_sin_ref)
+
+% Triangle-model intensity in each mass bin
+triangle_intensity = 10000.0 .* (p_ts_re .^ 2 .+ p_ts_im .^ 2)
+% Triangle-model phase relative to the reference wave
+triangle_phase = atan2.(p_ts_ref_im, p_ts_ref_re)
+% Breit–Wigner-model intensity in each mass bin
+breit_wigner_intensity = 10000.0 .* (p_bw_re .^ 2 .+ p_bw_im .^ 2)
+% Breit–Wigner-model phase relative to the reference wave
+breit_wigner_phase = atan2.(p_bw_ref_im, p_bw_ref_re)
+
+amplitude_rows(s, p_re, p_im, d_re_part, d_im_part) = transpose(rowstack([s, p_re, p_im, d_re_part, d_im_part]))
+ts_mean = observations.whiten(amplitude_rows(rho_abs, p_ts_ref_re, p_ts_ref_im, d_ref_re, d_ref_im))
+bw_mean = observations.whiten(amplitude_rows(rho_abs, p_bw_ref_re, p_bw_ref_im, d_ref_re, d_ref_im))
+observed_data = observations.whiten(data.amplitudes)
+observed_ts ~ Normal.(ts_mean, error_scale)
+observed_bw ~ Normal.(bw_mean, error_scale)
+
+prior_ts = lawof(record(
+  rho_mass = rho_mass, rho_width = rho_width, rho_strength = rho_strength,
+  rho_background = rho_background, d_coupling = d_coupling, d_background = d_background,
+  p_coupling = p_coupling, p_background = p_background, error_scale = error_scale,
+))
+prior_bw = lawof(record(
+  rho_mass = rho_mass, rho_width = rho_width, rho_strength = rho_strength,
+  rho_background = rho_background, d_coupling = d_coupling, d_background = d_background,
+  p_coupling = p_coupling, p_background = p_background, error_scale = error_scale,
+  resonance_mass = resonance_mass, resonance_width = resonance_width,
+))
+K_ts = kernelof(record(observed = observed_ts), rho_mass, rho_width, rho_strength,
+  rho_background, d_coupling, d_background, p_coupling, p_background, error_scale)
+K_bw = kernelof(record(observed = observed_bw), rho_mass, rho_width, rho_strength,
+  rho_background, d_coupling, d_background, p_coupling, p_background, error_scale,
+  resonance_mass, resonance_width)
+L_ts = likelihoodof(K_ts, record(observed = observed_data))
+L_bw = likelihoodof(K_bw, record(observed = observed_data))
+Pi_triangle = bayesupdate(L_ts, prior_ts)
+Pi_breit_wigner = bayesupdate(L_bw, prior_bw)

@@ -1,26 +1,69 @@
 %%%
 # Axion-photon coupling limits at fixed mass
 
-The grand-spectrum excess has Gaussian noise of width one. Its mean equals
-the signal power times the calibrated response. Signal power is the square
-of the coupling in units of $10^{-11}$ GeV$^{-1}$.
-
 The nominal confidence limit clips downward fluctuations at one standard
 deviation as in the paper. It omits the paper's frequency-dependent
-systematic allowance. The Bayesian limit is the 95th percentile of the
-Gaussian likelihood truncated to the support of the uniform power prior.
+systematic allowance. The Bayesian limit integrates over lognormal response
+uncertainty and solves for the 95th percentile of the signal power.
 %%%
 flatppl_compat = "0.1"
 signal_attenuation = 0.95
-power_ceiling = 400
 critical_excess = probit(0.95)
+standardized_power_rate = 0.2
+response_log_sd = 0.18
+
 response(reference_snr, reference_coupling) =
   signal_attenuation * reference_snr / reference_coupling ^ 2
 nominal_limit(excess, signal_response) =
   sqrt((max(excess, -1.0) + critical_excess) / signal_response)
-bounded_gaussian_quantile(lower, upper, probability) =
-  probit((1.0 - probability) * invprobit(lower) + probability * invprobit(upper))
-power_quantile(excess, response, probability) =
-  (excess + bounded_gaussian_quantile(-excess, response * power_ceiling - excess, probability)) /
-  response
-credible_limit(excess, signal_response) = sqrt(power_quantile(excess, signal_response, 0.95))
+power_prior_rate(signal_response) = standardized_power_rate * signal_response
+calibration_multiplier(z) = exp(response_log_sd * z - response_log_sd ^ 2 / 2.0)
+
+% 16-point Gauss–Hermite rule for a standard normal calibration variable.
+normal_nodes = [
+  -6.630878198393, -5.472225705949, -4.492955302520, -3.600873624172,
+  -2.760245047631, -1.951980345716, -1.163829100555, -0.386760604501,
+  0.386760604501, 1.163829100555, 1.951980345716, 2.760245047631,
+  3.600873624172, 4.492955302520, 5.472225705949, 6.630878198393,
+]
+normal_weights = [
+  1.497814723162e-10, 1.309473216287e-7, 1.530003216249e-5, 0.000525984926574,
+  0.007266937601185, 0.047284752354014, 0.158338372750950, 0.286568521238012,
+  0.286568521238012, 0.158338372750950, 0.047284752354014, 0.007266937601185,
+  0.000525984926574, 1.530003216249e-5, 1.309473216287e-7, 1.497814723162e-10,
+]
+calibration = calibration_multiplier.(normal_nodes)
+
+% Complete the square at each calibration node to get a mixture of truncated normals.
+posterior_center(excess) = excess .- standardized_power_rate ./ calibration
+posterior_weight(excess, center) =
+  normal_weights .* exp.((center .^ 2 .- excess ^ 2) ./ 2.0) ./ calibration
+tail_at(power, center, weight) =
+  sum(weight .* invprobit.(center .- calibration .* power))
+
+midpoint(bounds) = (bounds.lower + bounds.upper) / 2.0
+bisect_at(bounds, mid, move_lower) =
+  ifelse(move_lower, record(lower = mid, upper = bounds.upper), record(lower = bounds.lower, upper = mid))
+bisect_step(bounds, iteration, args) =
+  bisect_at(bounds, midpoint(bounds), tail_at(midpoint(bounds), args.center, args.weight) > args.target)
+bisection_steps = zeros(26)
+quantile_with_weights(excess, center, weight) = midpoint(get(scan(
+  bisect_step,
+  record(lower = 0.0, upper = 4.0 * (max(excess, 0.0) + 3.0)),
+  bisection_steps,
+  record(center = center, weight = weight, target = 0.05 * tail_at(0.0, center, weight)),
+), lengthof(bisection_steps)))
+quantile_with_center(excess, center) =
+  quantile_with_weights(excess, center, posterior_weight(excess, center))
+standardized_quantile(excess) = quantile_with_center(excess, posterior_center(excess))
+credible_limit(excess, signal_response) = sqrt(standardized_quantile(excess) / signal_response)
+
+% Both released grand spectra fall within this grid in standardized excess.
+excess_grid = linspace(-5.0, 5.0, 201)
+quantile_grid = standardized_quantile.(excess_grid)
+interpolate_quantile(position, left) =
+  get0(quantile_grid, left) +
+  (position - left) * (get0(quantile_grid, left + 1) - get0(quantile_grid, left))
+lookup_quantile(position) = interpolate_quantile(position, min(floor(position), 199))
+scan_credible_limit(excess, signal_response) =
+  sqrt(lookup_quantile((excess + 5.0) * 20.0) / signal_response)

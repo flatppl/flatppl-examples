@@ -1,0 +1,74 @@
+%%%
+# RooUnfold: Bayesian unfolding with systematic uncertainties
+
+Recover a signal spectrum from 14 reconstructed bins in
+[Brenner, Burgard, and Croft's simulated benchmark](https://arxiv.org/abs/2510.15129).
+The forward model folds positive truth yields through a detector response and
+adds background and signal migrations from outside the truth range.
+
+| Quantity | Paper or archive reference |
+| --- | ---: |
+| `truth_counts`, signal yield in each truth bin | Figure 2 and the archive's `truth_nominal` |
+| `total_true_events`, sum of truth-bin yields | 6,276.83 nominal generated signal events in the archive |
+
+The paper fits a Tikhonov penalty. Here, normal priors on second differences
+smooth the log ratio to the nominal signal spectrum. Separate priors set the
+first bin's level and slope. Their log-scale standard deviations are 0.4,
+0.06, and 0.025 for the level, slope, and second differences.
+Smearing, efficiency, and signal shape vary the transfer odds and offset.
+Normalizing the odds preserves the efficiency bound for each truth bin.
+Background shape varies the offset. Offset normalization and luminosity
+have 10% and 5% log-scale priors in this example. The interpolation matches
+the published up and down templates at one standard deviation. The template
+histograms are fixed.
+
+Sample `Pi_post` with NUTS. Select `truth_counts` in **Intervals by index**
+to compare the unfolded spectrum with Figure 2.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+data = observations.data
+n_bins = observations.n_bins
+
+level ~ Normal(0.0, 1.0)
+slope ~ Normal(0.0, 1.0)
+curvature ~ iid(Normal(0.0, 1.0), n_bins - 2)
+smearing ~ Normal(0.0, 1.0)
+efficiency ~ Normal(0.0, 1.0)
+signal_shape ~ Normal(0.0, 1.0)
+background_shape ~ Normal(0.0, 1.0)
+background_scale ~ Normal(0.0, 1.0)
+luminosity ~ Normal(0.0, 1.0)
+
+log_morph(z, up, down) = (0.5 * z) .* (up .- down) .+ (z^2 / (1.0 + z^2)) .* (up .+ down)
+log_transfer_shift =
+  log_morph(smearing, data.smearing_transfer_up, data.smearing_transfer_down) .+
+  log_morph(efficiency, data.efficiency_transfer_up, data.efficiency_transfer_down) .+
+  log_morph(signal_shape, data.signal_shape_transfer_up, data.signal_shape_transfer_down)
+log_offset_shift =
+  log_morph(smearing, data.smearing_offset_up, data.smearing_offset_down) .+
+  log_morph(efficiency, data.efficiency_offset_up, data.efficiency_offset_down) .+
+  log_morph(signal_shape, data.signal_shape_offset_up, data.signal_shape_offset_down) .+
+  log_morph(background_shape, data.background_shape_offset_up, data.background_shape_offset_down)
+
+log_ratio = (0.4 * level) .+ cumsum(cat([0.0], (0.06 * slope) .+ cumsum(cat([0.0], 0.025 .* curvature))))
+% Unfolded signal yield in the 14 truth bins
+truth_counts = data.truth_nominal .* exp.(log_ratio)
+% Total unfolded signal yield in the truth range
+total_true_events = sum(truth_counts)
+transfer_odds = data.transfer .* exp.(log_transfer_shift)
+column_mass[.j] := transfer_odds[.i, .j]
+transfer[.i, .j] := transfer_odds[.i, .j] / (1.0 + column_mass[.j])
+offset = data.offset .* exp.(log_offset_shift .+ (0.10 * background_scale))
+expected_counts = exp(0.05 * luminosity) .* (transfer * truth_counts .+ offset)
+observed ~ Poisson.(expected_counts)
+
+Pi_prior = lawof(record(
+  level = level, slope = slope, curvature = curvature, smearing = smearing,
+  efficiency = efficiency, signal_shape = signal_shape, background_shape = background_shape,
+  background_scale = background_scale, luminosity = luminosity,
+))
+K_model = kernelof(record(observed = observed), level, slope, curvature, smearing,
+  efficiency, signal_shape, background_shape, background_scale, luminosity)
+L = likelihoodof(K_model, record(observed = data.counts))
+Pi_post = bayesupdate(L, Pi_prior)
