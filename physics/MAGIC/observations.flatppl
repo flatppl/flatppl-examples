@@ -1,0 +1,32 @@
+%%%
+# MAGIC counts and instrument response
+
+Each run provides ON and OFF counts in reconstructed-energy bins. Migration
+rows correspond to those bins. Columns correspond to quadrature nodes in
+true energy, with the same migration and effective area within a true bin.
+%%%
+flatppl_compat = "0.1"
+n_nodes = 120
+n_reco = 11
+node_set = cartpow(posreals, n_nodes)
+energy_bins = cartpow(posreals, n_reco)
+counts = cartpow(nonnegintegers, n_reco)
+run_domain = cartprod(
+  on = counts,
+  off = counts,
+  off_on_ratio = cartpow(posreals, n_reco),
+  reco_lower_tev = energy_bins,
+  reco_upper_tev = energy_bins,
+  livetime_s = posreals,
+  area_cm2 = cartpow(nonnegreals, n_nodes),
+  migration = cartpow(interval(0, 1), [n_reco, n_nodes]),
+)
+data = load_data(
+  "data.json",
+  cartprod(
+    true_energy_tev = node_set,
+    quadrature_width_tev = node_set,
+    run_5029747 = run_domain,
+    run_5029748 = run_domain,
+  ),
+)
