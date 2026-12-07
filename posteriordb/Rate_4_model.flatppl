@@ -1,0 +1,23 @@
+%%%
+# A binomial rate before and after observing data
+
+PosteriorDB's `Rate_4_data-Rate_4_model`. Two independent rates start with
+the same uniform prior. The success count updates `theta`. The unobserved rate `thetaprior`
+remains uniform, so plotting both rates shows how the data changed the
+distribution of `theta`.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data/Rate_4_data.json", cartprod(n = posintegers, k = nonnegintegers))
+
+theta ~ Beta(1, 1)        % Rate informed by the observed successes
+thetaprior ~ Beta(1, 1)   % Rate with no observations
+k ~ Binomial(data.n, theta)
+
+Pi_prior = lawof(record(theta = theta, thetaprior = thetaprior))
+K_model = kernelof(record(k = k), theta = theta, thetaprior = thetaprior)
+L = likelihoodof(K_model, record(k = data.k))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(theta = unitinterval, thetaprior = unitinterval)
+Pi_post_input = record(theta = 0.12, thetaprior = 0.5)

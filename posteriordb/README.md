@@ -1,17 +1,18 @@
 # posteriorDB
 
-FlatPPL ports of twenty-four models from
+FlatPPL ports of twenty-five models from
 [posteriorDB revision 91027f9](https://github.com/stan-dev/posteriordb/tree/91027f9cdd13b7e76283fec3f2898f59d4b83ec4).
 The original JSON files live in [`data/`](data). Each model loads its data
 relative to its own file with `load_data`.
 
-The playground lists the nineteen models with at most ten parameters. The larger
+The playground lists the twenty models with at most ten parameters. The larger
 `GLMM_Poisson_model`, `Mh_model`, `gp_pois_regr`, `irt_2pl` and
 `radon_variable_intercept_slope_noncentered` remain available in this repository.
 
 | Model | Description | Parameters |
 |---|---|---:|
 | [Rate_1_model](Rate_1_model.flatppl) | Binomial rate | 1 |
+| [Rate_4_model](Rate_4_model.flatppl) | Binomial rate with a prior-only comparison | 2 |
 | [GLM_Binomial_model](GLM_Binomial_model.flatppl) | Binomial regression with a quadratic trend | 3 |
 | [GLM_Poisson_model](GLM_Poisson_model.flatppl) | Poisson regression with a cubic trend | 4 |
 | [GLMM_Poisson_model](GLMM_Poisson_model.flatppl) | Poisson regression with year effects | 45 |
@@ -65,9 +66,9 @@ and keeps `lawof` confined to the proper priors. The means of `hmm_example` and 
 `lotka_volterra` retain Stan's unnormalized truncated Normal densities.
 The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
 densities. These priors have no sampler, so
-prior-sampling methods such as IS, AMIS and SMC refuse them. The other
-nineteen models have sampleable priors, including Uniform priors on fixed
-finite intervals.
+prior-sampling methods such as IS, AMIS and SMC refuse them. All remaining
+models have sampleable priors, including Uniform priors on fixed finite
+intervals.
 
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
