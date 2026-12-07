@@ -1,0 +1,26 @@
+%%%
+# Surgical mortality
+
+PosteriorDB's `surgical_data-surgical_model`. Deaths in twelve hospitals are
+binomial conditional on the number of patients. Each hospital has its
+own log odds of death, with partial pooling through a common Normal
+distribution and an inverse-Gamma variance prior.
+%%%
+flatppl_compat = "0.1"
+
+N = 12
+data = load_data("data/surgical_data.json", cartprod(
+    n = cartpow(nonnegintegers, N), r = cartpow(nonnegintegers, N)))
+hospitals = table(patients = data.n, deaths = data.r)
+
+mu ~ Normal(0, 1000)
+sigmasq ~ InverseGamma(0.001, 0.001)
+b ~ iid(Normal(mu, sqrt(sigmasq)), lengthof(hospitals))
+r ~ Binomial.(hospitals.patients, invlogit.(b))
+
+Pi_prior = lawof(record(mu = mu, sigmasq = sigmasq, b = b))
+K_model = kernelof(record(r = r), mu = mu, sigmasq = sigmasq, b = b)
+L = likelihoodof(K_model, record(r = hospitals.deaths))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mu = reals, sigmasq = posreals, b = cartpow(reals, lengthof(hospitals)))
+Pi_post_input = record(mu = -2.47, sigmasq = 0.161, b = fill(-2.44, lengthof(hospitals)))

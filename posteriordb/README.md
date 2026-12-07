@@ -1,11 +1,11 @@
 # posteriorDB
 
-FlatPPL ports of twenty-eight models from
+FlatPPL ports of models from
 [posteriorDB revision 91027f9](https://github.com/stan-dev/posteriordb/tree/91027f9cdd13b7e76283fec3f2898f59d4b83ec4).
 The original JSON files live in [`data/`](data). Each model loads its data
 relative to its own file with `load_data`.
 
-The playground lists the twenty-three models with at most ten parameters. The larger
+The [playground collection](../collections.json) includes models that sample quickly on a CPU. The larger
 `GLMM_Poisson_model`, `Mh_model`, `gp_pois_regr`, `irt_2pl` and
 `radon_variable_intercept_slope_noncentered` remain available in this repository.
 
@@ -33,6 +33,14 @@ The playground lists the twenty-three models with at most ten parameters. The la
 | [wells_dist](wells_dist.flatppl) | Logistic regression on distance | 2 |
 | [dugongs_model](dugongs_model.flatppl) | Nonlinear growth curve | 4 |
 | [logmesquite_logvolume](logmesquite_logvolume.flatppl) | Log–log regression of mesquite weight on canopy volume | 3 |
+| [kilpisjarvi](kilpisjarvi.flatppl) | Trend in Arctic summer temperatures | 3 |
+| [sesame_one_pred_a](sesame_one_pred_a.flatppl) | Encouragement and Sesame Street viewing | 3 |
+| [nes_logit_model](nes_logit_model.flatppl) | Presidential vote and income | 2 |
+| [logearn_logheight_male](logearn_logheight_male.flatppl) | Earnings by height and sex | 4 |
+| [surgical_model](surgical_model.flatppl) | Partially pooled mortality across twelve hospitals | 14 |
+| [seeds_stanified_model](seeds_stanified_model.flatppl) | Seed germination by seed type, root extract and plate | 26 |
+| [losscurve_sislob](losscurve_sislob.flatppl) | Insurance loss development across underwriting cohorts | 15 |
+| [rats_model](rats_model.flatppl) | Individual growth trajectories from repeated weights of 30 rats | 65 |
 | [hmm_example](hmm_example.flatppl) | Two-state hidden Markov model, forward filter | 6 |
 | [gp_pois_regr](gp_pois_regr.flatppl) | Latent Gaussian process with Poisson counts | 13 |
 | [irt_2pl](irt_2pl.flatppl) | Two-parameter item response theory | 144 |
@@ -70,9 +78,11 @@ and keeps `lawof` confined to the proper priors. The means of `hmm_example` and 
 The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
 densities. These priors have no sampler, so
 prior-sampling methods such as IS, AMIS and SMC refuse them. Use NUTS for
-`logmesquite_logvolume` and `garch11`, which also have flat priors. All remaining
-models have sampleable priors, including Uniform priors on fixed finite
-intervals.
+`logmesquite_logvolume`, `garch11`, `kilpisjarvi`, `sesame_one_pred_a`,
+`nes_logit_model`, `logearn_logheight_male` and `rats_model`, which also have flat prior components.
+NUTS also works well for `losscurve_sislob` and `seeds_stanified_model`, where
+default AMIS concentrated its weight on a few draws. For `surgical_model`,
+use NUTS and check the divergence count.
 
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
@@ -83,7 +93,7 @@ Wren's additional Kidscore/GLMM priors or its wider GLMM coefficient bound.
 
 FlatPPL normalizes the half-Normal and half-Cauchy priors. The resulting
 log density exceeds Stan's by `log(2)` for `arK`, `blr`,
-`eight_schools_centered`, `kidscore_interaction`, `arma11`, and `gp_pois_regr`, by `2*log(2)` for
+`eight_schools_centered`, `kidscore_interaction`, `arma11`, `gp_pois_regr`, and `seeds_stanified_model`, by `2*log(2)` for
 `gp_regr`, and by `3*log(2)` for `irt_2pl` and
 `radon_variable_intercept_slope_noncentered`. Normalizing the bounded Uniform priors adds
 `-log(40) - 3*log(20)` for `GLM_Poisson_model` and `-log(5)` for `Mh_model`.
@@ -96,6 +106,10 @@ Other models use the same coordinates and scores as Stan, apart from
 score in that coordinate adds `log(2) + log(1 - alpha1)` to Stan's score
 at the matching physical weights. The first term normalizes the uniform
 triangle prior and the second is the coordinate Jacobian.
+`kilpisjarvi` centers calendar year and `logearn_logheight_male` centers log height.
+Their intercepts correspond to Stan's intercepts after a translation with unit Jacobian.
+Use float64 for the earnings example in `flatppl-python`. Its float32 gradient
+exceeds the reference tolerance near the fitted coefficients.
 
 The [testsuite corpus](https://github.com/flatppl/flatppl-testsuite/tree/main/corpora/posteriordb)
 holds original Stan sources and independent density/gradient checks at
