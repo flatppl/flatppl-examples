@@ -1,0 +1,39 @@
+%%%
+# CRESST-III Detector A recoil spectrum
+
+The bins cover 30.1 eV to 16 keV and contain all 441 events from the
+[Phase 1 acceptance region](https://arxiv.org/abs/1905.07335). The bins are
+10 eV wide below 0.30 keV, except for the first bin, and wider at higher energy.
+
+The signal column gives expected accepted counts per pb at a dark-matter
+mass of 1 GeV/c². It uses 5.594 kg days from Table I of the data release.
+The standard halo has a density of 0.3 GeV/cm³, a speed scale of 220 km/s,
+an escape speed of 544 km/s, and a lab speed of 232 km/s.
+
+Represent CaWO₄ with four oxygen-16 nuclei, one calcium-40 nucleus, and
+one tungsten-184 nucleus. Use the squared Helm form factor for each nucleus.
+Convolve each spectrum with a 4.6 eV Gaussian. Apply the tabulated cut
+efficiency and nucleus-specific acceptance at reconstructed energy using
+linear interpolation. Integrate the sum over each bin on a 0.025 eV grid.
+%%%
+flatppl_compat = "0.1"
+n_bins = 44
+data = load_data(
+  "data.json",
+  cartprod(
+    bin_edges_kev = cartpow(posreals, n_bins + 1),
+    counts = cartpow(nonnegintegers, n_bins),
+    signal_counts_per_pb = cartpow(nonnegreals, n_bins),
+  ),
+)
+lower_kev = data.bin_edges_kev[indicesof(data.counts)]
+upper_kev = data.bin_edges_kev[indicesof(data.counts) .+ 1]
+threshold_kev = data.bin_edges_kev[1]
+window_width_kev = data.bin_edges_kev[n_bins + 1] - threshold_kev
+uniform_bin_mass = (upper_kev .- lower_kev) ./ window_width_kev
+
+# Integrate the excess in each bin and normalize over the fit window.
+excess_bin_mass(scale_kev) =
+  (exp.((threshold_kev .- lower_kev) ./ scale_kev) .-
+   exp.((threshold_kev .- upper_kev) ./ scale_kev)) ./
+  (1 - exp(-window_width_kev / scale_kev))
