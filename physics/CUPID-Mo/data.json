@@ -1,0 +1,10 @@
+{
+  "candidate_count": 0,
+  "isotope_exposure_kgyr": 1.47,
+  "enrichment_mean": 0.966,
+  "enrichment_sd": 0.002,
+  "analysis_efficiency_mean": 0.8843,
+  "analysis_efficiency_sd": 0.0180,
+  "containment_efficiency": 0.759,
+  "containment_scale_sd": 0.015
+}
