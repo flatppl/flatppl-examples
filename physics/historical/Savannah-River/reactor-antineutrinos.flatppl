@@ -1,0 +1,48 @@
+%%%
+# Cowan–Reines reactor antineutrinos
+
+## Paper
+
+Reines, Cowan, Harrison, McGuire and Kruse (1960). [Detection of the Free Antineutrino](https://doi.org/10.1103/PhysRev.117.159). This report gives the counts behind the [1956 discovery](https://doi.org/10.1126/science.124.3212.103). [1995 Nobel Prize](https://www.nobelprize.org/prizes/physics/1995/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `top_signal_per_hour` | $1.69\pm0.17$ | Table II and nearby text |
+| `bottom_signal_per_hour` | $1.24\pm0.12$ | Table II and nearby text |
+| `total_signal_per_hour` | $3.0$ | Abstract |
+
+## Model
+
+The early windows contain signal, correlated background and accidental coincidences. Each detector shares its correlated background between reactor states. The late windows measure accidental coincidences for each run. Independent exponential priors describe positive rates.
+
+Sample `Pi_post` with NUTS and enable `total_signal_per_hour` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+live_hours = [379.1, 38.8, 383.5, 128.0]
+reactor_on = [1.0, 0.0, 1.0, 0.0]
+detector = [1, 1, 2, 2]
+window_ratio = 6.25 / 14.0
+early_data = [919, 27, 815, 119]
+late_data = [427, 40, 398, 145]
+
+top_signal_per_hour ~ Exponential(0.5)
+bottom_signal_per_hour ~ Exponential(0.5)
+correlated ~ iid(Exponential(2), 2)
+accidental ~ iid(Exponential(1), 4)
+signal = [top_signal_per_hour, bottom_signal_per_hour]
+early_mean = live_hours .* (get(signal, detector) .* reactor_on .+ get(correlated, detector) .+ accidental)
+early ~ Poisson.(early_mean)
+late ~ Poisson.(live_hours .* accidental ./ window_ratio)
+Pi_prior = lawof(record(top_signal_per_hour = top_signal_per_hour, bottom_signal_per_hour = bottom_signal_per_hour,
+  correlated = correlated, accidental = accidental))
+K_model = kernelof(record(early = early, late = late), top_signal_per_hour, bottom_signal_per_hour, correlated, accidental)
+L = likelihoodof(K_model, record(early = early_data, late = late_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(top_signal_per_hour = posreals, bottom_signal_per_hour = posreals,
+  correlated = cartpow(posreals, 2), accidental = cartpow(posreals, 4))
+Pi_post_input = record(top_signal_per_hour = 1.7, bottom_signal_per_hour = 1.2,
+  correlated = [0.23, 0.42], accidental = [0.5, 0.46, 0.46, 0.5])
+
+total_signal_per_hour = top_signal_per_hour + bottom_signal_per_hour

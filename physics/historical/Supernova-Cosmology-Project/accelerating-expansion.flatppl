@@ -1,0 +1,72 @@
+%%%
+# The Supernova Cosmology Project and cosmic acceleration
+
+## Paper
+
+Perlmutter et al. (1999). [Measurements of Ω and Λ from 42 High-Redshift Supernovae](https://arxiv.org/abs/astro-ph/9812133). [2011 Nobel Prize](https://www.nobelprize.org/prizes/physics/2011/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Flat-universe matter density `omega_m` | $0.28^{+0.09}_{-0.08}$, statistical | Table 3, fit C |
+| Flat-universe vacuum density `omega_lambda` | $0.72^{+0.08}_{-0.09}$, statistical | Fig. 2 and Table 3 |
+
+## Model
+
+Use the redshifts, corrected magnitudes and statistical errors for the 56 objects in fit C. Fix the published stretch correction and infer a common magnitude intercept. Integrate the flat ΛCDM luminosity distance with 16-point Gauss–Legendre quadrature. The released errors include intrinsic scatter and peculiar velocities.
+
+Sample `Pi_post` with NUTS and enable `omega_lambda` and `deceleration_today` under **Generated**. Negative deceleration means accelerating expansion.
+%%%
+flatppl_compat = "0.1"
+
+redshift = [
+  0.458, 0.354, 0.425, 0.42, 0.372, 0.378, 0.453, 0.465, 0.498, 0.655, 0.4, 0.615, 0.48, 0.45,
+  0.388, 0.57, 0.49, 0.495, 0.656, 0.828, 0.45, 0.43, 0.58, 0.763, 0.526, 0.172, 0.619, 0.592,
+  0.55, 0.18, 0.472, 0.43, 0.657, 0.612, 0.32, 0.579, 0.45, 0.581, 0.416, 0.83, 0.03, 0.05,
+  0.026, 0.075, 0.026, 0.014, 0.101, 0.02, 0.036, 0.045, 0.043, 0.079, 0.063, 0.071, 0.052, 0.05,
+]
+magnitude_data = [
+  23.11, 22.38, 22.13, 22.55, 22.26, 22.58, 23.17, 23.33, 23.71, 23.27, 22.36, 23.19, 22.96,
+  22.51, 22.65, 23.27, 23.1, 22.83, 23.57, 24.65, 23.17, 23.13, 23.46, 24.47, 23.15, 20.17,
+  23.8, 24.42, 23.51, 20.43, 23.11, 22.57, 23.83, 23.69, 21.86, 23.48, 22.83, 23.09, 22.57,
+  24.32, 16.26, 17.63, 16.08, 18.43, 16.28, 14.47, 19.16, 15.18, 16.66, 17.61, 17.19, 18.27,
+  18.24, 18.33, 17.54, 17.69,
+]
+magnitude_sd = [
+  0.46, 0.33, 0.49, 0.25, 0.2, 0.37, 0.25, 0.3, 0.25, 0.21, 0.19, 0.25, 0.24, 0.23, 0.2, 0.22,
+  0.2, 0.19, 0.28, 0.54, 0.23, 0.22, 0.23, 0.53, 0.2, 0.18, 0.28, 0.37, 0.25, 0.17, 0.19, 0.18,
+  0.23, 0.21, 0.18, 0.22, 0.3, 0.22, 0.2, 0.22, 0.2, 0.18, 0.24, 0.2, 0.2, 0.23, 0.23, 0.2,
+  0.21, 0.19, 0.18, 0.18, 0.18, 0.2, 0.18, 0.2,
+]
+quadrature_node = [
+  0.005299532504175031, 0.0277124884633837, 0.06718439880608418, 0.12229779582249845,
+  0.19106187779867811, 0.2709916111713863, 0.35919822461037054, 0.4524937450811813,
+  0.5475062549188188, 0.6408017753896295, 0.7290083888286136, 0.8089381222013219,
+  0.8777022041775016, 0.9328156011939158, 0.9722875115366163, 0.994700467495825,
+]
+quadrature_weight = [
+  0.013576229705877027, 0.031126761969323805, 0.0475792558412465, 0.06231448562776697,
+  0.07479799440828833, 0.08457825969750131, 0.0913017075224618, 0.09472530522753429,
+  0.09472530522753429, 0.0913017075224618, 0.08457825969750131, 0.07479799440828833,
+  0.06231448562776697, 0.0475792558412465, 0.031126761969323805, 0.013576229705877027,
+]
+
+density_domain = interval(0, 1)
+omega_m ~ normalize(truncate(Normal(0.5, 0.35), density_domain))
+magnitude_intercept ~ Normal(24, 3)
+
+integral = aggregate(sum, [.i], quadrature_weight[.j] /
+  sqrt(1.0 + omega_m * ((1.0 + redshift[.i] * quadrature_node[.j])^3 - 1.0)))
+luminosity_distance = (1.0 .+ redshift) .* redshift .* integral
+magnitude_mean = magnitude_intercept .+ (5 / log(10)) .* log.(luminosity_distance)
+magnitude ~ Normal.(magnitude_mean, magnitude_sd)
+Pi_prior = lawof(record(omega_m = omega_m, magnitude_intercept = magnitude_intercept))
+K_model = kernelof(record(magnitude = magnitude), omega_m, magnitude_intercept)
+L = likelihoodof(K_model, record(magnitude = magnitude_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(omega_m = density_domain, magnitude_intercept = reals)
+Pi_post_input = record(omega_m = 0.28, magnitude_intercept = 24.0)
+
+omega_lambda = 1.0 - omega_m
+deceleration_today = 1.5 * omega_m - 1.0

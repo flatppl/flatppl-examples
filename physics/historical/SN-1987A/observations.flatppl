@@ -1,0 +1,36 @@
+%%%
+# SN 1987A detector and event quadrature
+
+Table III gives the 29 event times, energies, resolutions and background rates. The quadrature weights fold the capture spectrum with Fig. 1 detector efficiencies and event energy resolutions. See [Loredo and Lamb (2002), Eqs. (3.17) and (4.16)](https://arxiv.org/abs/astro-ph/0107260).
+%%%
+flatppl_compat = "0.1"
+energy_nodes = 96
+time_nodes = 48
+event_count = 29
+energy_vector = cartpow(reals, energy_nodes)
+times = cartpow(reals, time_nodes)
+data = load_data("data.json", cartprod(
+  energy_mev = energy_vector,
+  time_s = times,
+  time_weight = times,
+  exposure_weights = cartpow(energy_vector, 3),
+  event_weights = cartpow(energy_vector, event_count),
+  events = cartpow(cartpow(reals, 5), event_count),
+))
+event_time = get.(data.events, 2)
+event_background = get.(data.events, 5)
+energy = data.energy_mev
+
+# The efficiency enters the expected counts and dead-time correction.
+# The event convolution uses the measured-energy likelihood of Eq. (3.20).
+exposure = rowstack(data.exposure_weights)
+event_response = rowstack(data.event_weights)
+imb_rows = [17, 18, 19, 20, 21, 22, 23, 24]
+exposure_energy = data.exposure_weights[1] .+ 0.9055 .* data.exposure_weights[2] .+ data.exposure_weights[3]
+
+expected_counts(spectrum) = sum(data.time_weight .* (spectrum * exposure_energy))
+event_rates(spectrum) = (event_response .* spectrum) * ones(energy_nodes)
+imb_dead_time(spectrum) = 0.035 * sum(get(spectrum * data.exposure_weights[2], imb_rows))
+burst_log_likelihood(time_spectrum, event_spectrum) =
+  sum(log.(event_background .+ event_rates(event_spectrum))) -
+  expected_counts(time_spectrum) + imb_dead_time(event_spectrum)

@@ -1,0 +1,47 @@
+%%%
+# The J particle at Brookhaven
+
+## Paper
+
+Aubert et al. (1974). [Experimental Observation of a Heavy Particle J](https://doi.org/10.1103/PhysRevLett.33.1404). [1976 Nobel Prize](https://www.nobelprize.org/prizes/physics/1976/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Peak `mass_gev` | About 3.1 GeV | Fig. 2 and text, p. 1405 |
+
+## Model
+
+Read 25 MeV bins from 2.95 to 3.25 GeV in both spectrometer settings in Fig. 2. Fit a shared mass, an effective Gaussian mass resolution and separate smooth backgrounds and yields. The fitted width includes the spectrometer response. The reduced-current peak region contains the 242 events marked in the figure.
+
+Sample `Pi_post` with NUTS and enable `mass_gev` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+normal_current_data = [5, 1, 5, 7, 18, 34, 40, 18, 5, 3, 0, 0]
+reduced_current_data = [6, 5, 10, 18, 39, 63, 81, 30, 8, 3, 0, 0]
+# Center the MeV coordinates at 3100 MeV.
+left_edge = linspace(-150.0, 125.0, 12)
+right_edge = left_edge .+ 25.0
+mass_offset_mev ~ Normal(0, 80)
+resolution_mev ~ LogNormal(log(22), 0.5)
+yield_count ~ iid(Exponential(0.005), 2)
+background_count ~ iid(Exponential(0.2), 2)
+background_slope ~ Normal(0, 0.8)
+signal_shape = invprobit.((right_edge .- mass_offset_mev) ./ resolution_mev) .-
+  invprobit.((left_edge .- mass_offset_mev) ./ resolution_mev)
+background_shape = exp.(background_slope .* ((left_edge .+ 12.5) ./ 150))
+normal_current ~ Poisson.(yield_count[1] .* signal_shape .+ background_count[1] .* background_shape)
+reduced_current ~ Poisson.(yield_count[2] .* signal_shape .+ background_count[2] .* background_shape)
+Pi_prior = lawof(record(mass_offset_mev = mass_offset_mev, resolution_mev = resolution_mev,
+  yield_count = yield_count, background_count = background_count, background_slope = background_slope))
+K_model = kernelof(record(normal_current = normal_current, reduced_current = reduced_current),
+  mass_offset_mev, resolution_mev, yield_count, background_count, background_slope)
+L = likelihoodof(K_model, record(normal_current = normal_current_data, reduced_current = reduced_current_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_offset_mev = reals, resolution_mev = posreals,
+  yield_count = cartpow(posreals, 2), background_count = cartpow(posreals, 2), background_slope = reals)
+Pi_post_input = record(mass_offset_mev = 0.0, resolution_mev = 24.0, yield_count = [100.0, 240.0],
+  background_count = [2.0, 3.0], background_slope = -0.5)
+
+mass_gev = (3100.0 + mass_offset_mev) / 1000.0
