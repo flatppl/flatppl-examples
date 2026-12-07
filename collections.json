@@ -11,5 +11,6 @@
       "radon_variable_intercept_slope_noncentered.flatppl"
     ]
   },
-  { "path": "epinow2", "title": "EpiNow2" }
+  { "path": "epinow2", "title": "EpiNow2" },
+  { "path": "physics", "title": "Physics" }
 ]

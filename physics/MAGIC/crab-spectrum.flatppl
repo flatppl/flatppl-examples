@@ -1,0 +1,86 @@
+%%%
+# MAGIC: the Crab Nebula gamma-ray spectrum
+
+The Crab shines in gamma rays. To infer its spectrum, count events near the
+source and in nearby control regions. Fold the spectrum through each
+observation's instrument response to predict how many source events the
+telescopes record in each reconstructed-energy bin.
+
+This Bayesian fit uses the log-parabola and ON/OFF likelihood in
+[MAGIC Collaboration (2024), Eqs. 2–4](https://arxiv.org/abs/2409.18823).
+The differential flux at 1 TeV is $A\,10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$.
+The photon index $\Gamma$ and curvature $\beta$ give the spectral shape
+$\exp[-\Gamma\log(E/1\,\mathrm{TeV})-\beta\log^2(E/1\,\mathrm{TeV})]$,
+with natural logarithms. Divide the paper's base-10 curvature by $\ln 10$
+to use it here.
+
+The OFF measurement constrains a separate positive background mean for each
+run and bin. The posterior includes these means, so the spectrum carries
+their uncertainty. Sample `Pi_post` with NUTS. The three spectral parameters
+come first in the plots.
+
+Gammapy's WStat fit to these reduced data gives $A=4.137$, $\Gamma=2.591$,
+and $\beta=0.206$. The [Joint Crab fit](https://arxiv.org/abs/1903.06621)
+used an earlier reduction of the same observations and reported $A=4.15$,
+$\Gamma=2.60$, and base-10 curvature $0.44$.
+
+The [MAGIC Collaboration's PDR1 archive](https://doi.org/10.5281/zenodo.13898269)
+supplies runs 5029747 and 5029748 under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+`data.json` contains the reduced counts and responses for 11 bins per run.
+The reduction uses the [Gammapy 2.1 MAGIC tutorial](https://docs.gammapy.org/2.1/tutorials/data/magic.html)
+settings, with three reflected OFF regions, the file's safe energy threshold,
+and reconstructed energies from 80 GeV to 20 TeV. Point-like effective area
+already includes the directional cut. Three-point Gauss–Legendre quadrature
+integrates the spectrum within each true-energy bin.
+%%%
+flatppl_compat = "0.1"
+astro_gamma = load_module(
+  "https://raw.githubusercontent.com/flatppl-community/flatppl-astro-gamma/4ef7f6a001d6bf2701741653fa34a6a56019fe18/main.flatppl",
+)
+observations = load_module("observations.flatppl")
+data = observations.data
+run_5029747 = data.run_5029747
+run_5029748 = data.run_5029748
+on_data = cat(run_5029747.on, run_5029748.on)
+off_data = cat(run_5029747.off, run_5029748.off)
+off_on_ratio = cat(run_5029747.off_on_ratio, run_5029748.off_on_ratio)
+n_counts = lengthof(on_data)
+% Differential flux at 1 TeV in units of 10⁻¹¹ cm⁻² s⁻¹ TeV⁻¹
+amplitude ~ LogNormal(log(4.0), 1.0)
+% Photon index at 1 TeV
+index ~ Normal(2.5, 1.0)
+% Curvature in natural-log units
+curvature ~ Normal(0.0, 0.5)
+% Expected ON background counts
+background ~ iid(Gamma(1.0, 0.01), n_counts)
+flux = astro_gamma.logparabola.(
+  data.true_energy_tev,
+  0.00000000001 * amplitude,
+  index,
+  curvature,
+  1.0,
+)
+run_source_counts = (run, true_flux) -> astro_gamma.fold_spectrum(run.migration, run.area_cm2, true_flux, data.quadrature_width_tev, run.livetime_s)
+source_counts = cat(run_source_counts(run_5029747, flux), run_source_counts(run_5029748, flux))
+on ~ Poisson.(source_counts .+ background)
+off ~ Poisson.(off_on_ratio .* background)
+Pi_prior = lawof(
+  record(amplitude = amplitude, index = index, curvature = curvature, background = background),
+)
+K_model = kernelof(record(on = on, off = off), amplitude = amplitude, index = index, curvature = curvature, background = background)
+L = likelihoodof(K_model, record(on = on_data, off = off_data))
+% Spectrum and background posterior
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+  amplitude = posreals,
+  index = reals,
+  curvature = reals,
+  background = cartpow(posreals, n_counts),
+)
+Pi_post_input = record(
+  amplitude = 4.0,
+  index = 2.5,
+  curvature = 0.15,
+  background = max.(1.0, off_data ./ off_on_ratio),
+)
