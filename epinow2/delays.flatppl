@@ -32,14 +32,13 @@ _gamma_grid(shape, rate, lags) = _gamma_edges(shape, rate, lags, cat([1.0], 1 .+
 generation_masses(shape, rate, lags) = _gamma_grid(shape, rate, indicesof(lags))
 
 # E[max(x-D,0)] and E[max(D-x,0)] for a lognormal incubation time D.
-_normal_cdf(z) = 0.5 * special.erfc(-z / sqrt(2))
 _delay_mean(mu, sigma) = exp(mu + 0.5 * sigma^2)
 _below(x, mu, sigma) =
-    x * _normal_cdf((log(x) - mu) / sigma) -
-    _delay_mean(mu, sigma) * _normal_cdf((log(x) - mu - sigma^2) / sigma)
+    x * invprobit((log(x) - mu) / sigma) -
+    _delay_mean(mu, sigma) * invprobit((log(x) - mu - sigma^2) / sigma)
 _above(x, mu, sigma) =
-    _delay_mean(mu, sigma) * _normal_cdf((mu + sigma^2 - log(x)) / sigma) -
-    x * _normal_cdf((mu - log(x)) / sigma)
+    _delay_mean(mu, sigma) * invprobit((mu + sigma^2 - log(x)) / sigma) -
+    x * invprobit((mu - log(x)) / sigma)
 _diff(x) = x .- cat([0.0], x[indicesof(zeros(lengthof(x) - 1))])
 _lower_masses(edges, mu, sigma) = _diff(_diff(_below.(edges, mu, sigma)))
 _upper_values(edges, mu, sigma) = cat([_delay_mean(mu, sigma)], _above.(edges, mu, sigma))
