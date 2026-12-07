@@ -1,24 +1,29 @@
 %%%
 # NA62's rare charged kaon decay
 
-The [2026 NA62 measurement](https://arxiv.org/abs/2607.16413) combines
-84 candidates in 21 independent categories to measure $K^+\to\pi^+\nu\bar\nu$.
-Each category's Poisson mean adds the expected signal and background.
-The branching ratio scales the Standard Model signal template.
+## Paper
 
-| Quantity | Published 2016–2024 measurement |
-| --- | ---: |
-| `branching_ratio_1e11` ($10^{-11}$) | $9.6^{+1.9}_{-1.8}$ |
+NA62 Collaboration (2026). [Measurement of the $K^+\to\pi^+\nu\bar\nu$ branching ratio](https://arxiv.org/abs/2607.16413).
 
-This Bayesian reanalysis uses a uniform signal-strength prior from 0 to 10.
-Each signal expectation has a Gaussian uncertainty, truncated ten standard
-deviations below its nominal value to keep it positive. Each background
-has an independent standard-normal nuisance with positive interpolation
-through the nominal and the two quoted errors. This models the information
-in the published tables. The paper reports a profile-likelihood interval.
+## Published results
 
-Select `Pi_post` and run NUTS. Enable `branching_ratio_1e11` under **Generated**.
-Open **Table**, then set quantiles to `0.16, 0.5, 0.84` in the **Show** menu.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Combined 2016–2024 `branching_ratio_1e11` ($10^{-11}$) | $9.6^{+1.9}_{-1.8}$ | Eq. (6) |
+
+## Model
+
+The fit uses 84 candidates in 21 independent categories. Each Poisson mean
+adds the expected signal and background. The signal-strength prior is
+uniform from 0 to 10. Signal yields have Gaussian uncertainties with a
+lower truncation at ten standard deviations. Independent standard-normal
+nuisances interpolate the background yields through their published
+nominal and shifted values. The paper reports a profile-likelihood interval.
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `branching_ratio_1e11` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")

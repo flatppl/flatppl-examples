@@ -1,34 +1,48 @@
 %%%
-# KATRIN electron counts and response quadrature
+# KATRIN electron counts and integrated beta response
 
-The [seven released campaigns](https://zenodo.org/records/13644900)
+The [seven released run configurations](https://zenodo.org/records/13644900)
 are KNM1, KNM2, KNM3-SAP, KNM3-NAP, KNM4-NOM, KNM4-OPT and KNM5.
-The 72 selected settings sum counts over patches. The voltage axis
-adds the campaign's mean calibrated voltage offset and subtracts
-18,574 eV. The upper cut on the uncorrected setting is 18,624 V.
+The 179 voltage settings sum counts over detector patches and use the
+range above 18,534 eV after the mean voltage-offset correction.
 
-Each setting uses five Gauss–Legendre nodes in accepted pitch-angle
-cosine and nine Gauss–Hermite nodes for the summed Gaussian broadening.
-The molecular ground-state width is 0.42 eV. The broadening also
-includes the spread of the patch offsets, mean transmission
-broadening variance, source potential and potential drift terms.
-The effective endpoint absorbs the molecular excitation mean.
-The Penning correction averages the quadratic rate over each dwell.
+Each response is a polynomial in scaled mass squared and endpoint,
+interpolating numerical evaluations of the integrated beta spectrum.
+The independent variables are $(m^2-0.5)/0.9$ and $(E+0.2)/1.3$,
+where $E$ is the endpoint offset from 18,574 eV. Each set of eleven
+rows belongs to one voltage. Row powers correspond to endpoint.
+Column powers correspond to mass squared.
+
+The molecular tritium density comes from the vector curves of Fig. 7
+in the supplement. Angular integration uses sixteen Gauss–Legendre
+nodes and the released magnetic fields. Gaussian broadening includes
+the calibrated transmission, source potential, drift and Doppler terms.
+The response uses the measured excitation Gaussians and a continuous
+power-law approximation to the single-scatter ionization tail. It
+weights zero through three scatters by their probabilities in the gas
+column. The Penning correction averages the quadratic rate over the dwell.
+The count release, supplement and `prepare-data.py` reproduce these inputs.
 %%%
 flatppl_compat = "0.1"
-bin_count = 72
+bin_count = 179
+degrees = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+order = lengthof(degrees)
 chart_size = 21
 chart_vector = cartpow(reals, chart_size)
 chart_matrix = cartpow(chart_vector, chart_size)
-chart_schema = cartprod(center = chart_vector, factor = chart_matrix, prior_mean = chart_vector, prior_cov = chart_matrix, mass_direction = chart_vector)
+chart_schema = cartprod(
+  center = chart_vector,
+  factor = chart_matrix,
+  prior_mean = chart_vector,
+  prior_cov = chart_matrix,
+  mass_direction = chart_vector,
+)
 data = load_data("data.json", cartprod(
   campaign = cartpow(posintegers, bin_count),
-  retarding_offset_ev = cartpow(reals, bin_count),
   exposure_s = cartpow(posreals, bin_count),
   observed = cartpow(nonnegintegers, bin_count),
   efficiency = cartpow(posreals, bin_count),
   background_correction_cps = cartpow(reals, bin_count),
-  energy_nodes_ev = cartpow(cartpow(reals, 45), bin_count),
-  node_weights = cartpow(posreals, 45),
+  beta_spectrum_coefficients = cartpow(cartpow(reals, order), bin_count * order),
   chart = chart_schema,
 ))

@@ -1,29 +1,36 @@
 %%%
 # RooUnfold: Bayesian unfolding with systematic uncertainties
 
-Recover a signal spectrum from 14 reconstructed bins in
-[Brenner, Burgard, and Croft's simulated benchmark](https://arxiv.org/abs/2510.15129).
-The forward model folds positive truth yields through a detector response and
-adds background and signal migrations from outside the truth range.
+## Paper
 
-| Quantity | Paper or archive reference |
-| --- | ---: |
-| `truth_counts`, signal yield in each truth bin | Figure 2 and the archive's `truth_nominal` |
-| `total_true_events`, sum of truth-bin yields | 6,276.83 nominal generated signal events in the archive |
+Brenner, Burgard and Croft (2025). [Systematic Uncertainties in Unfolding Considering the Likelihood Formalism](https://arxiv.org/abs/2510.15129).
 
-The paper fits a Tikhonov penalty. Here, normal priors on second differences
-smooth the log ratio to the nominal signal spectrum. Separate priors set the
-first bin's level and slope. Their log-scale standard deviations are 0.4,
-0.06, and 0.025 for the level, slope, and second differences.
-Smearing, efficiency, and signal shape vary the transfer odds and offset.
-Normalizing the odds preserves the efficiency bound for each truth bin.
-Background shape varies the offset. Offset normalization and luminosity
-have 10% and 5% log-scale priors in this example. The interpolation matches
-the published up and down templates at one standard deviation. The template
-histograms are fixed.
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Signal spectrum `truth_counts` in 14 truth bins | Unfolded spectrum and nominal truth | Fig. 2 and archive `truth_nominal` |
+| Nominal total generated signal in the truth range | 6,276.83 | Sum of archive `truth_nominal` |
+
+## Model
+
+The forward model folds positive truth yields through a detector response
+and adds backgrounds and migrations from outside the truth range.
+The paper uses a Tikhonov penalty. Normal priors smooth second differences
+of the log ratio to nominal truth in this example. The log-scale prior
+standard deviations are 0.4, 0.06 and 0.025 for the level, slope and
+second differences.
+
+Smearing, efficiency and shape vary the transfer odds and offset.
+Normalizing the odds preserves the efficiency bound. Offset normalization
+and luminosity have 10% and 5% log-scale priors. Interpolation matches
+the published templates at one standard deviation.
+[RooUnfold benchmark archive](https://doi.org/10.5281/zenodo.20140091)
+
+## Playground
 
 Sample `Pi_post` with NUTS. Select `truth_counts` in **Intervals by index**
-to compare the unfolded spectrum with Figure 2.
+to compare the unfolded spectrum with Fig. 2.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")

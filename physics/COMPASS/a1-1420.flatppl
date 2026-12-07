@@ -1,26 +1,32 @@
 %%%
 # COMPASS: the $a_1(1420)$ in the three-pion spectrum
 
-[COMPASS](https://arxiv.org/abs/2006.05342) fits three partial waves to test
-whether a new resonance or $K^*\bar K$ rescattering accounts for the narrow
-structure in the $f_0\pi$ P-wave.
+## Paper
 
-| Quantity | Published comparison |
-| --- | ---: |
-| $f_0\pi$ intensity and phase relative to $\rho\pi$ S-wave | Figure 2 |
-| Reduced weighted residual sum, triangle / Breit–Wigner | 4.8 / 5.2 |
+COMPASS Collaboration (2021). [Triangle Singularity as the Origin of the $a_1(1420)$](https://arxiv.org/abs/2006.05342).
 
-This Bayesian reanalysis uses the lowest $t'$ bin shown in Figure 2. It fits
-the published transition amplitudes with their full within-bin covariance.
-The rescattering model uses a fixed-mass scalar triangle multiplied by the
-$a_1(1260)$ propagator. This approximates the spin-dependent dispersive
-projection in the paper. Both models use constant-width propagators and
-smooth coherent backgrounds. A shared error scale allows for the simpler
-line shapes. The paper's residual statistic uses spin-density elements and
-all eleven $t'$ bins.
+## Published results
 
-Sample `Pi_triangle` or `Pi_breit_wigner` with NUTS. In **Intervals by index**,
-select the corresponding intensity or phase. Intensity is in
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| $f_0\pi$ P-wave intensity | Spectrum in the lowest $t^\prime$ bin | Fig. 2(a) |
+| $f_0\pi$ P-wave phase relative to $\rho\pi$ S-wave | Phase curve in the lowest $t^\prime$ bin | Fig. 2(b) |
+| Reduced weighted residual sum, triangle / Breit–Wigner | 4.8 / 5.2 | Fit-quality discussion after Eq. (2) |
+
+## Model
+
+The fit uses the released transition amplitudes and their full within-bin
+covariance in the lowest $t^\prime$ bin. It compares a fixed-mass scalar
+triangle times the $a_1(1260)$ propagator with a Breit–Wigner resonance.
+Both models have constant-width propagators and smooth coherent backgrounds.
+A shared error scale allows for the simpler line shapes. The paper computes
+its residual statistic using spin-density elements across all eleven
+$t^\prime$ bins.
+
+## Playground
+
+Sample `Pi_triangle` or `Pi_breit_wigner` with NUTS. Select the corresponding
+intensity or phase in **Intervals by index**. Intensity is in
 acceptance-corrected events and phase is in radians.
 %%%
 flatppl_compat = "0.1"

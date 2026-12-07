@@ -1,32 +1,35 @@
 %%%
 # MADMAX coupling limits across both mass ranges
 
-The scan covers all 127,134 masses in the [CB200 data release](https://zenodo.org/records/15496833).
-`configuration_1` and `configuration_2` give mass, grand-spectrum excess, and
-four coupling curves in units of $10^{-11}$ GeV$^{-1}$. Each Bayesian limit
-conditions on its own fixed mass and uses the power and calibration priors
-from `axion-coupling.flatppl`. The scan interpolates the standardized
-posterior quantile on a grid spaced by 0.05 noise standard deviations and
-one percentage point of coupling uncertainty.
-`scan-data.json` aligns the released limits and grand spectra on the same
-frequency grid. The arrays retain 12 significant digits.
+## Paper
 
-| Configuration | Published mass range (µeV) | Smallest released 95% upper limit ($10^{-11}$ GeV$^{-1}$) |
-| --- | ---: | ---: |
-| 1 | 76.56–76.82 | 1.231 |
-| 2 | 79.31–79.53 | 1.294 |
+MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX prototype](https://arxiv.org/abs/2409.11777).
 
-The [paper](https://arxiv.org/abs/2409.11777) reports a largest local excess
-of $4.0\sigma$ across both configurations, with a global $p$-value of 0.08.
+## Published results
 
-`nominal_confidence_limit` repeats the paper's Gaussian inversion and its
-lower clipping threshold. `reproduced_confidence_limit` also applies the
-frequency-dependent allowance traced from thesis Figure 8.16.
-`released_limit` is the published reference curve. See
-[Figure 4](https://arxiv.org/html/2409.11777#S0.F4) and the
-[analysis thesis, Section 8.2.4](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149).
-`scan_summary` gives the mean absolute fractional gaps to the released
-curve for both the reproduction and the Bayesian reanalysis.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Smallest 95% CL limit in configuration 1, 76.56–76.82 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.231$ | Released Fig. 4 curve, configuration 1 |
+| Smallest 95% CL limit in configuration 2, 79.31–79.53 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.294$ | Released Fig. 4 curve, configuration 2 |
+
+## Model
+
+The scan covers all 127,134 masses in the release. Each Bayesian limit
+conditions on its own fixed mass using the priors in `axion-coupling.flatppl`.
+The scan interpolates posterior quantiles on a grid spaced by 0.05 noise
+standard deviations and one percentage point of coupling uncertainty.
+[MADMAX Fig. 4 data release](https://zenodo.org/records/15496833)
+
+`nominal_confidence_limit` repeats the Gaussian inversion and clipping.
+`reproduced_confidence_limit` adds the frequency-dependent allowance.
+`released_limit` is the published reference curve.
+[Analysis thesis, Sec. 8.2.4 and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+
+## Playground
+
+View `configuration_1` and `configuration_2` for the masses, excesses,
+and coupling curves. View `scan_summary` for mean fractional gaps to
+the released curve.
 %%%
 flatppl_compat = "0.1"
 limits = load_module("limits.flatppl")

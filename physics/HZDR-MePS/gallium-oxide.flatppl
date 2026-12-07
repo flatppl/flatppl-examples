@@ -1,27 +1,44 @@
 %%%
 # MePS positron lifetimes in implanted gallium oxide
 
-Fit the raw 6 keV [MePS spectra](https://rodare.hzdr.de/record/3706) before
-and after the beta-to-gamma transition in [Bektas et al.](https://doi.org/10.1002/adfm.202509688).
+## Paper
 
-| Quantity | Paper, Fig. 4 at 6 keV |
-| --- | ---: |
-| `short_before_ps` at 3.5 × 10¹⁵ cm⁻² | ≈192 ps |
-| `long_before_ps` | ≈388 ps |
-| `short_fraction_before` | ≈0.74 |
-| `short_after_ps` at 3.5 × 10¹⁶ cm⁻² | ≈196 ps |
-| `long_after_ps` | ≈402 ps |
-| `short_fraction_after` | ≈0.79 |
+Bektas et al. (2026). [Defect Analysis of the $\beta$– to $\gamma$–Ga$_2$O$_3$ Phase Transition](https://doi.org/10.1002/adfm.202509688).
 
-The values are read from the plotted curves. Each spectrum is a mixture of
-two exponential annihilation lifetimes convolved with two Gaussian timing
-components. The paper calibrated the timing response on zirconia. This model
-fits the response to the released unirradiated reference spectrum,
-with its Fig. 4 lifetime mixture held fixed. The two irradiated spectra
-condition on that response and on each total in a 1.98 ns fit window.
+## Published results
 
-Select `Pi_post` and sample with NUTS. Enable the lifetime and fraction
-quantities under **Generated** and open **Table**.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `short_before_ps` at 3.5 × 10¹⁵ cm⁻² | ≈192 ps | Fig. 4(a), 6 keV |
+| `long_before_ps` | ≈388 ps | Fig. 4(a), 6 keV |
+| `short_fraction_before` | ≈0.74 | Fig. 4(b), 6 keV |
+| `short_after_ps` at 3.5 × 10¹⁶ cm⁻² | ≈196 ps | Fig. 4(a), 6 keV |
+| `long_after_ps` | ≈402 ps | Fig. 4(a), 6 keV |
+| `short_fraction_after` | ≈0.79 | Fig. 4(b), 6 keV |
+
+## Model
+
+The table values come from the plotted curves. The fit uses the raw
+6 keV spectra just before and after the phase transition. Each spectrum
+combines two exponential lifetimes convolved with two Gaussian timing
+components. The short fraction refers to those two lifetimes.
+
+The raw spectra also contain a late-time tail. This fit measures an
+exponential tail in each spectrum's 3.6–8 ns sideband and a flat
+baseline before the prompt peak. It then fits the lifetime mixture
+from −0.480 to 3.576 ns. The tail and baseline calibrations use
+disjoint bins from the lifetime fit.
+
+The paper calibrates the timing response on zirconia. This fit
+uses the released unirradiated gallium-oxide spectrum and its
+Fig. 4 reference lifetimes. The posterior conditions on this
+calibration and the sideband estimates.
+[MePS data release](https://rodare.hzdr.de/record/3706)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable the six lifetime and fraction quantities
+under **Generated**. Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
@@ -33,12 +50,16 @@ lifetime_cdf(edges, tau, time_zero, width) = exgaussian_cdf((edges .- time_zero)
 response_cdf(edges, tau, time_zero) =
   data.resolution.fraction .* lifetime_cdf(edges, tau, time_zero, data.resolution.core_width) .+
   (1.0 - data.resolution.fraction) .* lifetime_cdf(edges, tau, time_zero + data.resolution.offset, data.resolution.wide_width)
-spectrum_cdf(edges, short_ps, long_ps, fraction, time_zero) =
+primary_cdf(edges, short_ps, long_ps, fraction, time_zero) =
   fraction .* response_cdf(edges, 0.001 * short_ps, time_zero) .+
   (1.0 - fraction) .* response_cdf(edges, 0.001 * long_ps, time_zero)
+spectrum_cdf(edges, short_ps, long_ps, fraction, time_zero, spectrum) =
+  (1.0 - spectrum.tail_fraction) .* primary_cdf(edges, short_ps, long_ps, fraction, time_zero) .+
+  spectrum.tail_fraction .* response_cdf(edges, spectrum.tail_lifetime_ns, time_zero)
 bin_mass(cdf) = max.(get(cdf, data.upper_indices) .- get(cdf, data.lower_indices), 1e-15)
+add_baseline(mass, spectrum) = mass .+ spectrum.baseline_per_bin / sum(spectrum.counts)
 count_rates(mass, total) = (total / sum(mass)) .* mass
-edges = linspace(-0.480, 1.500, 166)
+edges = linspace(-0.480, 3.576, 170)
 
 # The triangular change of coordinates leaves independent standard-normal
 # priors on the standardized log lifetimes, log gaps, log odds and peak offsets.
@@ -91,8 +112,8 @@ time_zero_before =
   before_time_from_fraction * before_fraction_offset +
   before_time_from_time * before_time_offset)
 
-before_cdf = spectrum_cdf(edges, short_before_ps, long_before_ps, short_fraction_before, time_zero_before)
-before_counts ~ Poisson.(count_rates(bin_mass(before_cdf), sum(data.before.counts)))
+before_cdf = spectrum_cdf(edges, short_before_ps, long_before_ps, short_fraction_before, time_zero_before, data.before)
+before_counts ~ Poisson.(count_rates(add_baseline(bin_mass(before_cdf), data.before), sum(data.before.counts)))
 
 after_short_center = data.after.center[1]
 after_short_from_short = data.after.factor[1][1]
@@ -142,8 +163,8 @@ time_zero_after =
   after_time_from_fraction * after_fraction_offset +
   after_time_from_time * after_time_offset)
 
-after_cdf = spectrum_cdf(edges, short_after_ps, long_after_ps, short_fraction_after, time_zero_after)
-after_counts ~ Poisson.(count_rates(bin_mass(after_cdf), sum(data.after.counts)))
+after_cdf = spectrum_cdf(edges, short_after_ps, long_after_ps, short_fraction_after, time_zero_after, data.after)
+after_counts ~ Poisson.(count_rates(add_baseline(bin_mass(after_cdf), data.after), sum(data.after.counts)))
 
 Pi_prior = lawof(record(
   before_short_offset = before_short_offset,

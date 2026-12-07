@@ -4,16 +4,22 @@
 The [CC BY 4.0 release](https://rodare.hzdr.de/record/3706) contains the
 6 keV spectra in the `3.5e15`, `3.5e16` and `Reference` subfolders
 of `PALS/PALS`. Their file identifiers are UB06B1, UB06C1 and UB06R1.
-Each spectrum is aligned to its largest raw bin. Counts from four
-consecutive 3 ps bins are summed between −480 ps and 1,500 ps.
+Each spectrum is aligned to its largest raw bin. Counts from eight
+consecutive 3 ps bins are summed between −480 ps and 3,576 ps.
 
 The shared timing response fits the unirradiated reference with the
 Fig. 4 lifetime mixture fixed at 190.8 ps, 387 ps and 75.4% short.
+The early baseline and late exponential tail come from disjoint
+sidebands. The archive and `prepare-data.py` reproduce the calibration
+and binned counts.
 %%%
 flatppl_compat = "0.1"
-bin_count = 165
+bin_count = 169
 spectrum_schema = cartprod(
   counts = cartpow(nonnegintegers, bin_count),
+  baseline_per_bin = nonnegreals,
+  tail_lifetime_ns = posreals,
+  tail_fraction = unitinterval,
   center = cartpow(reals, 4),
   factor = cartpow(cartpow(reals, 4), 4),
 )

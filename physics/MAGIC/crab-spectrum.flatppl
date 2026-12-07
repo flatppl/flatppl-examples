@@ -1,47 +1,40 @@
 %%%
 # MAGIC: the Crab Nebula gamma-ray spectrum
 
-The Crab shines in gamma rays. To infer its spectrum, count events near the
-source and in nearby control regions. Fold the spectrum through each
-observation's instrument response to predict how many source events the
-telescopes record in each reconstructed-energy bin.
+## Paper
 
-This Bayesian fit uses the log-parabola and ON/OFF likelihood in
-[MAGIC Collaboration (2024), Eqs. 2–4](https://arxiv.org/abs/2409.18823).
-The differential flux at 1 TeV is $A\,10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$.
-The photon index $\Gamma$ and curvature $\beta$ give the spectral shape
-$\exp[-\Gamma\log(E/1\,\mathrm{TeV})-\beta\log^2(E/1\,\mathrm{TeV})]$,
-with natural logarithms. Divide the paper's base-10 curvature by $\ln 10$
-to use it here.
+Nigro et al. (2019). [Towards open and reproducible multi-instrument analysis in gamma-ray astronomy](https://arxiv.org/abs/1903.06621).
 
-The MAGIC-only fit in [Nigro et al., Table 2](https://arxiv.org/html/1903.06621#S3.T2)
-uses an earlier reduction of the same observations. The errors are statistical.
+MAGIC Collaboration (2024). [Standardised formats and open-source analysis tools for the MAGIC telescopes data](https://arxiv.org/abs/2409.18823).
 
-| Parameter | Published MAGIC-only fit |
-| --- | ---: |
-| `amplitude` ($10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$ at 1 TeV) | $4.15 \pm 0.30$ |
-| `index`, photon index at 1 TeV | $2.60 \pm 0.10$ |
-| `curvature`, natural-log convention | $0.191 \pm 0.048$ |
+## Published results
 
-The paper reports base-10 curvature $0.44 \pm 0.11$.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `amplitude` at 1 TeV ($10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$) | $4.15\pm0.30$ | [Nigro et al., Table 2](https://arxiv.org/html/1903.06621#S3.T2), MAGIC only |
+| Photon `index` at 1 TeV | $2.60\pm0.10$ | Nigro et al., Table 2, MAGIC only |
+| `curvature` in the natural-log convention | $0.191\pm0.048$ | Nigro et al., Table 2, divided by $\ln 10$ |
 
-The OFF measurement constrains a separate positive background mean for each
-run and bin. The posterior includes these means, so the spectrum carries
-their uncertainty. Sample `Pi_post` with NUTS. The three spectral parameters
-come first in the plots.
+## Model
 
-Gammapy's WStat fit to these reduced data gives $A=4.137$, $\Gamma=2.591$,
-and $\beta=0.206$.
+The Bayesian fit uses the log-parabola and ON/OFF likelihood in MAGIC
+Eqs. (2)–(4). The OFF counts constrain a separate background rate for
+each run and bin. Nigro et al. use an earlier reduction of the same
+observations and quote statistical errors. Their base-10 curvature
+is $0.44\pm0.11$.
 
-The [MAGIC Collaboration's PDR1 archive](https://doi.org/10.5281/zenodo.13898269)
-supplies runs 5029747 and 5029748 under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-`data.json` contains the reduced counts and responses for 11 bins per run.
-The reduction uses the [Gammapy 2.1 MAGIC tutorial](https://docs.gammapy.org/2.1/tutorials/data/magic.html)
-settings, with three reflected OFF regions, the file's safe energy threshold,
-and reconstructed energies from 80 GeV to 20 TeV. Point-like effective area
-already includes the directional cut. Three-point Gauss–Legendre quadrature
-integrates the spectrum within each true-energy bin.
+The PDR1 archive provides runs 5029747 and 5029748 under CC BY 4.0.
+The reduction uses three reflected OFF regions, the safe energy
+threshold and reconstructed energies from 80 GeV to 20 TeV.
+Point-like effective area includes the directional cut. Three-point
+Gauss–Legendre quadrature integrates across each true-energy bin.
+[MAGIC PDR1](https://doi.org/10.5281/zenodo.13898269)
+· [Gammapy 2.1 reduction settings](https://docs.gammapy.org/2.1/tutorials/data/magic.html)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Open **Table** and set **Show → Quantiles**
+to `0.16, 0.5, 0.84`. The three spectral parameters appear first.
 %%%
 flatppl_compat = "0.1"
 astro_gamma = load_module(

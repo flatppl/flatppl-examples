@@ -1,34 +1,33 @@
 %%%
 # CRESST-III and low-mass dark matter
 
-A dark-matter particle scattering in the Detector A crystal can cause a
-nuclear recoil. The [first CRESST-III search](https://arxiv.org/abs/1904.00498)
-used 441 candidate energies to set a spin-independent cross-section limit.
+## Paper
 
-This example fits the same candidates at a fixed mass of 1 GeV/c².
-The [data release](https://arxiv.org/abs/1905.07335) provides the acceptance
-curves and cut efficiency used to fold the signal into reconstructed energy.
+CRESST Collaboration (2019). [First results from the CRESST-III low-mass dark matter program](https://arxiv.org/abs/1904.00498).
 
-| Quantity | Published CRESST-III result |
-| --- | ---: |
-| Spin-independent dark-matter–nucleon cross section at 1 GeV/c² | $<0.00735987$ pb (90% confidence) |
+## Published results
 
-The table gives the [released analytic-response curve](https://arxiv.org/src/1905.07335v3/anc/C3P1_DetA_DataRelease_SI.xy).
-The original Fig. 7 uses simulated detector pulses. Both curves use Yellin's
-optimum-interval method.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| 90% CL spin-independent cross-section limit at 1 GeV/c², in pb | $<0.00735987$ | [Released analytic-response curve](https://arxiv.org/src/1905.07335v3/anc/C3P1_DetA_DataRelease_SI.xy) |
 
-The Bayesian model uses Poisson bin counts, a flat continuum, and two
-exponential components for the low-energy excess. The exponentials follow
-the energy dependence in the [later CRESST likelihood paper, Eq. 18](https://arxiv.org/html/2403.03824#S3.SS3.SSS7).
-The model orders their scales and fits their yields in the acceptance region.
-A uniform prior on the accepted signal yield gives a uniform cross-section
-prior at this fixed mass. The detector response is fixed.
+## Model
 
-Select `Pi_post` and sample with NUTS. Enable `cross_section_pb` under
-**Generated** to see draws in pb. Select `cross_section_interval` under
-**Intervals by index**. Set **Central interval** to 80% and hover to read
-its upper endpoint, the Bayesian 90% upper limit in pb. This limit depends
-on the background model and its priors.
+The fit uses 441 Detector A recoil candidates and the released efficiencies
+at a fixed dark-matter mass of 1 GeV/c². The paper's Fig. 7 uses simulated
+detector pulses. The released analytic-response curve uses the same
+optimum-interval construction. [CRESST-III data release](https://arxiv.org/abs/1905.07335)
+
+This Bayesian fit uses Poisson bin counts, a flat continuum, and two
+exponentials with ordered scales for the low-energy excess. The response
+is fixed. A uniform prior on the accepted signal yield gives a uniform
+cross-section prior at this mass.
+[CRESST likelihood paper, Eq. (18)](https://arxiv.org/html/2403.03824#S3.SS3.SSS7)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `cross_section_pb` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")

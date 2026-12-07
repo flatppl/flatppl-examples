@@ -1,33 +1,32 @@
 %%%
 # KamLAND geoneutrinos from uranium and thorium
 
-Uranium-238 and thorium-232 decay chains produce electron antineutrinos
-within Earth. Their energy spectra differ. KamLAND uses that difference
-and changes in the reactor background to estimate each contribution.
+## Paper
 
-This Bayesian fit uses the three prompt-energy spectra released with
-[Abe et al. (2022), Fig. 1(b–d)](https://arxiv.org/abs/2205.14934).
+Abe et al. (KamLAND Collaboration, 2022). [Abundances of uranium and thorium elements in Earth estimated by geoneutrino spectroscopy](https://arxiv.org/abs/2205.14934).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `uranium_events` from uranium-238 | $117^{+41}_{-39}$ | Best-fit paragraph accompanying Fig. 1(g) |
+| `thorium_events` from thorium-232 | $58^{+25}_{-24}$ | Best-fit paragraph accompanying Fig. 1(g) |
+| `total_geoneutrinos` with free uranium and thorium yields | $174^{+31}_{-29}$ | Results, total from the free-yield fit |
+
+## Model
+
+The fit uses the three released prompt-energy spectra in Fig. 1(b–d).
 The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper
-reports 1,178 candidates in that window.
+reports 1,178 candidates in that window. Each Poisson bin count includes
+both decay chains and four fixed background templates. The paper uses
+individual event energies and times and fits the reactor spectrum with
+oscillation constraints. Here the three periods retain coarse timing.
+The signal priors are uniform from 0 to 1,000 events.
 
-Each bin has a Poisson count with contributions from both decay chains
-and the four released background templates. The fit holds the background
-templates fixed and varies the two signal yields independently.
+## Playground
 
-| Quantity | Published KamLAND fit with free U and Th yields |
-| --- | ---: |
-| `uranium_events` from uranium-238 | $117^{+41}_{-39}$ |
-| `thorium_events` from thorium-232 | $58^{+25}_{-24}$ |
-| `total_geoneutrinos` | $174^{+31}_{-29}$ |
-
-The paper uses individual event energies and times and fits the reactor
-spectrum with oscillation constraints. Here the three periods retain
-coarse timing information. The posterior conditions on the released
-background spectra and uses uniform priors from 0 to 1,000 events.
-
-Select `Pi_post` and sample with NUTS. Open **Table** to read the two
-signal yields. Enable `total_geoneutrinos` under **Generated** to see
-their sum for each draw.
+Sample `Pi_post` with NUTS. Enable `total_geoneutrinos` under **Generated**.
+Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")

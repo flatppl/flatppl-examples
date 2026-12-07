@@ -1,39 +1,31 @@
 %%%
-# Event and detector response data for IceCube's ten-year point-source sample
+# Event PDF ratios and detector yields from IceCube's public tracks
 
-The [collaboration release](https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/)
-contains the tracks, exposure, effective areas and reconstruction response.
-The last six seasons share the same detector response and are pooled.
-Exact duplicate event rows in those seasons are counted once.
+Each row holds the per-track signal-to-background PDF ratios at
+one spectral index. SkyLLH folds the signal spectrum through the
+released effective area and smearing matrix. Its published event
+selection and energy and direction background estimates are used
+for all five detector periods.
 
-Each period contains the background-normalized spatial signal factor and
-reconstructed-energy bin for each track within seven of its angular
-standard deviations of NGC 1068. Every other track contributes the
-background-only part of the mixture. The response matrix integrates
-the released smearing probabilities over 0.1-wide bins in log10 muon
-energy after marginalizing the angular variables. It also includes the
-exposure and effective area. One normalization common to all periods
-cancels from the likelihood ratio.
-
-The background density assumes uniform right ascension. Within each
-period, the observed surface in sine declination and log10 energy is
-histogrammed and smoothed with a Gaussian of width 0.85 bins, with
-0.03 counts per bin added before normalization.
+The response rows cover indices 0.9 through 4.1 in steps of 0.1.
+The normalized detector weights and their derivatives cover 1.0
+through 4.0 in steps of 0.05. Every omitted track contributes the
+background-only part of the mixture. The sum of the maximal omitted
+signal-to-background ratios in each period is below (10^{-10})
+times its total event count.
 %%%
 flatppl_compat = "0.1"
-response_rows = cartpow(cartpow(nonnegreals, 60), 90)
-period_schema(n) = cartprod(
-  energy_bin = cartpow(nonnegintegers, n),
-  spatial_weight = cartpow(posreals, n),
-  response = response_rows,
-)
+ratios(n) = cartpow(cartpow(nonnegreals, n), 33)
+weights_grid = cartpow(cartpow(reals, 5), 61)
 data = load_data("data.json", cartprod(
-  observed_total = cartpow(posintegers, 5),
-  period_1 = period_schema(146),
-  period_2 = period_schema(537),
-  period_3 = period_schema(328),
-  period_4 = period_schema(719),
-  period_5 = period_schema(4812),
+  selected_ratios = cartprod(
+    period_1 = ratios(134),
+    period_2 = ratios(422),
+    period_3 = ratios(279),
+    period_4 = ratios(478),
+    period_5 = ratios(2685),
+  ),
+  total = cartpow(posintegers, 5),
+  weights = weights_grid,
+  weight_slopes = weights_grid,
 ))
-e_low = 10.0 .^ linspace(2.0, 7.9, 60)
-e_high = 10.0 .^ linspace(2.1, 8.0, 60)

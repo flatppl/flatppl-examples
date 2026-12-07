@@ -1,42 +1,40 @@
 %%%
 # MADMAX and axion dark matter
 
-The MADMAX CB200 prototype searched for microwave power from axions in a
-magnetic field. This example uses the two published 2024 configurations at
-CERN. Each measurement window starts at the most sensitive mass in its
-configuration, chosen by the expected response to an axion signal.
+## Paper
 
-The [Figure 4 data release](https://zenodo.org/records/15496833) gives the
-95% confidence upper limits at those two masses.
+MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX prototype](https://arxiv.org/abs/2409.11777).
 
-| Parameter | Axion mass (µeV) | Published upper limit ($10^{-11}$ GeV$^{-1}$) |
-| --- | ---: | ---: |
-| `coupling_1`, configuration 1 | 76.749060 | 3.075 |
-| `coupling_2`, configuration 2 | 79.493052 | 2.576 |
+## Published results
 
-The matched filter combines the released power measurements with the axion
-line shape. At each mass, the resulting grand-spectrum bin is Gaussian with
-unit noise and an expected excess proportional to the squared coupling.
-The two masses define separate hypotheses. The power prior mixes two
-exponentials. Their mean excesses are 0.125 and 50 noise standard
-deviations, with weights of 1% and 99%. The weak component allows for
-sub-noise signals without shrinking the upper tail of the broad
-component. The mixture was selected in a prior sensitivity check
-against the published curve. At each mass the detector response has
-a mean-one lognormal multiplier. Its log standard deviation is twice
-the fractional coupling uncertainty traced from thesis Figure 8.16.
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| 95% CL upper limit on `coupling_1` at 76.749060 µeV ($10^{-11}$ GeV$^{-1}$) | $<3.075$ | Released Fig. 4 curve, configuration 1 |
+| 95% CL upper limit on `coupling_2` at 79.493052 µeV ($10^{-11}$ GeV$^{-1}$) | $<2.576$ | Released Fig. 4 curve, configuration 2 |
 
-Select `Pi_post` and sample with NUTS. Enable `coupling_1` and `coupling_2`
-under **Generated**, then open **Table**. The upper endpoint of each central
-90% interval is the 95% upper limit, in units of $10^{-11}$ GeV$^{-1}$.
-`limit_comparison` gives the marginalized Bayesian limits, a recomputation
-of the paper's construction, and the released 95% confidence limits.
+## Model
 
-See `mass-scan.flatppl` for the full scan. The [paper](https://arxiv.org/abs/2409.11777)
-reports confidence limits with detector systematics. The
-[analysis thesis, Eq. 8.6 and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
-gives the frequency-dependent allowance used for the reproduction. The
-[MADMAX data release](https://zenodo.org/records/15496833) is CC BY 4.0.
+The two masses are the most sensitive in their configurations by
+expected response. A matched filter combines the observed powers
+with the axion line shape. The resulting grand-spectrum bin has unit
+Gaussian noise and an expected excess proportional to coupling squared.
+
+The excess prior mixes exponentials of means 0.125 and 50 noise standard
+deviations with weights 1% and 99%. The mixture was selected in a prior
+sensitivity check against the released curve. The mean-one lognormal
+detector response has log standard deviation twice the fractional
+coupling uncertainty.
+[Analysis thesis, Eq. (8.6) and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+
+See `mass-scan.flatppl` for the full scan.
+[MADMAX Fig. 4 data release](https://zenodo.org/records/15496833)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `coupling_1` and `coupling_2` under
+**Generated**. Open **Table** and set **Show → Quantiles** to `0.95`
+for the Bayesian upper limits. View `limit_comparison` for the
+marginalized limits and both confidence-limit curves at these masses.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
