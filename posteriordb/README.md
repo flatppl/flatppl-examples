@@ -90,9 +90,12 @@ NUTS also works well for `losscurve_sislob` and `seeds_stanified_model`, where
 default AMIS concentrated its weight on a few draws. For `surgical_model`,
 use NUTS and check the divergence count.
 
-For `multi_occupancy` and `accel_splines`, start NUTS with target acceptance
-0.90. The motorcycle spline can still produce divergences and reach the tree
-depth limit. Compare chains before interpreting the fitted acceleration curve.
+Use NUTS for `pilots`, `diamonds`, `bones_model`, `prophet`, `multi_occupancy`
+and `accel_splines`. In four-chain tests, RAM mixed poorly on all six. On the
+five with proper priors, AMIS had about one effective sample in 9,000 proposals.
+For butterfly occupancy and motorcycle acceleration, start with target
+acceptance 0.90. The motorcycle spline can still produce divergences and reach
+the tree depth limit. Compare chains before interpreting the acceleration curve.
 
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
