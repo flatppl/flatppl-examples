@@ -1,0 +1,57 @@
+%%%
+# Daya Bay reactor antineutrino oscillations
+
+Daya Bay measured the disappearance of electron antineutrinos at eight
+detectors with different distances to six reactor cores. The deficits
+and prompt-energy distortions constrain the amplitude and frequency of
+oscillation. This Bayesian fit uses the observed 3158-day spectra.
+
+| Quantity | Published result (normal ordering) |
+| --- | ---: |
+| `sin2_2theta13` | $0.0851 \pm 0.0024$ |
+| `delta_m2_32` ($10^{-3}\,\mathrm{eV}^2$) | $2.466 \pm 0.060$ |
+
+The [paper](https://arxiv.org/abs/2211.14988) uses a combined
+Neyman–Pearson chi-squared and fits the reactor spectrum corrections.
+This model uses a fixed Gaussian covariance and integrates over
+Gaussian spectrum corrections and the reference model's systematic
+uncertainties. See `observations.flatppl` for the transformation of
+the measured counts. The released confidence surface is used only
+as a benchmark.
+
+The mixing amplitude has a broad Beta(2, 20) prior. The positive
+mass splitting has a rescaled Beta(2, 2) prior on
+$[1.5, 3.5]\times10^{-3}\,\mathrm{eV}^2$, the range used for the
+detector-integrated atmospheric response.
+
+Select `Pi_post` and sample with NUTS. Open **Table**, then enable
+`delta_m2_32` under **Generated** to compare in the paper's units.
+%%%
+flatppl_compat = "0.1"
+observations = load_module("observations.flatppl")
+
+% Three-flavour solar amplitude factor cos^4(theta_13).
+solar_factor(amplitude) = ((1.0 + sqrt(1.0 - amplitude)) / 2.0) ^ 2
+atmospheric_basis(x) = [1.0, x, x^2, x^3, x^4, x^5, x^6, x^7, x^8, x^9, x^10]
+oscillation_coefficients(amplitude, x) =
+  cat([solar_factor(amplitude)], amplitude .* atmospheric_basis(x))
+projected_mean(amplitude, fraction) =
+  observations.response * oscillation_coefficients(amplitude, 2.0 * fraction - 1.0)
+
+sin2_2theta13 ~ Beta(2, 20)
+splitting_fraction ~ Beta(2, 2)
+components ~ Normal.(projected_mean(sin2_2theta13, splitting_fraction), 1.0)
+
+Pi_prior = lawof(record(sin2_2theta13 = sin2_2theta13, splitting_fraction = splitting_fraction))
+K_model = kernelof(
+  record(components = components),
+  sin2_2theta13 = sin2_2theta13,
+  splitting_fraction = splitting_fraction,
+)
+L = likelihoodof(K_model, record(components = observations.projected_counts))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(sin2_2theta13 = interval(0, 1), splitting_fraction = interval(0, 1))
+Pi_post_input = record(sin2_2theta13 = 0.0856, splitting_fraction = 0.4765)
+
+% Mass splitting in units of 10^-3 eV^2 for normal ordering.
+delta_m2_32 = 1.5 + 2.0 * splitting_fraction
