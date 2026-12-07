@@ -1,0 +1,37 @@
+%%%
+# Diamond prices
+
+PosteriorDB's `diamonds-diamonds`. A Normal regression of 5000 log prices
+on 24 centered predictors. The intercept has a Student-t prior and the
+residual scale a half-Student-t prior. Stan already normalizes that half-t,
+so the targets agree. The Gaussian likelihood uses a thin QR decomposition
+of the design and the orthogonal residual sum of squares. Its score remains
+a sum of squares even near the fitted regression.
+%%%
+flatppl_compat = "0.1"
+
+N = 5000
+K = 25
+data = load_data("data/diamonds.json", cartprod(Y = cartpow(reals, N), X = cartpow(reals, [N, K])))
+observations = table(log_price = data.Y)
+predictors = data.X[:, indicesof(zeros(K - 1)) .+ 1]
+means_X = aggregate(mean, [.k], predictors[.n, .k])
+Xc = aggregate(sum, [.n, .k], predictors[.n, .k] - means_X[.k])
+mean_price = mean(observations.log_price)
+centered_price = observations.log_price .- mean_price
+design_qr = qr(Xc)
+projected_price = transpose(design_qr.Q) * centered_price
+orthogonal_ss = sum((centered_price - design_qr.Q * projected_price) .^ 2)
+
+b ~ iid(Normal(0, 1), K - 1)
+Intercept ~ locscale(StudentT(3), 8, 10)
+sigma ~ normalize(truncate(locscale(StudentT(3), 0, 10), interval(0, inf)))
+
+% The centered predictors are orthogonal to the intercept.
+residual_ss(p) = (orthogonal_ss + sum((projected_price - design_qr.R * p.b) .^ 2)
+    + N * (p.Intercept - mean_price)^2)
+log_likelihood(p) = -N * (log(p.sigma) + 0.5 * log(2 * pi)) - residual_ss(p) / (2 * p.sigma^2)
+Pi_prior = lawof(record(b = b, Intercept = Intercept, sigma = sigma))
+Pi_post = logweighted(log_likelihood, Pi_prior)
+Pi_post_domain = cartprod(b = cartpow(reals, K - 1), Intercept = reals, sigma = posreals)
+Pi_post_input = record(b = zeros(K - 1), Intercept = 8.0, sigma = 1.0)
