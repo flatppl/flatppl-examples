@@ -1,0 +1,43 @@
+%%%
+# Pilot ratings with crossed effects
+
+PosteriorDB's `pilots-pilots`. Ratings of 40 flights depend on additive
+group and scenario effects. Two flights can share one effect without
+sharing the other. Each set of effects is Normal around ten times a
+standard-Normal mean. All three scales are uniform on (0, 100); normalizing
+them adds -3 log(100) to Stan's target. The effects are sampled through
+standard-Normal deviations and then put back on the rating scale.
+%%%
+flatppl_compat = "0.1"
+
+N = 40
+observations = table(load_data("data/pilots.json", cartprod(
+    group_id = cartpow(posintegers, N), scenario_id = cartpow(posintegers, N),
+    y = cartpow(reals, N))))
+
+mu_a ~ Normal(0, 1)
+mu_b ~ Normal(0, 1)
+sigma_a ~ Uniform(interval(0, 100))
+sigma_b ~ Uniform(interval(0, 100))
+sigma_y ~ Uniform(interval(0, 100))
+z_a ~ iid(Normal(0, 1), 5)
+z_b ~ iid(Normal(0, 1), 8)
+
+a = (10 * mu_a) .+ sigma_a .* z_a
+b = (10 * mu_b) .+ sigma_b .* z_b
+y ~ Normal.(a[observations.group_id] .+ b[observations.scenario_id], sigma_y)
+
+Pi_prior = lawof(record(z_a = z_a, z_b = z_b, mu_a = mu_a, mu_b = mu_b,
+                        sigma_a = sigma_a, sigma_b = sigma_b, sigma_y = sigma_y))
+K_model = kernelof(record(y = y), z_a = z_a, z_b = z_b, mu_a = mu_a, mu_b = mu_b,
+                   sigma_a = sigma_a, sigma_b = sigma_b, sigma_y = sigma_y)
+L = likelihoodof(K_model, record(y = observations.y))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(z_a = cartpow(reals, 5), z_b = cartpow(reals, 8), mu_a = reals, mu_b = reals,
+    sigma_a = interval(0.0, 100.0), sigma_b = interval(0.0, 100.0), sigma_y = interval(0.0, 100.0))
+% Move the reference fit into the standard-Normal coordinates.
+a_initial = [0.805, 0.757, 0.9, 0.898, 0.841]
+b_initial = [-0.548, -0.574, -0.374, -0.548, -0.333, 0.0137, -0.722, 0.0771]
+Pi_post_input = record(z_a = (a_initial .- 0.835) ./ 0.0897,
+    z_b = (b_initial .+ 0.331) ./ 0.243,
+    mu_a = 0.0835, mu_b = -0.0331, sigma_a = 0.0897, sigma_b = 0.243, sigma_y = 0.218)
