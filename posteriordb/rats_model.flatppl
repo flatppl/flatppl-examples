@@ -1,0 +1,41 @@
+%%%
+# Growth of rats
+
+PosteriorDB's `rats_data-rats_model`. Weights of 30 rats at five ages follow
+rat-specific lines centered at the mean measurement age. Individual
+intercepts and slopes share Normal population distributions. The three
+scales have flat priors.
+%%%
+flatppl_compat = "0.1"
+
+N = 30
+Npts = 150
+data = load_data("data/rats_data.json", cartprod(
+    rat = cartpow(posintegers, Npts), x = cartpow(reals, Npts),
+    y = cartpow(reals, Npts), xbar = reals))
+measurements = table(animal = data.rat, age = data.x, weight = data.y)
+
+mu_alpha ~ Normal(0, 100)
+mu_beta ~ Normal(0, 100)
+sigma_y = elementof(posreals)
+sigma_alpha = elementof(posreals)
+sigma_beta = elementof(posreals)
+alpha ~ iid(Normal(mu_alpha, sigma_alpha), N)
+beta ~ iid(Normal(mu_beta, sigma_beta), N)
+age_from_center = measurements.age .- data.xbar
+mean_weight = alpha[measurements.animal] .+ beta[measurements.animal] .* age_from_center
+y ~ Normal.(mean_weight, sigma_y)
+
+# Condition the individual effects on the three flat-prior scales.
+Pi_scales = Lebesgue(cartprod(sigma_y = posreals, sigma_alpha = posreals, sigma_beta = posreals))
+K_effects = kernelof(record(alpha = alpha, beta = beta, mu_alpha = mu_alpha, mu_beta = mu_beta),
+                     sigma_y = sigma_y, sigma_alpha = sigma_alpha, sigma_beta = sigma_beta)
+Pi_prior = jointchain(Pi_scales, K_effects)
+K_model = kernelof(record(y = y), sigma_y = sigma_y, sigma_alpha = sigma_alpha, sigma_beta = sigma_beta,
+                   alpha = alpha, beta = beta, mu_alpha = mu_alpha, mu_beta = mu_beta)
+L = likelihoodof(K_model, record(y = measurements.weight))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(sigma_y = posreals, sigma_alpha = posreals, sigma_beta = posreals,
+    alpha = cartpow(reals, N), beta = cartpow(reals, N), mu_alpha = reals, mu_beta = reals)
+Pi_post_input = record(sigma_y = 6.25, sigma_alpha = 16.0, sigma_beta = 0.62,
+    alpha = fill(243.0, N), beta = fill(6.18, N), mu_alpha = 240.0, mu_beta = 6.48)
