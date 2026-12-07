@@ -1,8 +1,8 @@
 %%%
 # BEST — Bayesian estimation supersedes the t-test
 
-Kruschke (2013)'s robust Bayesian replacement for the two-sample
-$t$-test. Each group's observations are modeled as Student-$t$
+An adaptation of Kruschke (2013)'s robust Bayesian replacement for the
+two-sample $t$-test. Each group's observations are modeled as Student-$t$
 (heavy-tailed, so outliers are down-weighted rather than dragging the
 estimates) with its own location $\mu_g$ and scale $\sigma_g$, sharing one
 normality parameter $\nu$:
@@ -30,14 +30,14 @@ N2 = lengthof(y2_data)
 mu1 ~ Normal(100.0, 20.0)  % Location of group 1
 mu2 ~ Normal(100.0, 20.0)  % Location of group 2
 
-# Wide positive scale priors follow Kruschke's choice.
+# This example uses fixed bounds for the uniform scale priors.
 sigma1 ~ Uniform(interval(0.1, 20.0))  % Scale of group 1
 sigma2 ~ Uniform(interval(0.1, 20.0))  % Scale of group 2
 
 %%%
-Shared normality parameter, drawn $\nu \sim \mathrm{Exponential}(1/29)$
-(mean $\approx 29$, near-Normal, with enough tail mass at small $\nu$ to
-turn strongly heavy-tailed when the data demand it).
+The shared degrees of freedom have an Exponential prior with mean 29.
+Large $\nu$ gives nearly Normal observations, and small $\nu$ allows
+heavier tails. This example uses an unshifted Exponential prior.
 %%%
 nu ~ Exponential(1.0 / 29.0)
 
