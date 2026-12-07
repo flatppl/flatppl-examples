@@ -41,6 +41,12 @@ The [playground collection](../collections.json) includes models that sample qui
 | [seeds_stanified_model](seeds_stanified_model.flatppl) | Seed germination by seed type, root extract and plate | 26 |
 | [losscurve_sislob](losscurve_sislob.flatppl) | Insurance loss development across underwriting cohorts | 15 |
 | [rats_model](rats_model.flatppl) | Individual growth trajectories from repeated weights of 30 rats | 65 |
+| [pilots](pilots.flatppl) | Flight ratings with crossed crew and scenario effects | 18 |
+| [diamonds](diamonds.flatppl) | Diamond prices from 24 physical and grading predictors | 26 |
+| [bones_model](bones_model.flatppl) | Skeletal maturity from ordinal bone grades | 13 |
+| [prophet](prophet.flatppl) | Package downloads with trend changes and seasonality | 62 |
+| [accel_splines](accel_splines.flatppl) | Motorcycle impact acceleration with splines for both mean and noise | 82 |
+| [multi_occupancy](multi_occupancy.flatppl) | Butterfly occupancy and detection across sites and repeat visits | 106 |
 | [hmm_example](hmm_example.flatppl) | Two-state hidden Markov model, forward filter | 6 |
 | [gp_pois_regr](gp_pois_regr.flatppl) | Latent Gaussian process with Poisson counts | 13 |
 | [irt_2pl](irt_2pl.flatppl) | Two-parameter item response theory | 144 |
@@ -84,6 +90,10 @@ NUTS also works well for `losscurve_sislob` and `seeds_stanified_model`, where
 default AMIS concentrated its weight on a few draws. For `surgical_model`,
 use NUTS and check the divergence count.
 
+For `multi_occupancy` and `accel_splines`, start NUTS with target acceptance
+0.90. The motorcycle spline can still produce divergences and reach the tree
+depth limit. Compare chains before interpreting the fitted acceleration curve.
+
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
 
@@ -110,6 +120,12 @@ triangle prior and the second is the coordinate Jacobian.
 Their intercepts correspond to Stan's intercepts after a translation with unit Jacobian.
 Use float64 for the earnings example in `flatppl-python`. Its float32 gradient
 exceeds the reference tolerance near the fitted coefficients.
+
+`pilots` and `multi_occupancy` use standardized Normal effects. The butterfly
+model expresses the occupancy–detection correlation as `2 * rho01 - 1`.
+In Stan's coordinates, the pilot, butterfly and Prophet log densities differ
+from Stan's by `-3 * log(100)`, `log(2)` and `log(2)`, respectively.
+Use float64 for gradient comparisons on `diamonds`, `prophet` and `accel_splines`.
 
 The [testsuite corpus](https://github.com/flatppl/flatppl-testsuite/tree/main/corpora/posteriordb)
 holds original Stan sources and independent density/gradient checks at

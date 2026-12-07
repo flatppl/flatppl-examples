@@ -3,7 +3,7 @@
 
 PosteriorDB's `bones_data-bones_model`, the OpenBUGS Bones example. 13
 children have a skeletal age theta with a Normal(0, 36) prior. Indicator j
-has ncat[j] ordered grades, and grade k or above has probability
+has ncat[j] ordered grades, and a grade above k has probability
 invlogit(delta[j] * (theta - gamma[j, k])), so grade k has the difference of
 two neighbouring cumulative probabilities. A grade of -1 is missing and
 contributes nothing. The 422 observed grades are scored directly in log space.
