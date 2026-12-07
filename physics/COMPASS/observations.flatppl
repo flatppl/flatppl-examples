@@ -1,0 +1,36 @@
+%%%
+# COMPASS three-wave data
+
+[HEPData 82958](https://www.hepdata.net/record/82958) supplies the transition
+amplitudes, covariance matrices, and decay phase-space volumes. This example
+uses the lowest $t'$ bin, $0.100$ to $0.113\,\mathrm{GeV}^2$, and the 25 mass
+bins with centers from 1.19 to 1.67 GeV.
+
+Each row contains the real reference amplitude, then the real and imaginary
+parts of the $f_0\pi$ P-wave and the $\rho\pi$ D-wave. Divide amplitudes by
+100 and covariances by $10^4$. Each whitener is the inverse Cholesky factor of
+that bin's reduced covariance. The fixed reference phase leaves five entries
+per bin.
+
+The scalar triangle template uses the Feynman-parameter integral over
+$x,y,z\ge 0$, $x+y+z=1$, with denominator
+$x(m_{K^*}^2-i m_{K^*}\Gamma_{K^*})+(y+z)m_K^2-xy m_{3\pi}^2-yz m_{f_0}^2-zx m_\pi^2$.
+The masses in GeV are 0.89166, 0.493677, 0.980 and 0.13957039. The $K^*$
+width is 0.0508 GeV. The archived template uses 768-point Gauss–Legendre
+quadrature on each axis after setting $y=(1-x)u$. It has unit modulus at
+1.41 GeV.
+%%%
+flatppl_compat = "0.1"
+n_bins = 25
+mass_vector = cartpow(posreals, n_bins)
+data = load_data("data.json", cartprod(
+  mass = mass_vector,
+  amplitudes = cartpow(reals, [n_bins, 5]),
+  whitener = cartpow(reals, [n_bins, 5, 5]),
+  sqrt_phase_rho_s = mass_vector,
+  sqrt_phase_f0_p = mass_vector,
+  sqrt_phase_rho_d = mass_vector,
+  triangle_real = cartpow(reals, n_bins),
+  triangle_imag = cartpow(reals, n_bins),
+))
+whiten(values) = aggregate(sum, [.i, .a], data.whitener[.i, .a, .b] * values[.i, .b])

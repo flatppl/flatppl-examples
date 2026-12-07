@@ -1,0 +1,40 @@
+%%%
+# RooUnfold benchmark data and templates
+
+The [published archive](https://doi.org/10.5281/zenodo.20140091) supplies the
+14 bins and nominal and varied histograms. Response rows are reconstructed
+bins. Divide each column by its truth count to obtain the transfer matrix.
+The offset is the reconstructed background plus the signal from outside the
+truth range. Floor zero transfer cells at $10^{-8}$. Store each transfer
+probability as odds relative to the probability of missing the truth event.
+
+The generator weights simulated signal and background events by 1.0001 and
+0.9999. The integer count is $(2y-v)/(1.0001\times0.9999)$, where $y$ is the
+sum of weights and $v$ is the sum of squared weights. Round to the nearest
+integer to remove floating-point error.
+%%%
+flatppl_compat = "0.1"
+n_bins = 14
+vector = cartpow(reals, n_bins)
+matrix = cartpow(reals, [n_bins, n_bins])
+data = load_data("data.json", cartprod(
+  edges = cartpow(posreals, n_bins + 1),
+  counts = cartpow(nonnegintegers, n_bins),
+  truth_nominal = cartpow(posreals, n_bins),
+  transfer = matrix,
+  offset = vector,
+  smearing_transfer_up = matrix,
+  smearing_transfer_down = matrix,
+  efficiency_transfer_up = matrix,
+  efficiency_transfer_down = matrix,
+  signal_shape_transfer_up = matrix,
+  signal_shape_transfer_down = matrix,
+  smearing_offset_up = vector,
+  smearing_offset_down = vector,
+  efficiency_offset_up = vector,
+  efficiency_offset_down = vector,
+  signal_shape_offset_up = vector,
+  signal_shape_offset_down = vector,
+  background_shape_offset_up = vector,
+  background_shape_offset_down = vector,
+))
