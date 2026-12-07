@@ -1,0 +1,42 @@
+%%%
+# Prophet forecast of package downloads
+
+PosteriorDB's `rstan_downloads-prophet`. Daily downloads follow a piecewise-
+linear trend with 25 changepoints and 34 additive seasonal regressors in
+this dataset. A Laplace prior on the trend changes favors small changes.
+The normalized half-Normal noise prior adds log(2) to Stan's target.
+A thin QR decomposition reduces the fixed design to a sum of squares
+without discarding any of the observations.
+%%%
+flatppl_compat = "0.1"
+
+T = 1169
+K = 34
+S = 25
+data = load_data("data/rstan_downloads.json", cartprod(
+    t = cartpow(reals, T), y = cartpow(reals, T), t_change = cartpow(reals, S),
+    X = cartpow(reals, [T, K]), sigmas = cartpow(posreals, K), tau = posreals,
+    s_a = cartpow(reals, K), s_m = cartpow(reals, K)))
+observations = table(time = data.t, downloads = data.y)
+% Each hinge changes the slope once the corresponding date is reached.
+hinge_column(t_change) = max.(0.0, observations.time .- t_change)
+seasonal_column(j) = data.X[:, j] .* data.s_a[j]
+design = colstack(cat([observations.time, ones(T)], hinge_column.(data.t_change),
+    seasonal_column.(indicesof(zeros(K)))))
+design_qr = qr(design)
+projected_downloads = transpose(design_qr.Q) * observations.downloads
+orthogonal_ss = sum((observations.downloads - design_qr.Q * projected_downloads) .^ 2)
+
+k ~ Normal(0, 5)
+m ~ Normal(0, 5)
+delta ~ iid(Laplace(0, data.tau), S)
+sigma_obs ~ normalize(truncate(Normal(0, 0.5), interval(0, inf)))
+beta ~ Normal.(0, data.sigmas)
+
+coefficients(p) = cat([p.k, p.m], p.delta, p.beta)
+residual_ss(p) = orthogonal_ss + sum((projected_downloads - design_qr.R * coefficients(p)) .^ 2)
+log_likelihood(p) = -T * (log(p.sigma_obs) + 0.5 * log(2 * pi)) - residual_ss(p) / (2 * p.sigma_obs^2)
+Pi_prior = lawof(record(k = k, m = m, delta = delta, sigma_obs = sigma_obs, beta = beta))
+Pi_post = logweighted(log_likelihood, Pi_prior)
+Pi_post_domain = cartprod(k = reals, m = reals, delta = cartpow(reals, 25), sigma_obs = posreals, beta = cartpow(reals, 34))
+Pi_post_input = record(k = 0.117, m = 0.519, delta = fill(0.0152, 25), sigma_obs = 0.0272, beta = fill(0.0, 34))
