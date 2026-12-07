@@ -3,10 +3,11 @@
 
 The scan covers all 127,134 masses in the [CB200 data release](https://zenodo.org/records/15496833).
 `configuration_1` and `configuration_2` give mass, grand-spectrum excess, and
-three coupling curves in units of $10^{-11}$ GeV$^{-1}$. Each Bayesian limit
+four coupling curves in units of $10^{-11}$ GeV$^{-1}$. Each Bayesian limit
 conditions on its own fixed mass and uses the power and calibration priors
 from `axion-coupling.flatppl`. The scan interpolates the standardized
-posterior quantile on a grid with a spacing of 0.05 noise standard deviations.
+posterior quantile on a grid spaced by 0.05 noise standard deviations and
+one percentage point of coupling uncertainty.
 `scan-data.json` aligns the released limits and grand spectra on the same
 frequency grid. The arrays retain 12 significant digits.
 
@@ -19,15 +20,17 @@ The [paper](https://arxiv.org/abs/2409.11777) reports a largest local excess
 of $4.0\sigma$ across both configurations, with a global $p$-value of 0.08.
 
 `nominal_confidence_limit` repeats the paper's Gaussian inversion and its
-lower clipping threshold. `released_limit` also includes the collaboration's
-frequency-dependent systematic allowance. See
+lower clipping threshold. `reproduced_confidence_limit` also applies the
+frequency-dependent allowance traced from thesis Figure 8.16.
+`released_limit` is the published reference curve. See
 [Figure 4](https://arxiv.org/html/2409.11777#S0.F4) and the
-[analysis thesis, Section 7.4](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=126).
-`scan_summary` reports the largest observed excess, the smallest released
-and nominal limits, and the median ratio of those two limit curves.
+[analysis thesis, Section 8.2.4](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149).
+`scan_summary` gives the mean absolute fractional gaps to the released
+curve for both the reproduction and the Bayesian reanalysis.
 %%%
 flatppl_compat = "0.1"
 limits = load_module("limits.flatppl")
+calibration = load_module("calibration.flatppl")
 
 config_1_schema = cartprod(
   first_mass_uev = posreals,
@@ -47,23 +50,29 @@ config_2_schema = cartprod(
 )
 data = load_data("scan-data.json", cartprod(config_1 = config_1_schema, config_2 = config_2_schema))
 
-mass_limits(config, signal_response) = record(
-  mass_uev = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess)),
+mass_limits(config, mass, signal_response, uncertainty) = record(
+  mass_uev = mass,
   excess = config.excess,
   nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
-  bayesian_credible_limit = limits.scan_credible_limit.(config.excess, signal_response),
+  reproduced_confidence_limit = limits.confidence_limit.(config.excess, signal_response, uncertainty),
+  bayesian_credible_limit = limits.scan_credible_limit.(config.excess, signal_response, uncertainty),
   released_limit = config.released_limit,
 )
-read_scan(config) =
-  mass_limits(config, limits.response.(config.reference_snr, config.reference_coupling))
-configuration_1 = read_scan(data.config_1)
-configuration_2 = read_scan(data.config_2)
+mass_grid(config) = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess))
+signal_response(config) = limits.response.(config.reference_snr, config.reference_coupling)
+mass_1 = mass_grid(data.config_1)
+mass_2 = mass_grid(data.config_2)
+configuration_1 = mass_limits(data.config_1, mass_1, signal_response(data.config_1), calibration.uncertainty_1.(mass_1))
+configuration_2 = mass_limits(data.config_2, mass_2, signal_response(data.config_2), calibration.uncertainty_2.(mass_2))
 
+mean_relative_error(result, released) = mean(abs.(result ./ released .- 1.0))
 summarize_scan(config) = record(
   largest_excess = maximum(config.excess),
   smallest_released_limit = minimum(config.released_limit),
   smallest_nominal_limit = minimum(config.nominal_confidence_limit),
   median_released_to_nominal = median(config.released_limit ./ config.nominal_confidence_limit),
+  mean_relative_error_reproduction = mean_relative_error(config.reproduced_confidence_limit, config.released_limit),
+  mean_relative_error_bayesian = mean_relative_error(config.bayesian_credible_limit, config.released_limit),
 )
 scan_summary = record(
   configuration_1 = summarize_scan(configuration_1),

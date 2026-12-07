@@ -1,23 +1,29 @@
 %%%
 # Axion-photon coupling limits at fixed mass
 
-The nominal confidence limit clips downward fluctuations at one standard
-deviation as in the paper. It omits the paper's frequency-dependent
-systematic allowance. The Bayesian limit integrates over lognormal response
-uncertainty and solves for the 95th percentile of the signal power.
+The confidence limit uses the collaboration's clipping threshold and
+frequency-dependent systematic allowance. The Bayesian limit integrates
+over uncertainty in the detector response and the signal-power prior.
 %%%
 flatppl_compat = "0.1"
-signal_attenuation = 0.95
+special = standard_module("special-functions", "0.1")
+signal_attenuation = 0.945417
 critical_excess = probit(0.95)
-standardized_power_rate = 0.2
-response_log_sd = 0.18
+weak_power_rate = 8.0
+broad_power_rate = 0.02
+weak_weight = 0.01
 
 response(reference_snr, reference_coupling) =
   signal_attenuation * reference_snr / reference_coupling ^ 2
 nominal_limit(excess, signal_response) =
   sqrt((max(excess, -1.0) + critical_excess) / signal_response)
-power_prior_rate(signal_response) = standardized_power_rate * signal_response
-calibration_multiplier(z) = exp(response_log_sd * z - response_log_sd ^ 2 / 2.0)
+confidence_limit(excess, signal_response, uncertainty) =
+  nominal_limit(excess, signal_response) * (1.0 + uncertainty)
+power_prior(signal_response) = normalize(superpose(
+  weighted(weak_weight, Exponential(weak_power_rate * signal_response)),
+  weighted(1.0 - weak_weight, Exponential(broad_power_rate * signal_response)),
+))
+calibration_multiplier(z, uncertainty) = exp(2.0 * uncertainty * z - 2.0 * uncertainty ^ 2)
 
 % 16-point Gauss–Hermite rule for a standard normal calibration variable.
 normal_nodes = [
@@ -32,38 +38,54 @@ normal_weights = [
   0.286568521238012, 0.158338372750950, 0.047284752354014, 0.007266937601185,
   0.000525984926574, 1.530003216249e-5, 1.309473216287e-7, 1.497814723162e-10,
 ]
-calibration = calibration_multiplier.(normal_nodes)
+n_nodes = lengthof(normal_nodes)
+rates = cat(weak_power_rate .* ones(n_nodes), broad_power_rate .* ones(n_nodes))
+log_weights = log.(cat(weak_weight .* normal_weights, (1.0 - weak_weight) .* normal_weights) .* rates)
+node_multipliers(uncertainty) = calibration_multiplier.(cat(normal_nodes, normal_nodes), uncertainty)
 
-% Complete the square at each calibration node to get a mixture of truncated normals.
-posterior_center(excess) = excess .- standardized_power_rate ./ calibration
-posterior_weight(excess, center) =
-  normal_weights .* exp.((center .^ 2 .- excess ^ 2) ./ 2.0) ./ calibration
-tail_at(power, center, weight) =
-  sum(weight .* invprobit.(center .- calibration .* power))
+% Each prior component and calibration node gives a truncated normal.
+posterior_center(excess, multiplier) = excess .- rates ./ multiplier
+posterior_log_weight(excess, center, multiplier) =
+  log_weights .+ (center .^ 2 .- excess ^ 2) ./ 2.0 .- log.(multiplier)
+tail_at(power, args) =
+  sum(exp.(args.log_weight .+ special.log_ndtr.(args.center .- args.multiplier .* power)))
 
 midpoint(bounds) = (bounds.lower + bounds.upper) / 2.0
 bisect_at(bounds, mid, move_lower) =
   ifelse(move_lower, record(lower = mid, upper = bounds.upper), record(lower = bounds.lower, upper = mid))
 bisect_step(bounds, iteration, args) =
-  bisect_at(bounds, midpoint(bounds), tail_at(midpoint(bounds), args.center, args.weight) > args.target)
+  bisect_at(bounds, midpoint(bounds), tail_at(midpoint(bounds), args.mixture) > args.target)
 bisection_steps = zeros(26)
-quantile_with_weights(excess, center, weight) = midpoint(get(scan(
+quantile_with_mixture(excess, mixture) = midpoint(get(scan(
   bisect_step,
   record(lower = 0.0, upper = 4.0 * (max(excess, 0.0) + 3.0)),
   bisection_steps,
-  record(center = center, weight = weight, target = 0.05 * tail_at(0.0, center, weight)),
+  record(mixture = mixture, target = 0.05 * tail_at(0.0, mixture)),
 ), lengthof(bisection_steps)))
-quantile_with_center(excess, center) =
-  quantile_with_weights(excess, center, posterior_weight(excess, center))
-standardized_quantile(excess) = quantile_with_center(excess, posterior_center(excess))
-credible_limit(excess, signal_response) = sqrt(standardized_quantile(excess) / signal_response)
+quantile_with_center(excess, multiplier, center) = quantile_with_mixture(excess, record(
+  multiplier = multiplier,
+  center = center,
+  log_weight = posterior_log_weight(excess, center, multiplier),
+))
+quantile_with_multiplier(excess, multiplier) =
+  quantile_with_center(excess, multiplier, posterior_center(excess, multiplier))
+standardized_quantile(excess, uncertainty) =
+  quantile_with_multiplier(excess, node_multipliers(uncertainty))
+credible_limit(excess, signal_response, uncertainty) =
+  sqrt(standardized_quantile(excess, uncertainty) / signal_response)
 
 % Both released grand spectra fall within this grid in standardized excess.
 excess_grid = linspace(-5.0, 5.0, 201)
-quantile_grid = standardized_quantile.(excess_grid)
-interpolate_quantile(position, left) =
-  get0(quantile_grid, left) +
-  (position - left) * (get0(quantile_grid, left + 1) - get0(quantile_grid, left))
-lookup_quantile(position) = interpolate_quantile(position, min(floor(position), 199))
-scan_credible_limit(excess, signal_response) =
-  sqrt(lookup_quantile((excess + 5.0) * 20.0) / signal_response)
+uncertainty_grid = linspace(0.05, 0.10, 6)
+quantile_row(uncertainty) = standardized_quantile.(excess_grid, uncertainty)
+quantile_grid = quantile_row.(uncertainty_grid)
+interpolate_excess(row, position, left) =
+  get0(row, left) + (position - left) * (get0(row, left + 1) - get0(row, left))
+lookup_row(row, position) = interpolate_excess(row, position, min(floor(position), 199))
+interpolate_uncertainty(excess_position, position, left) =
+  (1.0 - (position - left)) * lookup_row(get0(quantile_grid, left), excess_position) +
+  (position - left) * lookup_row(get0(quantile_grid, left + 1), excess_position)
+lookup_quantile(excess_position, uncertainty_position) =
+  interpolate_uncertainty(excess_position, uncertainty_position, min(floor(uncertainty_position), 4))
+scan_credible_limit(excess, signal_response, uncertainty) =
+  sqrt(lookup_quantile((excess + 5.0) * 20.0, (uncertainty - 0.05) * 100.0) / signal_response)
