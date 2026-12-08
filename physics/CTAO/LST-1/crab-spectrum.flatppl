@@ -19,7 +19,7 @@ Fit the eight public runs, which span 1.9 hours of the 34-hour performance sampl
 
 The background chart uses the exact Gamma posterior after the OFF counts. Center and scale its log rate by the Gamma shape to make the wide range of counts practical for NUTS.
 
-Sample `Pi_post` with NUTS. The public runs give a higher flux normalization than the full sample in Table 1. A separate Gammapy fit to the same stacked public data confirms the difference.
+Sample `Pi_post` with NUTS. On the same eight public runs, the FlatPPL posterior median flux at 400 GeV is 3.894 and the Gammapy best fit is 3.908, a 0.35% difference. Table 1 reports 3.05 for the full 34-hour sample.
 %%%
 flatppl_compat = "0.1"
 astro_gamma = load_module(

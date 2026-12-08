@@ -24,6 +24,10 @@ deviations with weights 1% and 99%. The mixture was selected in a prior
 sensitivity check against the released curve. The mean-one lognormal
 detector response has log standard deviation twice the fractional
 coupling uncertainty.
+
+The conservative posterior fixes the response at $a/(1+u)^2$, where
+$a$ is the nominal response and $u$ is the published fractional allowance
+on the coupling. It uses the same prior on squared coupling.
 [Analysis thesis, Eq. (8.6) and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
 
 See `mass-scan.flatppl` for the full scan.
@@ -31,10 +35,11 @@ See `mass-scan.flatppl` for the full scan.
 
 ## Playground
 
-Sample `Pi_post` with NUTS. Enable `coupling_1` and `coupling_2` under
-**Generated**. Open **Table** and set **Show → Quantiles** to `0.95`
-for the Bayesian upper limits. View `limit_comparison` for the
-marginalized limits and both confidence-limit curves at these masses.
+Sample `Pi_conservative` with NUTS for the reduced-response fit. Set target
+acceptance to `0.95`. Sample `Pi_post` to average over calibration uncertainty.
+Enable `coupling_1`
+and `coupling_2` under **Generated**. In **Table**, select quantile `0.95`.
+`limit_comparison` gives both Bayesian limits and the reproduced confidence limit.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
@@ -71,10 +76,26 @@ K_model = kernelof(
   calibration_1 = calibration_1,
   calibration_2 = calibration_2,
 )
-L = likelihoodof(K_model, record(excess_1 = config_1.excess, excess_2 = config_2.excess))
+observed_excesses = record(excess_1 = config_1.excess, excess_2 = config_2.excess)
+L = likelihoodof(K_model, observed_excesses)
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(power_1 = posreals, power_2 = posreals, calibration_1 = reals, calibration_2 = reals)
 Pi_post_input = record(power_1 = 4.0, power_2 = 3.0, calibration_1 = 0.0, calibration_2 = 0.0)
+
+reduced_response_1 = response_1 * limits.reduced_response_multiplier(uncertainty_1)
+reduced_response_2 = response_2 * limits.reduced_response_multiplier(uncertainty_2)
+conservative_excess_1 ~ Normal(reduced_response_1 * power_1, 1)
+conservative_excess_2 ~ Normal(reduced_response_2 * power_2, 1)
+Pi_power_prior = lawof(record(power_1 = power_1, power_2 = power_2))
+K_conservative = kernelof(
+  record(excess_1 = conservative_excess_1, excess_2 = conservative_excess_2),
+  power_1 = power_1,
+  power_2 = power_2,
+)
+L_conservative = likelihoodof(K_conservative, observed_excesses)
+Pi_conservative = bayesupdate(L_conservative, Pi_power_prior)
+Pi_conservative_domain = cartprod(power_1 = posreals, power_2 = posreals)
+Pi_conservative_input = record(power_1 = 4.0, power_2 = 3.0)
 
 % Coupling at the first mass in units of 10⁻¹¹ GeV⁻¹
 coupling_1 = sqrt(power_1)
@@ -88,6 +109,7 @@ compare_limit(config, matched, response, uncertainty) = record(
   nominal_confidence_limit = limits.nominal_limit(matched.excess, response),
   reproduced_confidence_limit = limits.confidence_limit(matched.excess, response, uncertainty),
   bayesian_credible_limit = limits.credible_limit(matched.excess, response, uncertainty),
+  bayesian_reduced_response_limit = limits.reduced_response_credible_limit(matched.excess, response, uncertainty),
   released_confidence_limit = config.released_limit,
 )
 limit_comparison = record(

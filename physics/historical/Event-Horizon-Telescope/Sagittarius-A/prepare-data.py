@@ -1,6 +1,14 @@
-"""Coherently average the public April 7 HOPS low-band validation snapshot."""
+"""Coherently average the public April 7 HOPS low-band validation snapshot.
+
+scattering.csv records the J18 dipole visibility kernel and the refractive
+RMS for these baselines. The kernel comes from eht-imaging's ScatteringModel
+at the averaged (u, v) and 227.0707 GHz. The RMS comes from the collaboration's
+obs_scatt_std_gauss_scaled_3599 table, interpolated at 12.65 h and divided by
+2.27 Jy as in the released pre-imaging pipeline.
+"""
 
 import argparse
+import csv
 from itertools import combinations
 import json
 from pathlib import Path
@@ -10,20 +18,21 @@ import numpy as np
 
 def snapshot(path):
     data = np.genfromtxt(path, delimiter=",", dtype=None, encoding="utf-8")
-    data = data[(data["f0"] >= 12.65) & (data["f0"] < 12.65 + 120 / 3600)]
+    # eht-imaging labels each 120 s bin by its midpoint.
+    start = 12.65 - 60 / 3600
+    stop = 12.65 + 60 / 3600
+    data = data[(data["f0"] >= start) & (data["f0"] < stop)]
     baselines = sorted(set(zip(data["f1"], data["f2"])))
     rows = []
     for left, right in baselines:
         group = data[(data["f1"] == left) & (data["f2"] == right)]
-        weights = group["f7"] ** -2
-        weights /= weights.sum()
         visibility = group["f5"] * np.exp(1j * np.deg2rad(group["f6"]))
         rows.append(
             (
-                weights @ group["f3"],
-                weights @ group["f4"],
-                weights @ visibility,
-                np.linalg.norm(weights * group["f7"]),
+                group["f3"].mean(),
+                group["f4"].mean(),
+                visibility.mean(),
+                np.linalg.norm(group["f7"]) / len(group),
             )
         )
     u, v, visibility, noise = np.array(rows).T
@@ -33,17 +42,21 @@ def snapshot(path):
 def prepare(path):
     baselines, u, v, visibility, noise = snapshot(path)
     stations = sorted({station for baseline in baselines for station in baseline})
-    amplitude = np.sqrt(np.maximum(np.abs(visibility) ** 2 - noise**2, 0))
-    # Paper IV, Equation 30. Use the 10 mJy constant refractive noise
-    # variant from Paper III, normalized by the 2.4 Jy compact flux.
-    variance = noise**2 + (0.02 * amplitude) ** 2 + (0.010 / 2.4) ** 2
+    with Path(__file__).with_name("scattering.csv").open(newline="") as handle:
+        calibration = {
+            (row["left"], row["right"]): (float(row["kernel"]), float(row["refractive_rms"]))
+            for row in csv.DictReader(handle)
+        }
+    scattering, refractive = np.array([calibration[baseline] for baseline in baselines]).T
+    raw_amplitude = np.abs(visibility)
+    amplitude = np.sqrt(np.maximum(raw_amplitude**2 - noise**2, 0))
+    # Paper IV, Equation 30, in normalized flux units.
+    variance = noise**2 + (0.02 * raw_amplitude) ** 2 + refractive**2
     triangles = []
     for left, right in combinations([name for name in stations if name != "AA"], 2):
         edges = [("AA", left), (left, right), ("AA", right)]
         if all(edge in baselines for edge in edges):
-            indices = [baselines.index(edge) for edge in edges]
-            if np.all(amplitude[indices] > 3 * noise[indices]):
-                triangles.append(indices)
+            triangles.append([baselines.index(edge) for edge in edges])
     triangles = np.array(triangles)
     ab, bc, ac = triangles.T
     closure_phase = np.angle(visibility[ab] * visibility[bc] * visibility[ac].conj())
@@ -51,15 +64,6 @@ def prepare(path):
 
     rad_per_microarcsec = np.deg2rad(1 / (3600 * 1e6))
     angle = np.arctan2(v, u)
-    position_angle = np.deg2rad(82)
-    major = u * np.sin(position_angle) + v * np.cos(position_angle)
-    minor = u * np.cos(position_angle) - v * np.sin(position_angle)
-    # Paper II, Figure 10 in the linked arXiv version.
-    scattering = np.exp(
-        -(np.pi * rad_per_microarcsec) ** 2
-        * ((23.6 * major) ** 2 + (12.1 * minor) ** 2)
-        / (4 * np.log(2))
-    )
     return {
         "radial_coordinate": np.pi * rad_per_microarcsec * np.hypot(u, v),
         "cos1": np.cos(angle),

@@ -23,13 +23,21 @@ standard deviations and one percentage point of coupling uncertainty.
 `nominal_confidence_limit` repeats the Gaussian inversion and clipping.
 `reproduced_confidence_limit` adds the frequency-dependent allowance.
 `released_limit` is the published reference curve.
-[Analysis thesis, Sec. 8.2.4 and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+
+`bayesian_reduced_response_limit` gives the 95% quantile at the reduced
+response used by `Pi_conservative` in `axion-coupling.flatppl`.
+`bayesian_credible_limit` averages over calibration uncertainty.
+`bayesian_limit_with_floor` takes the larger of those two bounds and
+applies Figure 4's reporting floor for downward fluctuations. That bound
+can contain more than 95% of the posterior.
+[Analysis thesis, §7.4, Eq. (8.6) and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
 
 ## Playground
 
 View `configuration_1` and `configuration_2` for the masses, excesses,
-and coupling curves. View `scan_summary` for mean fractional gaps to
-the released curve.
+and coupling curves. Read `smallest_bayesian_limit_with_floor` in
+`scan_summary` for the conservative Bayesian scan minimum.
+Compare `smallest_reproduced_limit` with the table.
 %%%
 flatppl_compat = "0.1"
 limits = load_module("limits.flatppl")
@@ -53,25 +61,35 @@ config_2_schema = cartprod(
 )
 data = load_data("scan-data.json", cartprod(config_1 = config_1_schema, config_2 = config_2_schema))
 
-mass_limits(config, mass, signal_response, uncertainty) = record(
+mass_limits(config, mass, signal_response, uncertainty, bayesian_limit, reduced_response_limit) = record(
   mass_uev = mass,
   excess = config.excess,
   nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
   reproduced_confidence_limit = limits.confidence_limit.(config.excess, signal_response, uncertainty),
-  bayesian_credible_limit = limits.scan_credible_limit.(config.excess, signal_response, uncertainty),
+  bayesian_credible_limit = bayesian_limit,
+  bayesian_reduced_response_limit = reduced_response_limit,
+  bayesian_limit_with_floor = limits.bayesian_limit_with_floor.(
+    max.(bayesian_limit, reduced_response_limit), signal_response, uncertainty),
   released_limit = config.released_limit,
 )
+limits_at_mass(config, mass, response, uncertainty) = mass_limits(config, mass, response, uncertainty,
+  limits.scan_credible_limit(config.excess, response, uncertainty),
+  limits.scan_reduced_response_limit(config.excess, response, uncertainty))
 mass_grid(config) = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess))
 signal_response(config) = limits.response.(config.reference_snr, config.reference_coupling)
 mass_1 = mass_grid(data.config_1)
 mass_2 = mass_grid(data.config_2)
-configuration_1 = mass_limits(data.config_1, mass_1, signal_response(data.config_1), calibration.uncertainty_1.(mass_1))
-configuration_2 = mass_limits(data.config_2, mass_2, signal_response(data.config_2), calibration.uncertainty_2.(mass_2))
+configuration_1 = limits_at_mass(data.config_1, mass_1, signal_response(data.config_1), calibration.uncertainty_1.(mass_1))
+configuration_2 = limits_at_mass(data.config_2, mass_2, signal_response(data.config_2), calibration.uncertainty_2.(mass_2))
 
 mean_relative_error(result, released) = mean(abs.(result ./ released .- 1.0))
 summarize_scan(config) = record(
   largest_excess = maximum(config.excess),
   smallest_released_limit = minimum(config.released_limit),
+  smallest_reproduced_limit = minimum(config.reproduced_confidence_limit),
+  smallest_bayesian_limit_with_floor = minimum(config.bayesian_limit_with_floor),
+  smallest_bayesian_reduced_response_limit = minimum(config.bayesian_reduced_response_limit),
+  smallest_bayesian_credible_limit = minimum(config.bayesian_credible_limit),
   smallest_nominal_limit = minimum(config.nominal_confidence_limit),
   median_released_to_nominal = median(config.released_limit ./ config.nominal_confidence_limit),
   mean_relative_error_reproduction = mean_relative_error(config.reproduced_confidence_limit, config.released_limit),

@@ -17,16 +17,31 @@ Values are read from the one-dimensional marginals. The paper's combined estimat
 
 ## Model
 
-Fit the same 120-second cross-validation snapshot as Figure 33 (April 7, 12.65 UTC hours, HOPS low band). The model is a Gaussian-blurred ring with three azimuthal modes plus a concentric Gaussian. Coherently average the public complex visibilities within the snapshot. Match the resulting amplitudes with fitted station gains and the closure phases of triangles with adequate signal-to-noise. The beam kernel is a Gaussian approximation to the scattering in [Paper II, Figure 10](https://arxiv.org/abs/2311.08679).
+Fit the April 7 HOPS low-band snapshot labeled 12.65 h UTC. Figure 33 calls
+12.65 h the start time. The [eht-imaging averaging routine](https://github.com/achael/eht-imaging/blob/7acf089bfe57f1463219a8e9400c7a18f106d9f1/ehtim/statistics/dataframes.py#L117)
+labels 120-second bins by their midpoints, so this fit uses 12:38–12:40 UTC.
+Coherently average the released complex visibilities with equal weights.
 
-Use the 10 mJy constant refractive-noise approximation from [Paper III, §4.1](https://arxiv.org/abs/2311.09479). Propagate the thermal, residual calibration and refractive noise into the amplitude and phase errors. Use Gaussian priors for the real and imaginary brightness modes and treat the selected closure phases as independent. Bound the diameter to 45–70 µas around the ring scale identified by the first two visibility minima (§4.4). See `prepare-data.py` for the averaging and triangle selection.
+Fit a blurred ring with three azimuthal modes and a concentric Gaussian.
+Apply the dipole scattering kernel to the model visibilities.
+[Johnson et al. (2018)](https://arxiv.org/abs/1808.08966)
+
+Fit station gains and use the 15 ALMA closure triangles in the likelihood.
+Combine thermal, residual calibration and baseline-dependent refractive
+noise as in Eq. (30). `prepare-data.py` uses `scattering.csv`, evaluated
+from the [released pre-imaging pipeline](https://github.com/eventhorizontelescope/2022-D02-02/tree/a3bc493c1269598cae45e948c10db8e7d6cbb4ab/pre-imaging).
+
+Use Gaussian priors on the real and imaginary brightness modes for NUTS.
+Bound the diameter to 45–70 µas around the ring scale identified by the
+visibility minima. Table 1 specifies wider diameter support and uniform
+mode amplitudes and phases for the paper's nested-sampling analysis.
 
 Sample `Pi_post` with NUTS and compare the three quantities in the table.
 %%%
 flatppl_compat = "0.1"
 
 baseline_values = cartpow(reals, 21)
-triangle_values = cartpow(reals, 12)
+triangle_values = cartpow(reals, 15)
 data = load_data("data.json", cartprod(
   radial_coordinate = baseline_values,
   cos1 = baseline_values, sin1 = baseline_values,
@@ -34,8 +49,8 @@ data = load_data("data.json", cartprod(
   cos3 = baseline_values, sin3 = baseline_values,
   scattering = baseline_values, amplitude = baseline_values, amplitude_sd = baseline_values,
   left_station = cartpow(integers, 21), right_station = cartpow(integers, 21),
-  closure_ab = cartpow(integers, 12), closure_bc = cartpow(integers, 12),
-  closure_ac = cartpow(integers, 12), closure_cos = triangle_values, closure_sin = triangle_values,
+  closure_ab = cartpow(integers, 15), closure_bc = cartpow(integers, 15),
+  closure_ac = cartpow(integers, 15), closure_cos = triangle_values, closure_sin = triangle_values,
   closure_variance = triangle_values,
 ))
 

@@ -9,13 +9,14 @@ Davisson and Germer (1927). [Diffraction of Electrons by a Crystal of Nickel](ht
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| Wavelength at 54 V, `wavelength_54v_angstrom` | 1.67 Å | Table I, de Broglie value at the 54 V beam |
+| Wavelength inferred from diffraction at 54 V, `wavelength_54v_angstrom` | About 1.65 Å | 54 V beam at 50°, with 2.15 Å row spacing |
+| De Broglie wavelength at 54 V | 1.67 Å | Table I, de Broglie column |
 | Grazing voltage, `grazing_voltage_v`, {100} and {111} azimuths | About 32.5 V | Table II and nearby text |
 | Grazing voltage, `grazing_voltage_110_v`, {110} azimuth | About 97.5 V | Table II and nearby text |
 
 ## Model
 
-Use all 16 voltage and angle pairs for the first-order plane-grating beams in Table II. The grating equation gives $\lambda=d\sin\theta$ with spacings $\sqrt{3}s/2$ and $s/2$ for the two azimuth families, where $s=2.48$ Å. Fit a shared constant in $\lambda=C/\sqrt V$ and estimate the scatter in $d\sin\theta\sqrt V$. The 54 V wavelength is a prediction from that fit.
+Use all 16 voltage and angle pairs for the first-order plane-grating beams in Table II. The grating equation gives $\lambda=d\sin\theta$ with spacings $\sqrt{3}s/2$ and $s/2$ for the two azimuth families, where $s=2.48$ Å. Fit a shared constant in $\lambda=C/\sqrt V$ and estimate the scatter in $d\sin\theta\sqrt V$. The 54 V wavelength is a prediction from that fit. The grazing voltages extrapolate each family to a 90° diffraction angle.
 
 Sample `Pi_post` with NUTS and enable the wavelength and grazing voltages under **Generated**.
 %%%

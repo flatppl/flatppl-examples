@@ -6,6 +6,10 @@ have an estimated treatment effect $y_j$ with known standard error $\sigma_j$.
 A shared hyperprior on the programme mean $\mu$ and scale $\tau$ partially pools
 the estimates. The half-Cauchy prior on $\tau$ is rendered with
 `normalize(truncate(...))`.
+
+Sample the school effects in standard Normal coordinates to avoid the
+funnel near zero between-school variation. View `theta` under **Intervals
+by index** for the effects in SAT points.
 %%%
 flatppl_compat = "0.1"
 
@@ -18,13 +22,14 @@ schools = table(
 # The programmes share a population; tau determines how much their effects can differ.
 mu ~ Normal(0, 5)  % Population mean effect
 tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))  % Between-programme scale
-theta ~ iid(Normal(mu, tau), lengthof(schools))  % Programme-specific effects
+school_offset ~ iid(Normal(0, 1), lengthof(schools))
+theta = mu .+ tau .* school_offset  % Programme-specific effects
 
-Pi_prior = lawof(record(mu = mu, tau = tau, theta = theta))
+Pi_prior = lawof(record(mu = mu, tau = tau, school_offset = school_offset))
 
 # Different standard errors give the eight estimates different amounts of information.
 y ~ Normal.(theta, schools.standard_error)  % Modeled effect estimates
 
-K_model = kernelof(record(y = y), mu = mu, tau = tau, theta = theta) % Forward kernel (observation model)
+K_model = kernelof(record(y = y), mu = mu, tau = tau, school_offset = school_offset) % Forward kernel (observation model)
 L = likelihoodof(K_model, record(y = schools.estimate))  % Likelihood of the eight estimates
 Pi_post = bayesupdate(L, Pi_prior)  % Partially pooled programme effects

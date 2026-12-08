@@ -13,7 +13,7 @@ ATLAS Collaboration (2012). [Observation of a new particle in the search for the
 
 ## Model
 
-Fit the unweighted 2 GeV mass bins in Figure 4(a). `prepare-diphoton-counts.py` extracts and rounds counts from the PDF's vector markers. The y coordinates resolve counts to a few events per bin, well below the Poisson errors. The signal integrates a Gaussian across each bin. The continuum integrates a fourth-order Bernstein polynomial with positive coefficients.
+Fit the unweighted 2 GeV mass bins in Figure 4(a). `prepare-diphoton-counts.py` extracts and rounds counts from the PDF's vector markers. The y coordinates resolve counts to a few events per bin, well below the Poisson errors. The signal integrates a Gaussian across each bin. The continuum integrates a fourth-order Bernstein polynomial with positive coefficients. Center the log coefficients at the prior mean so automatic NUTS initialization starts at a plausible count scale.
 
 The fit estimates the mass near the observed excess. ATLAS used an unbinned likelihood across ten event categories for its discovery statistic. This inclusive spectrum supports a local Bayesian mass fit.
 
@@ -47,20 +47,20 @@ mass_domain = interval(120.0, 132.0)
 mass_gev ~ Uniform(mass_domain)
 resolution_gev ~ LogNormal(log(1.8), 0.30)
 signal_yield ~ LogNormal(log(300.0), 1.0)
-log_background ~ iid(Normal(log(12000.0), 0.8), 5)
+log_background_offset ~ iid(Normal(0.0, 0.8), 5)
 
 signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
   invprobit.((left_edge .- mass_gev) ./ resolution_gev)
-bkg = exp.(log_background)
+bkg = 12000.0 .* exp.(log_background_offset)
 background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
 observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
 
 Pi_prior = lawof(record(mass_gev = mass_gev, resolution_gev = resolution_gev,
-  signal_yield = signal_yield, log_background = log_background))
-K_model = kernelof(record(observed_counts = observed_counts), mass_gev, resolution_gev, signal_yield, log_background)
+  signal_yield = signal_yield, log_background_offset = log_background_offset))
+K_model = kernelof(record(observed_counts = observed_counts), mass_gev, resolution_gev, signal_yield, log_background_offset)
 L = likelihoodof(K_model, record(observed_counts = observed_counts_data))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(mass_gev = mass_domain, resolution_gev = posreals, signal_yield = posreals,
-  log_background = cartpow(reals, 5))
+  log_background_offset = cartpow(reals, 5))
 Pi_post_input = record(mass_gev = 126.5, resolution_gev = 1.8, signal_yield = 300.0,
-  log_background = log.([22000.0, 15500.0, 9700.0, 7400.0, 5500.0]))
+  log_background_offset = log.([22000.0, 15500.0, 9700.0, 7400.0, 5500.0] ./ 12000.0))

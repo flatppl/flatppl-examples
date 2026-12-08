@@ -16,7 +16,8 @@ DESI Collaboration (2025). [DESI DR2 Results II: Measurements of Baryon Acoustic
 
 Fit the released $D_M/r_d$, $D_H/r_d$, and $D_V/r_d$ measurements with their Gaussian covariance. Compute the late-time distances in flat $\Lambda$CDM using fixed Gauss–Legendre quadrature. This approximation neglects the radiation term in the distance integrals and treats $r_d$ as part of the free distance scale.
 
-Sample `Pi_post` with NUTS. The distance ratios constrain $h r_d$.
+Sample `Pi_post` with NUTS. Select `distance_ratio` under **Intervals by index**
+to compare the fitted ratios across the 13 measurements.
 %%%
 flatppl_compat = "0.1"
 
@@ -33,17 +34,20 @@ nodes = [-0.9602898564975363, -0.7966664774136267, -0.5255324099163290, -0.18343
           0.1834346424956498,  0.5255324099163290,  0.7966664774136267,  0.9602898564975363]
 weights = [0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620,
            0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763]
-inv_expansion(z, matter) = 1.0 / sqrt(1.0 + matter * ((1.0 + z)^3 - 1.0))
-comoving_integral(z, matter) = (z / 2.0) * sum(weights .* inv_expansion.((z / 2.0) .* (1.0 .+ nodes), matter))
-distance_for_kind(kind, z, transverse, radial) = ifelse(kind == 0,
-  exp(log(z * transverse^2 * radial) / 3.0), ifelse(kind == 1, transverse, radial))
+half_redshift = data.redshift ./ 2.0
+quadrature_redshift = aggregate(sum, [.i, .j], half_redshift[.i] * (1.0 + nodes[.j]))
+quadrature_expansion_term = (1.0 .+ quadrature_redshift).^3 .- 1.0
+radial_expansion_term = (1.0 .+ data.redshift).^3 .- 1.0
 
 omega_m ~ Beta(2.0, 4.0)
 h_rd_mpc ~ LogNormal(log(105.0), 0.4)
 scale = 2997.92458 / h_rd_mpc
-transverse_ratio = scale .* comoving_integral.(data.redshift, omega_m)
-radial_ratio = scale .* inv_expansion.(data.redshift, omega_m)
-distance_ratio = distance_for_kind.(data.kind, data.redshift, transverse_ratio, radial_ratio)
+comoving_integral = aggregate(sum, [.i], weights[.j] /
+  sqrt(1.0 + omega_m * quadrature_expansion_term[.i, .j]))
+transverse_ratio = scale .* half_redshift .* comoving_integral
+radial_ratio = scale ./ sqrt.(1.0 .+ omega_m .* radial_expansion_term)
+volume_ratio = exp.(log.(data.redshift .* transverse_ratio.^2 .* radial_ratio) ./ 3.0)
+distance_ratio = ifelse.(data.kind .== 0, volume_ratio, ifelse.(data.kind .== 1, transverse_ratio, radial_ratio))
 whitened_distance ~ Normal.(whiten * distance_ratio, 1.0)
 
 Pi_prior = lawof(record(omega_m = omega_m, h_rd_mpc = h_rd_mpc))
