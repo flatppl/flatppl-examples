@@ -1,0 +1,58 @@
+%%%
+# Colloidal relaxation near the glass transition
+
+## Paper
+
+Weeks et al. (2000). [Three-dimensional direct imaging of structural relaxation near the colloidal glass transition](https://doi.org/10.1126/science.287.5453.627). The [Weeks lab data archive](https://faculty.college.emory.edu/sites/weeks/data/mono.html) supplies the measured particle tracks.
+
+## Published results
+
+| Quantity | Published result near 1,000 s | Source |
+| --- | ---: | --- |
+| Horizontal mean-square displacement at $\phi=0.46$, `msd_liquid_um2` | About $0.35$ µm² | Fig. 1A |
+| At $\phi=0.56$, `msd_supercooled_um2` | About $0.01$ µm² | Fig. 1A |
+| At $\phi=0.61$, `msd_glass_um2` | About $0.002$ µm² | Fig. 1A |
+| Non-Gaussian parameter $\alpha_2$ at $\phi=0.56$ | Peaks near 2.4 at 1,000 s | Fig. 1B and Fig. 3 |
+
+## Model
+
+Match particle IDs across displacements of 1,000 s, 1,008 s and 960 s for the three concentrations. Use the horizontal component as in Fig. 1. Estimate the covariance of the log mean squared displacement and log of $1+\alpha_2$ by resampling blocks of nearby particles and three consecutive displacement windows.
+
+Use the bootstrap covariance in a Gaussian likelihood for the two summaries per concentration. Sample `Pi_post` with NUTS and show the three `alpha2_*` quantities under **Generated**. This compares motion at a common time, using the public tracks and the paper's moment definition.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  log_moments = cartpow(reals, 6),
+  covariance = cartpow(cartpow(reals, 6), 6),
+))
+whiten = inv(lower_cholesky(rowstack(data.covariance)))
+
+msd_liquid_um2 ~ LogNormal(log(0.1), 2.0)
+msd_supercooled_um2 ~ LogNormal(log(0.1), 2.0)
+msd_glass_um2 ~ LogNormal(log(0.1), 2.0)
+log_kurtosis_liquid ~ Normal(0.0, 1.0)
+log_kurtosis_supercooled ~ Normal(0.0, 1.0)
+log_kurtosis_glass ~ Normal(0.0, 1.0)
+
+mean_summary = [log(msd_liquid_um2), log_kurtosis_liquid, log(msd_supercooled_um2),
+  log_kurtosis_supercooled, log(msd_glass_um2), log_kurtosis_glass]
+observed ~ Normal.(whiten * mean_summary, 1.0)
+Pi_prior = lawof(record(msd_liquid_um2 = msd_liquid_um2,
+  msd_supercooled_um2 = msd_supercooled_um2, msd_glass_um2 = msd_glass_um2,
+  log_kurtosis_liquid = log_kurtosis_liquid, log_kurtosis_supercooled = log_kurtosis_supercooled,
+  log_kurtosis_glass = log_kurtosis_glass))
+K_model = kernelof(record(observed = observed), msd_liquid_um2, msd_supercooled_um2,
+  msd_glass_um2, log_kurtosis_liquid, log_kurtosis_supercooled, log_kurtosis_glass)
+L = likelihoodof(K_model, record(observed = whiten * data.log_moments))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(msd_liquid_um2 = posreals, msd_supercooled_um2 = posreals,
+  msd_glass_um2 = posreals, log_kurtosis_liquid = reals, log_kurtosis_supercooled = reals,
+  log_kurtosis_glass = reals)
+Pi_post_input = record(msd_liquid_um2 = 0.33, msd_supercooled_um2 = 0.01, msd_glass_um2 = 0.002,
+  log_kurtosis_liquid = 0.4, log_kurtosis_supercooled = 1.3, log_kurtosis_glass = 0.8)
+
+alpha2_liquid = expm1(log_kurtosis_liquid)
+alpha2_supercooled = expm1(log_kurtosis_supercooled)
+alpha2_glass = expm1(log_kurtosis_glass)
+liquid_to_supercooled_msd_ratio = msd_liquid_um2 / msd_supercooled_um2

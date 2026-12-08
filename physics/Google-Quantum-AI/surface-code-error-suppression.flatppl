@@ -1,0 +1,73 @@
+%%%
+# Logical error suppression in the Willow surface code
+
+## Paper
+
+Google Quantum AI (2025). [Quantum error correction below the surface code threshold](https://doi.org/10.1038/s41586-024-08449-y). The [public Willow archive](https://doi.org/10.5281/zenodo.13273331) supplies the observed flips and the Libra decoder predictions.
+
+## Published results
+
+| Quantity | Published result (Libra) | Source |
+| --- | ---: | --- |
+| Distance 3 error per cycle, `error_d3_permille` | $7.12\pm0.06$ per thousand | Table S1 |
+| Distance 5 error per cycle, `error_d5_permille` | $3.49\pm0.04$ per thousand | Table S1 |
+| Distance 7 error per cycle, `error_d7_permille` | $1.71\pm0.03$ per thousand | Table S1 |
+| Error suppression for increasing distance by two, `suppression_factor` | $2.04\pm0.02$ | Fig. 1d and text |
+
+## Model
+
+Count a logical error when the released Libra prediction disagrees with the measured flip. Following Supplementary §VI.1, fit the log fidelity from 10 to 250 cycles separately in each patch and basis. The data reduction records the shot-noise-weighted sums for each fit. Inflate its variance when the residuals exceed shot noise. Average the rates at each distance and propagate the inflated variances to the averages.
+
+Use a Gaussian likelihood for the three rate estimates and weak log-normal priors for the rates. For each draw, estimate the suppression factor with a weighted log-linear fit across distances, using the published weighting rule with the observed rate estimates.
+
+Sample `Pi_post` with NUTS. Read the three error rates in the table and show `suppression_factor` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  time_ss = cartpow(posreals, 28),
+  time_fidelity_sp = cartpow(reals, 28),
+  fidelity_ss = cartpow(posreals, 28),
+))
+
+# Fit log fidelity against time in steps of 100 cycles.
+slopes = data.time_fidelity_sp ./ data.time_ss
+chi_squared = data.fidelity_ss .- slopes .* data.time_fidelity_sp
+slope_variances = max.(1.0, chi_squared ./ 11.0) ./ data.time_ss
+patch_rates = -500.0 .* expm1.(slopes ./ 100.0)
+patch_variances = 25.0 .* exp.(2.0 .* slopes ./ 100.0) .* slope_variances
+
+center(x, w) = x .- sum(w .* x) / sum(w)
+group_stats(rates, variances, count) = [sum(rates) / count, sqrt(sum(variances)) / count]
+d3_patches = indicesof(zeros(18))
+d5_patches = 18 .+ indicesof(zeros(8))
+d7_patches = [27, 28]
+d3 = group_stats(patch_rates[d3_patches], patch_variances[d3_patches], 18)
+d5 = group_stats(patch_rates[d5_patches], patch_variances[d5_patches], 8)
+d7 = group_stats(patch_rates[d7_patches], patch_variances[d7_patches], 2)
+rates = [d3[1], d5[1], d7[1]]
+rate_se = [d3[2], d5[2], d7[2]]
+
+error_d3_permille ~ LogNormal(log(5.0), 1.0)
+error_d5_permille ~ LogNormal(log(5.0), 1.0)
+error_d7_permille ~ LogNormal(log(5.0), 1.0)
+expected_rates = [error_d3_permille, error_d5_permille, error_d7_permille]
+measured_rates ~ Normal.(expected_rates, rate_se)
+
+Pi_prior = lawof(record(error_d3_permille = error_d3_permille, error_d5_permille = error_d5_permille,
+  error_d7_permille = error_d7_permille))
+K_model = kernelof(record(measured_rates = measured_rates),
+  error_d3_permille, error_d5_permille, error_d7_permille)
+L = likelihoodof(K_model, record(measured_rates = rates))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(error_d3_permille = posreals, error_d5_permille = posreals, error_d7_permille = posreals)
+Pi_post_input = record(error_d3_permille = 7.0, error_d5_permille = 3.5, error_d7_permille = 1.7)
+
+distance_weights = (rates ./ rate_se).^2
+centered_distance = center([2.0, 3.0, 4.0], distance_weights)
+regression_weights = -1.0 .* distance_weights .* centered_distance ./ sum(distance_weights .* centered_distance.^2)
+weight_d3 = regression_weights[1]
+weight_d5 = regression_weights[2]
+weight_d7 = regression_weights[3]
+suppression_factor = exp(weight_d3 * log(error_d3_permille) +
+  weight_d5 * log(error_d5_permille) + weight_d7 * log(error_d7_permille))

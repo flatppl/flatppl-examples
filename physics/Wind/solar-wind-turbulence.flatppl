@@ -1,0 +1,71 @@
+%%%
+# The outer scale of solar-wind turbulence measured by Wind
+
+## Paper
+
+Wicks et al. (2013). [Alignment and scaling of large-scale fluctuations in solar wind turbulence](https://ntrs.nasa.gov/citations/20120016842). The [NASA Wind archive](https://wind.nasa.gov/data_sources.php) supplies the magnetic-field, proton-velocity, and density observations for days 13–19 of 2008.
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Magnetic outer scale, `outer_scale_s` | About 2,000 s | Fig. 1, outer-scale estimate |
+| Magnetic inertial-range spectral index, `magnetic_spectral_index` | About $5/3$ | Fig. 1 and text |
+| Velocity inertial-range spectral index, `velocity_spectral_index` | About $3/2$ | Fig. 1 and text |
+| Magnetic structure-function slope at long lags, `magnetic_long_slope` | Near zero | Fig. 1 and text |
+
+## Model
+
+Form second-order structure functions perpendicular to the local mean magnetic field, following Eqs. 1–4. Convert the field to Alfvén-speed units using the measured proton density.
+
+Estimate the inertial slopes at lags up to 200 s, a decade below the reported turnover. Start the magnetic fit at 6 s and the velocity fit at 15 s to reduce the effect of velocity quantization. Use a Gaussian likelihood for the two spectral index estimates with their joint leave-one-day-out jackknife covariance.
+
+Fit the magnetic turnover to longer lags, from 225 s to 8.6 h. The likelihood uses a diagonal approximation to the jackknife covariance across these lags and treats the two lag bands as independent.
+
+Sample `Pi_post` with NUTS. Read both spectral indices in the table and show `outer_scale_s` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  outer_lag_s = cartpow(posreals, 16),
+  outer_log_magnetic = cartpow(reals, 16),
+  outer_log_magnetic_se = cartpow(posreals, 16),
+  spectral_indices = cartpow(reals, 2),
+  spectral_index_covariance = cartpow(cartpow(reals, 2), 2),
+))
+
+log_lag = log.(data.outer_lag_s ./ 2000.0)
+whiten_indices = inv(lower_cholesky(rowstack(data.spectral_index_covariance)))
+transition_width = 0.25
+log_structure(lag_from_break, level, long_slope, short_slope) =
+  level + long_slope * lag_from_break -
+  (short_slope - long_slope) * transition_width * log1p(exp(-lag_from_break / transition_width))
+
+log_outer_scale ~ Normal(0.0, 1.0)
+magnetic_log_level ~ Normal(8.0, 2.0)
+magnetic_long_slope ~ Normal(0.0, 0.4)
+magnetic_pre_break_slope ~ Normal(0.5, 0.4)
+magnetic_spectral_index ~ Normal(1.5, 0.4)
+velocity_spectral_index ~ Normal(1.5, 0.4)
+
+lag_from_break = log_lag .- log_outer_scale
+magnetic_mean = log_structure.(lag_from_break, magnetic_log_level, magnetic_long_slope, magnetic_pre_break_slope)
+observed_magnetic ~ Normal.(magnetic_mean, data.outer_log_magnetic_se)
+observed_indices ~ Normal.(whiten_indices * [magnetic_spectral_index, velocity_spectral_index], 1.0)
+
+Pi_prior = lawof(record(log_outer_scale = log_outer_scale,
+  magnetic_log_level = magnetic_log_level, magnetic_long_slope = magnetic_long_slope,
+  magnetic_pre_break_slope = magnetic_pre_break_slope, magnetic_spectral_index = magnetic_spectral_index,
+  velocity_spectral_index = velocity_spectral_index))
+K_model = kernelof(record(magnetic = observed_magnetic, indices = observed_indices),
+  log_outer_scale, magnetic_log_level, magnetic_long_slope, magnetic_pre_break_slope,
+  magnetic_spectral_index, velocity_spectral_index)
+L = likelihoodof(K_model, record(magnetic = data.outer_log_magnetic,
+  indices = whiten_indices * data.spectral_indices))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(log_outer_scale = reals, magnetic_log_level = reals, magnetic_long_slope = reals,
+  magnetic_pre_break_slope = reals, magnetic_spectral_index = reals, velocity_spectral_index = reals)
+Pi_post_input = record(log_outer_scale = 0.0, magnetic_log_level = 8.0, magnetic_long_slope = 0.0,
+  magnetic_pre_break_slope = 0.6, magnetic_spectral_index = 1.6, velocity_spectral_index = 1.5)
+
+outer_scale_s = 2000.0 * exp(log_outer_scale)

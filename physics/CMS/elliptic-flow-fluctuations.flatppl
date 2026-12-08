@@ -1,0 +1,78 @@
+%%%
+# Event-by-event elliptic flow in CMS lead–lead collisions
+
+## Paper
+
+CMS Collaboration (2019). [Non-Gaussian elliptic-flow fluctuations in PbPb collisions at 5.02 TeV](https://arxiv.org/abs/1711.05594). [HEPData](https://www.hepdata.net/record/ins1636197) supplies the unfolded distribution and the published fit values.
+
+## Published results
+
+| Quantity, 30–35% centrality | Published result (statistical, systematic) | Source |
+| --- | ---: | --- |
+| Flow response coefficient, `k2` | $0.377\pm0.002\pm0.030$ | Fig. 5, HEPData Table 12 |
+| Mean geometry parameter, `epsilon0` | $0.229\pm0.001\pm0.016$ | Fig. 5, Table 13 |
+| Fluctuation parameter, `alpha` | $41.6\pm0.4\pm7.5$ | Fig. 5, Table 14 |
+| Reaction-plane skewness estimate | $-0.159\pm0.005\pm0.029$ | Fig. 4, Table 11 |
+
+## Model
+
+Fit the 30–35% centrality unfolded $p(v_2)$ histogram with the elliptic power law and the Bessel–Gaussian model. Use the published per-bin errors in quadrature. The released table supplies marginal uncertainties, so this fit uses a diagonal covariance. Approximate bin means by densities at bin centers. The priors put the flow location and spread on the scale of the histogram.
+
+Sample `Pi_post` with NUTS for the elliptic power model. Show `k2`, `epsilon0` and `alpha` under **Generated**. Select `Pi_bessel` to fit the comparison distribution. `observed_skewness` evaluates the paper's cumulant formula on the published histogram.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("flow-data.json", cartprod(
+  flow = cartpow(posreals, 59),
+  density = cartpow(posreals, 59),
+  sd = cartpow(posreals, 59),
+))
+
+# Midpoint quadrature of the even, periodic angular integrand.
+angles = linspace(0.5, 23.5, 24) .* (3.141592653589793 / 24.0)
+cosine = cos.(angles)
+elliptic_log_integrand(e, mean_e, concentration) = -(2.0 * concentration + 1.0) .* log1p.(-e * mean_e .* cosine)
+elliptic_density(e, response, mean_e, concentration) = (2.0 * concentration * e / response) * exp(
+  (concentration + 0.5) * log1p(-mean_e^2) + (concentration - 1.0) * log1p(-e^2) +
+  logsumexp(elliptic_log_integrand(e, mean_e, concentration)) - log(24.0),
+)
+
+response_fraction ~ Beta(2.0, 3.0)
+location_fraction ~ Beta(3.0, 3.0)
+spread_fraction ~ Beta(3.0, 3.0)
+k2 = 0.24 + 0.41 * response_fraction
+epsilon0 = (0.055 + 0.070 * location_fraction) / (0.24 + 0.41 * response_fraction)
+alpha = 0.5 * ((0.24 + 0.41 * response_fraction) / (0.025 + 0.030 * spread_fraction))^2
+elliptic_prediction = elliptic_density.(data.flow ./ k2, k2, epsilon0, alpha)
+observed_elliptic ~ Normal.(elliptic_prediction, data.sd)
+Pi_prior = lawof(record(response_fraction = response_fraction, location_fraction = location_fraction, spread_fraction = spread_fraction))
+K_elliptic = kernelof(record(density = observed_elliptic), response_fraction, location_fraction, spread_fraction)
+L_elliptic = likelihoodof(K_elliptic, record(density = data.density))
+Pi_post = bayesupdate(L_elliptic, Pi_prior)
+unit_interval = interval(0.0, 1.0)
+Pi_post_domain = cartprod(response_fraction = unit_interval, location_fraction = unit_interval, spread_fraction = unit_interval)
+Pi_post_input = record(response_fraction = 0.35, location_fraction = 0.45, spread_fraction = 0.53)
+
+bessel_location ~ Uniform(interval(0.02, 0.16))
+bessel_spread ~ Uniform(interval(0.018, 0.09))
+bessel_log_integrand(v, location, sd) = (-v * location / sd^2) .* (1.0 .- cosine)
+bessel_density(v, location, sd) = (v / sd^2) * exp(
+  -0.5 * ((v - location) / sd)^2 + logsumexp(bessel_log_integrand(v, location, sd)) - log(24.0),
+)
+bessel_prediction = bessel_density.(data.flow, bessel_location, bessel_spread)
+observed_bessel ~ Normal.(bessel_prediction, data.sd)
+Pi_bessel_prior = lawof(record(bessel_location = bessel_location, bessel_spread = bessel_spread))
+K_bessel = kernelof(record(density = observed_bessel), bessel_location, bessel_spread)
+L_bessel = likelihoodof(K_bessel, record(density = data.density))
+Pi_bessel = bayesupdate(L_bessel, Pi_bessel_prior)
+Pi_bessel_domain = cartprod(bessel_location = interval(0.02, 0.16), bessel_spread = interval(0.018, 0.09))
+Pi_bessel_input = record(bessel_location = 0.088, bessel_spread = 0.037)
+
+moment(power) = sum(data.density .* data.flow.^power) / sum(data.density)
+m2 = moment(2)
+m4 = moment(4)
+m6 = moment(6)
+v22 = sqrt(m2)
+v24 = (2.0 * m2^2 - m4)^0.25
+v26 = ((m6 - 9.0 * m4 * m2 + 12.0 * m2^3) / 4.0)^(1.0 / 6.0)
+observed_skewness = -6.0 * sqrt(2.0) * v24^2 * (v24 - v26) / (v22^2 - v24^2)^1.5
