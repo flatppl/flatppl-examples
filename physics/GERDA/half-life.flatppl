@@ -1,0 +1,65 @@
+%%%
+# GERDA combined neutrinoless double-beta decay search
+
+## Paper
+
+GERDA Collaboration (2020). [Final Results of GERDA on the Search for Neutrinoless Double-Beta Decay](https://arxiv.org/abs/2009.06079). The [supplement](https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.125.252502) supplies the Phase II event list and detector partitions. [GERDA (2019), Figure S12](https://arxiv.org/pdf/1909.02726#page=37) supplies the Phase I posterior.
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| 90% lower limit on `half_life_1e26_years`, prior flat in decay rate before observing Phase I | 1.4 in units of $10^{26}$ yr | 2020 paper, Bayesian analysis |
+| Phase II background index, `background_1e4` | $5.2^{+1.6}_{-1.3}$ in units of $10^{-4}$ counts per keV kg yr | 2020 paper, frequentist fit |
+
+## Model
+
+Use the unbinned extended likelihood of the 13 Phase II events. Each event uses its partition's energy resolution and efficiency. The integral of the flat background covers 240 keV after the two veto windows. The signal is a Gaussian at the $^{76}$Ge decay energy. Fix the calibrations at the published point estimates.
+
+Use the Phase I marginalized posterior from Figure S12 as the prior on the shared decay rate, as in the collaboration's sequential Bayesian analysis. Interpolate the recovered log density. The rate range covers the part of the plotted curve with appreciable mass after the Phase II update. Use a uniform prior on the Phase II background index up to $0.01$ counts per keV kg yr.
+
+Sample `Pi_post` with NUTS. Enable `half_life_1e26_years` under **Generated** and show quantile `0.10` in the summary table.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  energy_kev = cartpow(reals, 13),
+  efficiency = cartpow(posreals, 13),
+  fwhm_kev = cartpow(posreals, 13),
+  total_exposure_kg_yr = posreals,
+  effective_exposure_kg_yr = posreals,
+  events_per_kg_yr_at_reference_rate = posreals,
+  phase_i_log_density_relative = cartpow(reals, 321),
+))
+
+rate_domain = interval(0.0, 8.0)
+background_domain = interval(0.0, 100.0)
+decay_rate_1e26 ~ Uniform(rate_domain)
+background_1e4 ~ Uniform(background_domain)
+
+# Linear interpolation on the 0.025-spaced rate grid.
+interpolate_cell(values, bin, offset) = values[bin] + offset * (values[bin + 1] - values[bin])
+grid_coordinate = 40.0 * decay_rate_1e26
+left_grid_index = min(floor(grid_coordinate), 319)
+phase_i_score = interpolate_cell(data.phase_i_log_density_relative, left_grid_index + 1,
+  grid_coordinate - left_grid_index)
+
+decay_energy_kev = 2039.061
+gaussian_sd_kev = data.fwhm_kev ./ sqrt(8.0 * log(2.0))
+standardized_energy = (data.energy_kev .- decay_energy_kev) ./ gaussian_sd_kev
+signal_density = exp.(-0.5 .* standardized_energy.^2) ./ (sqrt(2.0 * 3.141592653589793) .* gaussian_sd_kev)
+decay_events_per_kg_yr = data.events_per_kg_yr_at_reference_rate * decay_rate_1e26
+background_per_kev_kg_yr = 0.0001 * background_1e4
+event_rate = (decay_events_per_kg_yr .* data.efficiency .* signal_density) .+ background_per_kev_kg_yr
+expected_signal = decay_events_per_kg_yr * data.effective_exposure_kg_yr
+expected_background = background_per_kev_kg_yr * 240.0 * data.total_exposure_kg_yr
+phase_ii_score = sum(log.(event_rate)) - expected_signal - expected_background
+
+score_observation = logweighted(phase_i_score + phase_ii_score, Dirac(0))
+Pi_post_domain = cartprod(decay_rate_1e26 = rate_domain, background_1e4 = background_domain)
+Pi_prior = lawof(record(decay_rate_1e26 = decay_rate_1e26, background_1e4 = background_1e4))
+L = likelihoodof(functionof(score_observation, decay_rate_1e26, background_1e4), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_input = record(decay_rate_1e26 = 0.25, background_1e4 = 5.2)
+
+half_life_1e26_years = 1.0 / decay_rate_1e26

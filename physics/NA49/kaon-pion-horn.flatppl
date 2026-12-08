@@ -1,0 +1,59 @@
+%%%
+# The kaon-to-pion horn in the NA49 energy scan
+
+## Paper
+
+NA49 Collaboration (2008). [Pion and kaon production in central Pb+Pb collisions at 20A and 30A GeV](https://arxiv.org/abs/0710.0118). The earlier [40A, 80A and 158A GeV measurement](https://arxiv.org/abs/nucl-ex/0205002) supplies the high-energy yields.
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Full-phase-space $K^+/\pi^+$ at 20 GeV per nucleon, `ratio_20a` | 0.214 | 2008 paper, Table I and Fig. 4(a) |
+| At 30 GeV per nucleon, `ratio_30a` | 0.220 | 2008 paper, Table I and Fig. 4(a) |
+| At 40 GeV per nucleon, `ratio_40a` | 0.204 | 2008 paper, Fig. 4(a) and pion yield correction |
+| At 80 GeV per nucleon, `ratio_80a` | 0.178 | 2008 paper, Fig. 4(a) and pion yield correction |
+| At 158 GeV per nucleon, `ratio_158a` | 0.173 | 2008 paper, Fig. 4(a) and pion yield correction |
+
+## Model
+
+Infer the five yield ratios from the measured mean kaon and pion multiplicities. Recalculate the high-energy positive-pion yields from the negative-pion yields using the charge ratios specified in the 2008 paper. Propagate the statistical and systematic errors into Gaussian errors on the log ratios. This approximation treats the quoted yield errors as independent and symmetrizes the 30A GeV kaon systematic.
+
+Sample `Pi_post` with NUTS. The generated `drop_after_30a` measures the fall from 30A to 158A GeV, and `peak_over_neighbors` compares 30A with its nearest measured energies.
+%%%
+flatppl_compat = "0.1"
+
+# The five entries are in order of increasing beam energy.
+beam_energy_per_nucleon_gev = [20.0, 30.0, 40.0, 80.0, 158.0]
+pion_scale = [1.0, 1.0, 0.90, 0.91, 0.93]
+pion_yield = pion_scale .* [190.0, 241.0, 322.0, 474.0, 639.0]
+pion_stat = pion_scale .* [1.0, 1.0, 3.0, 5.0, 17.0]
+pion_syst = pion_scale .* [9.0, 12.0, 16.0, 23.0, 31.0]
+kaon_yield = [40.7, 52.9, 59.1, 76.9, 103.0]
+kaon_stat = [0.7, 0.9, 1.9, 2.0, 5.0]
+kaon_syst = [2.2, 3.25, 3.0, 4.0, 5.0]
+log_ratio_data = log.(kaon_yield ./ pion_yield)
+log_ratio_sd = sqrt.((kaon_stat ./ kaon_yield).^2 .+ (kaon_syst ./ kaon_yield).^2 .+
+  (pion_stat ./ pion_yield).^2 .+ (pion_syst ./ pion_yield).^2)
+
+ratio_20a ~ Beta(2, 8)
+ratio_30a ~ Beta(2, 8)
+ratio_40a ~ Beta(2, 8)
+ratio_80a ~ Beta(2, 8)
+ratio_158a ~ Beta(2, 8)
+ratios = [ratio_20a, ratio_30a, ratio_40a, ratio_80a, ratio_158a]
+observed_log_ratio ~ Normal.(log.(ratios), log_ratio_sd)
+
+Pi_prior = lawof(record(ratio_20a = ratio_20a, ratio_30a = ratio_30a, ratio_40a = ratio_40a,
+  ratio_80a = ratio_80a, ratio_158a = ratio_158a))
+K_model = kernelof(record(observed_log_ratio = observed_log_ratio), ratio_20a, ratio_30a,
+  ratio_40a, ratio_80a, ratio_158a)
+L = likelihoodof(K_model, record(observed_log_ratio = log_ratio_data))
+Pi_post = bayesupdate(L, Pi_prior)
+ratio_domain = interval(0.0, 1.0)
+Pi_post_domain = cartprod(ratio_20a = ratio_domain, ratio_30a = ratio_domain, ratio_40a = ratio_domain,
+  ratio_80a = ratio_domain, ratio_158a = ratio_domain)
+Pi_post_input = record(ratio_20a = 0.21, ratio_30a = 0.22, ratio_40a = 0.20, ratio_80a = 0.18, ratio_158a = 0.17)
+
+drop_after_30a = ratio_30a - ratio_158a
+peak_over_neighbors = ratio_30a - max(ratio_20a, ratio_40a)
