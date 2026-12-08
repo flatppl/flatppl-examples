@@ -1,0 +1,68 @@
+%%%
+# JADE and the running of the strong coupling
+
+## Paper
+
+JADE Collaboration (2009). [Determination of the Strong Coupling from Hadronic Event Shapes and NNLO QCD Predictions using JADE Data](https://arxiv.org/abs/0810.1389).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Strong coupling at the Z mass, `alpha_at_z` | $0.1172 \pm 0.0051$ | Eq. 5, NNLO+NLLA |
+| Fit probabilities for QCD running and constant coupling, respectively | $0.39$ and $0.0099$ | Fig. 2 and §5.4, NNLO+NLLA |
+
+## Model
+
+Fit the six NNLO+NLLA coupling measurements in Table 5. Treat statistical errors as independent, use the smaller variance for experimental covariances, and model hadronization and theory as separate fully correlated systematic errors across energies. This approximates the cross-energy covariance available to the original analysis.
+
+Evolve the coupling from the Z mass with the four-loop QCD beta function for five active quark flavours. Sample `Pi_post` with NUTS and show `alpha_at_z` under **Generated** for the comparison with Eq. 5. Sample `Pi_running` and show `running_strength` to compare with constant coupling (zero) and QCD running (one).
+%%%
+flatppl_compat = "0.1"
+ode = load_module(
+  "https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/src/explicit.flatppl",
+)
+
+energy_gev = [14.0, 22.0, 34.6, 35.0, 38.3, 43.8]
+observed_alpha = [0.1605, 0.1456, 0.1367, 0.1412, 0.1388, 0.1297]
+stat_sd = [0.0044, 0.0036, 0.0011, 0.0009, 0.0030, 0.0019]
+exp_sd = [0.0065, 0.0033, 0.0023, 0.0032, 0.0043, 0.0028]
+hadronization_sd = [0.0148, 0.0077, 0.0046, 0.0049, 0.0042, 0.0033]
+theory_sd = [0.0073, 0.0048, 0.0040, 0.0047, 0.0048, 0.0034]
+
+exp_variance = exp_sd.^2
+exp_covariance_row(variance) = min.(variance, exp_variance)
+exp_covariance = rowstack(exp_covariance_row.(exp_variance))
+covariance = diagmat(stat_sd.^2) + exp_covariance + self_outer(hadronization_sd) + self_outer(theory_sd)
+whitening = inv(lower_cholesky(covariance))
+whitened_data = whitening * observed_alpha
+
+z_mass_gev = 91.1876
+four_pi = 12.566370614359172
+# Evolve u = 4π/α with respect to log(Q²). Its derivative varies slowly.
+inverse_beta(t, u, p) = 7.666666666666667 + (38.66666666666667 + (180.9074074074074 + 4826.156328790895 / u) / u) / u
+run_coupling(energy, alpha_z, strength) = four_pi / ode.rk4_step(
+  inverse_beta, 0.0, four_pi / alpha_z, 2.0 * strength * log(energy / z_mass_gev), 0.0,
+)
+whitened_prediction(alpha_z, strength) = whitening * run_coupling.(energy_gev, alpha_z, strength)
+
+unit_interval = interval(0.0, 1.0)
+alpha_fraction ~ Beta(3.0, 3.0)
+alpha_at_z = 0.08 + 0.07 * alpha_fraction
+whitened_qcd ~ Normal.(whitened_prediction(alpha_at_z, 1.0), 1.0)
+Pi_prior = lawof(record(alpha_fraction = alpha_fraction))
+K_qcd = kernelof(record(whitened = whitened_qcd), alpha_fraction)
+L_qcd = likelihoodof(K_qcd, record(whitened = whitened_data))
+Pi_post = bayesupdate(L_qcd, Pi_prior)
+Pi_post_domain = cartprod(alpha_fraction = unit_interval)
+Pi_post_input = record(alpha_fraction = (0.117 - 0.08) / 0.07)
+
+running_fraction ~ Beta(2.0, 2.0)
+running_strength = -0.5 + 2.2 * running_fraction
+whitened_running ~ Normal.(whitened_prediction(alpha_at_z, running_strength), 1.0)
+Pi_running_prior = lawof(record(alpha_fraction = alpha_fraction, running_fraction = running_fraction))
+K_running = kernelof(record(whitened = whitened_running), alpha_fraction, running_fraction)
+L_running = likelihoodof(K_running, record(whitened = whitened_data))
+Pi_running = bayesupdate(L_running, Pi_running_prior)
+Pi_running_domain = cartprod(alpha_fraction = unit_interval, running_fraction = unit_interval)
+Pi_running_input = record(alpha_fraction = (0.117 - 0.08) / 0.07, running_fraction = (0.7 + 0.5) / 2.2)

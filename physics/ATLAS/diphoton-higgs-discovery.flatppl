@@ -1,0 +1,66 @@
+%%%
+# The ATLAS diphoton excess in the 2012 Higgs discovery data
+
+## Paper
+
+ATLAS Collaboration (2012). [Observation of a new particle in the search for the Standard Model Higgs boson with the ATLAS detector at the LHC](https://arxiv.org/abs/1207.7214).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Diphoton mass at maximum local significance | 126.5 GeV | Table 7, combined 7 and 8 TeV diphoton categories |
+
+## Model
+
+Fit the unweighted 2 GeV mass bins in Figure 4(a). `prepare-diphoton-counts.py` extracts and rounds counts from the PDF's vector markers. The y coordinates resolve counts to a few events per bin, well below the Poisson errors. The signal integrates a Gaussian across each bin. The continuum integrates a fourth-order Bernstein polynomial with positive coefficients.
+
+The fit estimates the mass near the observed excess. ATLAS used an unbinned likelihood across ten event categories for its discovery statistic. This inclusive spectrum supports a local Bayesian mass fit.
+
+Sample `Pi_post` with NUTS. Read `mass_gev` in the summary table.
+%%%
+flatppl_compat = "0.1"
+
+observed_counts_data = [
+  3631, 3397, 3341, 3150, 2986, 2821, 2722, 2609, 2453, 2259,
+  2202, 2176, 2116, 2059, 1882, 1791, 1674, 1605, 1501, 1397,
+  1393, 1263, 1276, 1163, 1142, 1120, 964, 994, 1020, 934,
+]
+left_edge = linspace(100.0, 158.0, 30)
+right_edge = left_edge .+ 2.0
+u_left = (left_edge .- 100.0) ./ 60.0
+u_right = (right_edge .- 100.0) ./ 60.0
+
+# Cumulative integrals of the five normalized Bernstein basis densities.
+basis_0(x) = 1.0 - (1.0 - x)^5
+basis_1(x) = x^2 * (10.0 + x * (-20.0 + x * (15.0 - 4.0 * x)))
+basis_2(x) = x^3 * (10.0 + x * (-15.0 + 6.0 * x))
+basis_3(x) = x^4 * (5.0 - 4.0 * x)
+basis_4(x) = x^5
+bin_0 = basis_0.(u_right) .- basis_0.(u_left)
+bin_1 = basis_1.(u_right) .- basis_1.(u_left)
+bin_2 = basis_2.(u_right) .- basis_2.(u_left)
+bin_3 = basis_3.(u_right) .- basis_3.(u_left)
+bin_4 = basis_4.(u_right) .- basis_4.(u_left)
+
+mass_domain = interval(120.0, 132.0)
+mass_gev ~ Uniform(mass_domain)
+resolution_gev ~ LogNormal(log(1.8), 0.30)
+signal_yield ~ LogNormal(log(300.0), 1.0)
+log_background ~ iid(Normal(log(12000.0), 0.8), 5)
+
+signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
+  invprobit.((left_edge .- mass_gev) ./ resolution_gev)
+bkg = exp.(log_background)
+background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
+observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
+
+Pi_prior = lawof(record(mass_gev = mass_gev, resolution_gev = resolution_gev,
+  signal_yield = signal_yield, log_background = log_background))
+K_model = kernelof(record(observed_counts = observed_counts), mass_gev, resolution_gev, signal_yield, log_background)
+L = likelihoodof(K_model, record(observed_counts = observed_counts_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_gev = mass_domain, resolution_gev = posreals, signal_yield = posreals,
+  log_background = cartpow(reals, 5))
+Pi_post_input = record(mass_gev = 126.5, resolution_gev = 1.8, signal_yield = 300.0,
+  log_background = log.([22000.0, 15500.0, 9700.0, 7400.0, 5500.0]))

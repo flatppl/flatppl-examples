@@ -17,11 +17,15 @@
 
 Recover the 175 fitted amplitudes and standard errors from the vector graphics in Fig. 7. These are sufficient statistics for the paper's Gaussian likelihood of signal amplitude at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). Its posterior is a normal distribution truncated at zero. Evaluate its quantile at each mass and compare with the observed limits recovered from Fig. 8.
 
+The sampling prior cuts off at $20\times10^{-4}$, well above the supported power at every mass.
+
 The scan conditions on each mass separately. Adjacent fits use overlapping spectrum bins. The coupling curve in Fig. 9 requires a frequency-dependent conversion to axion–photon coupling. This example tests the power limits in Fig. 8. The 190 processed spectrum bins recovered from Fig. 6 are visible in `observed_spectrum`.
 
 ## Playground
 
-View `power_limit_scan` for the curves and `scan_comparison` for the full-scan error. Change `mass_bin` to an integer from 1 through 175 to select a mass. Sample `Pi_post` with NUTS and show quantile `0.95` to compare with `selected_mass`. Power excesses and their limits are in units of $10^{-4}$.
+Sample `Pi_post` with NUTS and show quantile `0.95` in the summary table. Read it on the `signal_power_1e4` row in units of $10^{-4}$. It should be close to 1.954 at the default mass. Enable `power_fraction_of_published_limit` under **Generated** to compare in any posterior pane. Its 95th percentile should be close to one.
+
+Change `mass_bin` to an integer from 1 through 175 to select another mass. View `power_limit_scan` for the full scan.
 %%%
 flatppl_compat = "0.1"
 
@@ -66,11 +70,14 @@ selected_mass = record(
   published_a95_1e4 = data.published_a95_1e4[mass_bin],
 )
 
-signal_power_1e4 = elementof(posreals)
-Pi_post_domain = cartprod(signal_power_1e4 = posreals)
-Pi_prior = Lebesgue(Pi_post_domain)
+power_domain = interval(0.0, 20.0)
+signal_power_1e4 ~ Uniform(power_domain)
+Pi_post_domain = cartprod(signal_power_1e4 = power_domain)
+Pi_prior = lawof(record(signal_power_1e4 = signal_power_1e4))
 fitted_amplitude_1e4 ~ Normal(signal_power_1e4, selected_mass.amplitude_sd_1e4)
 K_model = kernelof(record(fitted_amplitude_1e4 = fitted_amplitude_1e4), signal_power_1e4)
 L = likelihoodof(K_model, record(fitted_amplitude_1e4 = selected_mass.fitted_amplitude_1e4))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_input = record(signal_power_1e4 = power_quantile(selected_mass.fitted_amplitude_1e4, selected_mass.amplitude_sd_1e4, 0.5))
+published_power_limit_1e4 = selected_mass.published_a95_1e4
+power_fraction_of_published_limit = signal_power_1e4 / published_power_limit_1e4

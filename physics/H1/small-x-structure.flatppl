@@ -1,0 +1,40 @@
+%%%
+# H1 and the rise of the proton structure function at low Bjorken x
+
+## Paper
+
+H1 Collaboration (2001). [On the Rise of the Proton Structure Function F₂ Towards Low x](https://arxiv.org/abs/hep-ex/0108035).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Slope `q2_log_slope` | $0.0481 \pm 0.0013_{\rm stat} \pm 0.0037_{\rm syst}$ | Fig. 3 and text |
+| Scale `lambda_scale_mev` | $292 \pm 20_{\rm stat} \pm 51_{\rm syst}$ MeV | Fig. 3 and text |
+
+## Model
+
+Use the fitted low-$x$ exponents from Table 2 for $Q^2 \ge 3.5\,\mathrm{GeV}^2$. They summarize the first fit to $F_2 \propto x^{-\lambda}$. Model their rise as $\lambda(Q^2) = a\log(Q^2/\Lambda^2)$. Parameterize the intercept at $Q^2=10\,\mathrm{GeV}^2$. Approximate the second-stage covariance using the tabulated total errors. The paper's fit propagates systematic correlations.
+
+Sample `Pi_post` with NUTS and show `lambda_scale_mev` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+q2_gev2 = [3.5, 5.0, 6.5, 8.5, 12.0, 15.0, 20.0, 25.0, 35.0, 45.0, 60.0, 90.0, 120.0, 150.0]
+lambda_data = [0.179, 0.196, 0.202, 0.223, 0.240, 0.250, 0.260, 0.274, 0.286, 0.302, 0.332, 0.304, 0.408, 0.360]
+lambda_error = [0.007, 0.008, 0.009, 0.010, 0.011, 0.010, 0.011, 0.014, 0.016, 0.017, 0.024, 0.040, 0.089, 0.110]
+reference_q2_gev2 = 10.0
+
+lambda_at_reference ~ Normal(0.25, 0.15)
+q2_log_slope ~ LogNormal(log(0.05), 0.9)
+mean_lambda = lambda_at_reference .+ q2_log_slope .* log.(q2_gev2 ./ reference_q2_gev2)
+observed_lambda ~ Normal.(mean_lambda, lambda_error)
+
+Pi_prior = lawof(record(q2_log_slope = q2_log_slope, lambda_at_reference = lambda_at_reference))
+K_model = kernelof(record(observed_lambda = observed_lambda), q2_log_slope, lambda_at_reference)
+L = likelihoodof(K_model, record(observed_lambda = lambda_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(q2_log_slope = posreals, lambda_at_reference = reals)
+Pi_post_input = record(q2_log_slope = 0.05, lambda_at_reference = 0.23)
+
+lambda_scale_mev = 1000.0 * sqrt(reference_q2_gev2) * exp(-lambda_at_reference / (2.0 * q2_log_slope))
