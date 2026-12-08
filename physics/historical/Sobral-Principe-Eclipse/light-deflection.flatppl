@@ -1,0 +1,67 @@
+%%%
+# Deflection of starlight at the 1919 solar eclipse
+
+## Paper
+
+Dyson, Eddington and Davidson (1920). [A determination of the deflection of light by the Sun's gravitational field](https://w.astro.berkeley.edu/~kalas/labs/documents/dyson1920.pdf). [Independent transcription](https://artwaste.land/strata/the-plates-that-were-set-aside/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Solar-limb deflection from the Sobral 4-inch lens, `sobral_deflection_arcsec` | 1.98 ± 0.12 arcsec, probable error | §§21–22 |
+| Solar-limb deflection from Príncipe, `principe_deflection_arcsec` | 1.61 ± 0.30 arcsec, probable error | §37 |
+| General-relativistic prediction | 1.75 arcsec | p. 291 |
+
+## Model
+
+For Sobral, contrast the mean eclipse and comparison positions of each of the seven stars from Table II. Fit scale, translation and orientation terms separately in the two coordinates, using the deflection factors on p. 304. For Príncipe, use the final declination residuals for plates X and W on pp. 323–325. Average each plate's two comparisons and retain the published check-plate reduction and −0.04 arcsec correction. Fit a separate deflection for each instrument. The quoted historical probable errors enclose the middle half of a Gaussian error distribution.
+
+Sample `Pi_post` with NUTS and read the limb deflections directly from the summary table.
+%%%
+flatppl_compat = "0.1"
+
+sobral_star_x = [-1.261, -0.160, 0.334, 0.348, 0.587, 0.860, 1.079]
+sobral_star_y = [-0.160, -1.107, 0.472, 0.360, 1.099, 1.321, -0.328]
+sobral_deflection_x = [-0.587, -0.557, -0.186, -0.222, 0.080, 0.158, 1.540]
+sobral_deflection_y = [0.036, -0.789, 1.336, 1.574, 0.726, 0.589, -0.156]
+
+sobral_x_data = [-0.75714286, -0.53357143, -0.44128571, -0.44957143, -0.39714286, -0.34271429, -0.10485714]
+sobral_y_data = [0.16285714, 0.04257143, 0.42257143, 0.43914286, 0.45357143, 0.45457143, 0.21714286]
+# Subtract a fixed position origin from each plate's average comparison.
+principe_x_data = [0.3495, -0.0555, 0.3240, -0.1845, -0.0135]
+principe_w_data = [-0.0270, -0.3840, 0.1050, -0.3435, 0.1035]
+principe_x_factors = [0.03, -0.69, 1.27, 1.48, 0.74]
+principe_w_factors = [-0.69, 1.27, 1.48, 0.74, 0.62]
+
+sobral_deflection_arcsec ~ Normal(0, 3)
+principe_deflection_arcsec ~ Normal(0, 3)
+sobral_x_terms ~ iid(Normal(0, 0.5), 3)
+sobral_y_terms ~ iid(Normal(0, 0.5), 3)
+principe_offsets ~ iid(Normal(0, 0.5), 2)
+sobral_scatter ~ LogNormal(log(0.01), 0.9)
+principe_scatter ~ Exponential(3)
+
+deflection_revolutions = (15.8 / (50.0 * 6.25)) * sobral_deflection_arcsec
+sobral_prediction(terms, deflection, factors) = terms[1] .+ terms[2] .* sobral_star_x .+
+  terms[3] .* sobral_star_y .+ deflection .* factors
+principe_shift = 0.003 * 184.0 * (principe_deflection_arcsec - 1.71) / 1.75
+sobral_x ~ Normal.(sobral_prediction(sobral_x_terms, deflection_revolutions, sobral_deflection_x), sobral_scatter)
+sobral_y ~ Normal.(sobral_prediction(sobral_y_terms, deflection_revolutions, sobral_deflection_y), sobral_scatter)
+principe_x ~ Normal.(principe_offsets[1] .+ principe_shift .* principe_x_factors, principe_scatter)
+principe_w ~ Normal.(principe_offsets[2] .+ principe_shift .* principe_w_factors, principe_scatter)
+Pi_prior = lawof(record(sobral_deflection_arcsec = sobral_deflection_arcsec, principe_deflection_arcsec = principe_deflection_arcsec,
+  sobral_x_terms = sobral_x_terms, sobral_y_terms = sobral_y_terms, principe_offsets = principe_offsets,
+  sobral_scatter = sobral_scatter, principe_scatter = principe_scatter))
+K_model = kernelof(record(sobral_x = sobral_x, sobral_y = sobral_y, principe_x = principe_x, principe_w = principe_w),
+  sobral_deflection_arcsec, principe_deflection_arcsec, sobral_x_terms, sobral_y_terms, principe_offsets,
+  sobral_scatter, principe_scatter)
+L = likelihoodof(K_model, record(sobral_x = sobral_x_data, sobral_y = sobral_y_data,
+  principe_x = principe_x_data, principe_w = principe_w_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(sobral_deflection_arcsec = reals, principe_deflection_arcsec = reals,
+  sobral_x_terms = cartpow(reals, 3), sobral_y_terms = cartpow(reals, 3), principe_offsets = cartpow(reals, 2),
+  sobral_scatter = posreals, principe_scatter = posreals)
+Pi_post_input = record(sobral_deflection_arcsec = 2.0, principe_deflection_arcsec = 1.6,
+  sobral_x_terms = [-0.47, 0.18, -0.03], sobral_y_terms = [0.23, 0.04, 0.10],
+  principe_offsets = [0.08, 0.0], sobral_scatter = 0.012, principe_scatter = 0.25)

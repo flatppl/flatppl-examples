@@ -1,0 +1,129 @@
+%%%
+# The Sagittarius A* emission ring from EHT visibilities
+
+## Paper
+
+Event Horizon Telescope Collaboration (2022). [First Sagittarius A* Event Horizon Telescope Results. IV. Variability, Morphology, and Black Hole Mass](https://arxiv.org/abs/2311.08697). [Calibrated April 7 HOPS data](https://github.com/eventhorizontelescope/2022-D02-01/tree/main/csv_norm)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Ring diameter, `diameter_microarcsec` | About 57 µas | Figure 33, left |
+| Ring blur FWHM, `ring_width_microarcsec` | About 18 µas | Figure 33, left |
+| Central Gaussian flux fraction, `central_flux_fraction` | About 0.30 | Figure 33, left |
+
+Values are read from the one-dimensional marginals. The paper's combined estimate from many snapshots, full-track fits and images is $51.8 \pm 2.3$ µas (§8.3).
+
+## Model
+
+Fit the same 120-second cross-validation snapshot as Figure 33 (April 7, 12.65 UTC hours, HOPS low band). The model is a Gaussian-blurred ring with three azimuthal modes plus a concentric Gaussian. Coherently average the public complex visibilities within the snapshot. Match the resulting amplitudes with fitted station gains and the closure phases of triangles with adequate signal-to-noise. The beam kernel is a Gaussian approximation to the scattering in [Paper II, Figure 10](https://arxiv.org/abs/2311.08679).
+
+Use the 10 mJy constant refractive-noise approximation from [Paper III, §4.1](https://arxiv.org/abs/2311.09479). Propagate the thermal, residual calibration and refractive noise into the amplitude and phase errors. Use Gaussian priors for the real and imaginary brightness modes and treat the selected closure phases as independent. Bound the diameter to 45–70 µas around the ring scale identified by the first two visibility minima (§4.4). See `prepare-data.py` for the averaging and triangle selection.
+
+Sample `Pi_post` with NUTS and compare the three quantities in the table.
+%%%
+flatppl_compat = "0.1"
+
+baseline_values = cartpow(reals, 21)
+triangle_values = cartpow(reals, 12)
+data = load_data("data.json", cartprod(
+  radial_coordinate = baseline_values,
+  cos1 = baseline_values, sin1 = baseline_values,
+  cos2 = baseline_values, sin2 = baseline_values,
+  cos3 = baseline_values, sin3 = baseline_values,
+  scattering = baseline_values, amplitude = baseline_values, amplitude_sd = baseline_values,
+  left_station = cartpow(integers, 21), right_station = cartpow(integers, 21),
+  closure_ab = cartpow(integers, 12), closure_bc = cartpow(integers, 12),
+  closure_ac = cartpow(integers, 12), closure_cos = triangle_values, closure_sin = triangle_values,
+  closure_variance = triangle_values,
+))
+
+diameter_range = interval(45, 70)
+diameter_microarcsec ~ Uniform(diameter_range)
+ring_width_microarcsec ~ Uniform(interval(1, 40))
+central_flux_fraction ~ Uniform(interval(0, 1))
+central_width_microarcsec ~ Uniform(interval(40, 200))
+total_flux ~ Uniform(interval(0.8, 1.2))
+brightness_modes ~ iid(Normal(0, 0.15), 6)
+standard_log_gains ~ iid(Normal(0, 1), 7)
+
+# For J_m(x), factor out (x/2)^m / m!, then use the power series in z = x²/4.
+# The maximum x in the declared diameter range is below 10.
+bessel_series(order, z) =
+  (1.0 .- (z ./ (1.0 * (order + 1.0))) .*
+  (1.0 .- (z ./ (2.0 * (order + 2.0))) .*
+  (1.0 .- (z ./ (3.0 * (order + 3.0))) .*
+  (1.0 .- (z ./ (4.0 * (order + 4.0))) .*
+  (1.0 .- (z ./ (5.0 * (order + 5.0))) .*
+  (1.0 .- (z ./ (6.0 * (order + 6.0))) .*
+  (1.0 .- (z ./ (7.0 * (order + 7.0))) .*
+  (1.0 .- (z ./ (8.0 * (order + 8.0))) .*
+  (1.0 .- (z ./ (9.0 * (order + 9.0))) .*
+  (1.0 .- (z ./ (10.0 * (order + 10.0))) .*
+  (1.0 .- (z ./ (11.0 * (order + 11.0))) .*
+  (1.0 .- (z ./ (12.0 * (order + 12.0))) .*
+  (1.0 .- (z ./ (13.0 * (order + 13.0))) .*
+  (1.0 .- (z ./ (14.0 * (order + 14.0))) .*
+  (1.0 .- (z ./ (15.0 * (order + 15.0))) .*
+  (1.0 .- (z ./ (16.0 * (order + 16.0))) .*
+  (1.0 .- (z ./ (17.0 * (order + 17.0))) .*
+  (1.0 .- (z ./ (18.0 * (order + 18.0))) .*
+  (1.0 .- (z ./ (19.0 * (order + 19.0))) .*
+  (1.0 .- (z ./ (20.0 * (order + 20.0))) .*
+  (1.0 .- (z ./ (21.0 * (order + 21.0))) .*
+  (1.0 .- (z ./ (22.0 * (order + 22.0))) .*
+  (1.0 .- (z ./ (23.0 * (order + 23.0))) .*
+  (1.0 .- (z ./ (24.0 * (order + 24.0))) .*
+  1.0))))))))))))))))))))))))
+
+half_argument = (0.5 * diameter_microarcsec) .* data.radial_coordinate
+series_argument = half_argument.^2
+j0 = bessel_series(0.0, series_argument)
+j1 = half_argument .* bessel_series(1.0, series_argument)
+j2 = (series_argument ./ 2.0) .* bessel_series(2.0, series_argument)
+j3 = (series_argument .* half_argument ./ 6.0) .* bessel_series(3.0, series_argument)
+
+gaussian_visibility(width, coordinate) = exp.(-((width .* coordinate).^2) ./ (4.0 * log(2.0)))
+ring_envelope = (total_flux * (1.0 - central_flux_fraction)) .*
+  gaussian_visibility(ring_width_microarcsec, data.radial_coordinate)
+central_visibility = (total_flux * central_flux_fraction) .*
+  gaussian_visibility(central_width_microarcsec, data.radial_coordinate)
+mode1 = brightness_modes[1] .* data.cos1 .+ brightness_modes[2] .* data.sin1
+mode2 = brightness_modes[3] .* data.cos2 .+ brightness_modes[4] .* data.sin2
+mode3 = brightness_modes[5] .* data.cos3 .+ brightness_modes[6] .* data.sin3
+
+model_real = data.scattering .* (central_visibility .+ ring_envelope .* (j0 .- 2.0 .* j2 .* mode2))
+model_imag = data.scattering .* ring_envelope .* (2.0 .* j3 .* mode3 .- 2.0 .* j1 .* mode1)
+log_gains = standard_log_gains .* [0.1, 0.1, 0.1, 0.1, 0.2, 0.1, 0.1] # AA, AP, AZ, JC, LM, SM, SP
+baseline_gain = exp.(get(log_gains, data.left_station) .+ get(log_gains, data.right_station))
+model_amplitude = baseline_gain .* sqrt.(model_real.^2 .+ model_imag.^2 .+ 1e-20)
+amplitude_score = sum(-0.5 .* ((model_amplitude .- data.amplitude) ./ data.amplitude_sd).^2)
+
+ab_real = get(model_real, data.closure_ab)
+ab_imag = get(model_imag, data.closure_ab)
+bc_real = get(model_real, data.closure_bc)
+bc_imag = get(model_imag, data.closure_bc)
+ac_real = get(model_real, data.closure_ac)
+ac_imag = get(model_imag, data.closure_ac)
+path_real = ab_real .* bc_real .- ab_imag .* bc_imag
+path_imag = ab_real .* bc_imag .+ ab_imag .* bc_real
+bispectrum_real = path_real .* ac_real .+ path_imag .* ac_imag
+bispectrum_imag = path_imag .* ac_real .- path_real .* ac_imag
+bispectrum_amplitude = sqrt.(bispectrum_real.^2 .+ bispectrum_imag.^2 .+ 1e-32)
+closure_cos_residual = (bispectrum_real .* data.closure_cos .+ bispectrum_imag .* data.closure_sin) ./ bispectrum_amplitude
+closure_score = sum((closure_cos_residual .- 1.0) ./ data.closure_variance)
+
+score_observation = logweighted(amplitude_score + closure_score, Dirac(0))
+Pi_prior = lawof(record(diameter_microarcsec = diameter_microarcsec, ring_width_microarcsec = ring_width_microarcsec,
+  central_flux_fraction = central_flux_fraction, central_width_microarcsec = central_width_microarcsec,
+  total_flux = total_flux, brightness_modes = brightness_modes, standard_log_gains = standard_log_gains))
+L = likelihoodof(functionof(score_observation, diameter_microarcsec, ring_width_microarcsec, central_flux_fraction,
+  central_width_microarcsec, total_flux, brightness_modes, standard_log_gains), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(diameter_microarcsec = diameter_range, ring_width_microarcsec = interval(1, 40),
+  central_flux_fraction = interval(0, 1), central_width_microarcsec = interval(40, 200), total_flux = interval(0.8, 1.2),
+  brightness_modes = cartpow(reals, 6), standard_log_gains = cartpow(reals, 7))
+Pi_post_input = record(diameter_microarcsec = 57.0, ring_width_microarcsec = 18.0, central_flux_fraction = 0.3,
+  central_width_microarcsec = 70.0, total_flux = 1.0, brightness_modes = [-0.08, -0.02, 0.16, -0.02, 0.08, -0.06],
+  standard_log_gains = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])

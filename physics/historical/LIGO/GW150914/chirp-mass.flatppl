@@ -1,0 +1,83 @@
+%%%
+# GW150914 chirp mass from public LIGO strain
+
+## Paper
+
+LIGO and Virgo Collaborations (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). [Strain and reference waveform](https://gwosc.org/events/GW150914/). [2017 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2017/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Detector-frame chirp mass, `chirp_mass_solar` | $30.4^{+2.1}_{-1.9}\,M_\odot$ (90% credible interval, statistical) | [Source properties](https://doi.org/10.1103/PhysRevLett.116.241102), Table I |
+| Hanford minus Livingston arrival time, `hanford_delay_ms` | $6.9^{+0.5}_{-0.4}$ ms | Discovery Fig. 1 |
+
+## Model
+
+Fit the public Hanford and Livingston strain from 35 to 180 Hz. Use a Gaussian frequency-domain likelihood with noise spectra estimated outside the event in the released 32-second records. Rescale the published SXS:BBH:0305 inspiral–merger–ringdown waveform in time to infer the mass. Fix its mass ratio and spins and integrate out an independent pair of Gaussian amplitude quadratures at each site. This makes the chirp-mass interval conditional on the reference waveform. [Template parameters](https://dcc.ligo.org/public/0158/P1900004/014/LVC-CQG_submit.pdf#page=43)
+
+`prepare-data.py` applies the windows and estimates the noise spectra. It stores cubic interpolation coefficients for the reference waveform. FlatPPL computes the mass rescaling, interpolates the waveform and evaluates the likelihood.
+
+Sample `Pi_post` with NUTS and compare `chirp_mass_solar` and `hanford_delay_ms` in the summary table.
+%%%
+flatppl_compat = "0.1"
+
+frequency_array = cartpow(reals, 581)
+cubic_coefficients = cartpow(cartpow(reals, 880), 4)
+data = load_data("data.json", cartprod(
+  frequency_hz = frequency_array,
+  hanford_real = frequency_array, hanford_imag = frequency_array, hanford_weight = frequency_array,
+  livingston_real = frequency_array, livingston_imag = frequency_array, livingston_weight = frequency_array,
+  template_real = cubic_coefficients, template_imag = cubic_coefficients,
+))
+
+reference_mass_ratio = 0.819
+reference_chirp_mass = 74.6 * (reference_mass_ratio / (1.0 + reference_mass_ratio)^2)^0.6
+radians_per_hz_ms = 2.0 * 3.141592653589793 / 1000.0
+
+chirp_mass_solar ~ Uniform(interval(24.0, 38.0))
+hanford_arrival_offset_ms ~ Normal(0, 12)
+hanford_delay_ms ~ Uniform(interval(-10.0, 10.0))
+
+mass_scale = chirp_mass_solar / reference_chirp_mass
+template_coordinate = 4.0 .* (data.frequency_hz .* mass_scale .- 20.0)
+template_floor = floor.(template_coordinate)
+template_index = 1 .+ template_floor
+fraction = template_coordinate .- template_floor
+spline(coefficients, index, t) = get(coefficients[4], index) .+ t .* (get(coefficients[3], index) .+
+  t .* (get(coefficients[2], index) .+ t .* get(coefficients[1], index)))
+source_real = spline(data.template_real, template_index, fraction)
+source_imag = spline(data.template_imag, template_index, fraction)
+
+phase(time_ms, frequency) = (radians_per_hz_ms * time_ms) .* frequency
+predicted_real(cosine, sine, h_real, h_imag, weight) =
+  weight .* (h_real .* cosine .+ h_imag .* sine)
+predicted_imag(cosine, sine, h_real, h_imag, weight) =
+  weight .* (h_imag .* cosine .- h_real .* sine)
+marginal_score(precision, real_overlap, imag_overlap) =
+  0.5 * (real_overlap^2 + imag_overlap^2) / precision - log(precision)
+detector_score(actual_real, actual_imag, fit_real, fit_imag) = marginal_score(
+  sum(fit_real.^2 .+ fit_imag.^2) + 1.0 / 16.0,
+  sum(fit_real .* actual_real .+ fit_imag .* actual_imag),
+  sum(fit_real .* actual_imag .- fit_imag .* actual_real),
+)
+
+hanford_cosine = cos.(phase(hanford_arrival_offset_ms, data.frequency_hz))
+hanford_sine = sin.(phase(hanford_arrival_offset_ms, data.frequency_hz))
+livingston_cosine = cos.(phase(hanford_arrival_offset_ms - hanford_delay_ms, data.frequency_hz))
+livingston_sine = sin.(phase(hanford_arrival_offset_ms - hanford_delay_ms, data.frequency_hz))
+log_score = detector_score(data.hanford_real, data.hanford_imag,
+    predicted_real(hanford_cosine, hanford_sine, source_real, source_imag, data.hanford_weight),
+    predicted_imag(hanford_cosine, hanford_sine, source_real, source_imag, data.hanford_weight)) +
+  detector_score(data.livingston_real, data.livingston_imag,
+    predicted_real(livingston_cosine, livingston_sine, source_real, source_imag, data.livingston_weight),
+    predicted_imag(livingston_cosine, livingston_sine, source_real, source_imag, data.livingston_weight))
+score_observation = logweighted(log_score, Dirac(0))
+
+Pi_prior = lawof(record(chirp_mass_solar = chirp_mass_solar, hanford_arrival_offset_ms = hanford_arrival_offset_ms,
+  hanford_delay_ms = hanford_delay_ms))
+L = likelihoodof(functionof(score_observation, chirp_mass_solar, hanford_arrival_offset_ms, hanford_delay_ms), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(chirp_mass_solar = interval(24, 38), hanford_arrival_offset_ms = reals,
+  hanford_delay_ms = interval(-10, 10))
+Pi_post_input = record(chirp_mass_solar = 30.5, hanford_arrival_offset_ms = 4.0, hanford_delay_ms = 7.0)

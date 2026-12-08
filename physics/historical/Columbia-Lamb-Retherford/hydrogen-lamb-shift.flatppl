@@ -1,0 +1,45 @@
+%%%
+# The Lamb shift in atomic hydrogen
+
+## Paper
+
+Lamb and Retherford (1947). [Fine Structure of the Hydrogen Atom by a Microwave Method](https://doi.org/10.1103/PhysRev.72.241). [Open scan](https://isidore.co/misc/Physics%20papers%20and%20books/Classic%20Papers/Lamb%20shift%20original%20paper.pdf). [1955 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1955/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Upward shift of the hydrogen $2S_{1/2}$ level relative to $2P_{1/2}$, `lamb_shift_mhz` | About 1,000 MHz | Fig. 2 and text |
+
+## Model
+
+Digitize the fourteen resonance markers from Fig. 2. Compute the three Zeeman branches from the spin-orbit and magnetic terms, using the paper's $2P$ fine-structure separation of 0.365 cm$^{-1}$. Fit a shared shift of the metastable $2S_{1/2}$ level. A common residual scale absorbs the digitization, line-center uncertainty and field calibration.
+
+Sample `Pi_post` with NUTS and read `lamb_shift_mhz` in the summary table.
+%%%
+flatppl_compat = "0.1"
+
+field_gauss = [1205.0, 1435.0, 1725.0, 1085.0, 1525.0, 2150.0, 2380.0, 2665.0, 150.0, 225.0, 315.0, 360.0, 385.0, 570.0]
+frequency_data_mhz = [11520.0, 11805.0, 12205.0, 9485.0, 9345.0, 9130.0, 9090.0, 8980.0, 9490.0, 9345.0, 9135.0, 9095.0, 9000.0, 8560.0]
+magnetic_energy_mhz = 1.3996246 .* field_gauss
+fine_structure_mhz = 0.365 * 29979.2458
+spin_orbit_mhz = 2.0 * fine_structure_mhz / 3.0
+
+# The stretched level is unmixed. For each of the other branches use the
+# upper eigenvalue of the two-state P-level spin-orbit and Zeeman matrix.
+mixed_p_level(zeeman) = 0.75 * spin_orbit_mhz .+ 0.5 .* zeeman .+
+  sqrt.((0.5 .* zeeman .+ 0.25 * spin_orbit_mhz).^2 .+ 0.5 * spin_orbit_mhz^2)
+stretched_mask = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+magnetic_sign = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
+unshifted_frequency_mhz = stretched_mask .* (fine_structure_mhz .+ magnetic_energy_mhz) .+
+  (1.0 .- stretched_mask) .* (mixed_p_level(magnetic_sign .* magnetic_energy_mhz) .- magnetic_energy_mhz)
+
+lamb_shift_mhz ~ Normal(0, 2000)
+resonance_scatter_mhz ~ Exponential(0.01)
+frequency_mhz ~ Normal.(unshifted_frequency_mhz .- lamb_shift_mhz, resonance_scatter_mhz)
+Pi_prior = lawof(record(lamb_shift_mhz = lamb_shift_mhz, resonance_scatter_mhz = resonance_scatter_mhz))
+K_model = kernelof(record(frequency_mhz = frequency_mhz), lamb_shift_mhz, resonance_scatter_mhz)
+L = likelihoodof(K_model, record(frequency_mhz = frequency_data_mhz))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(lamb_shift_mhz = reals, resonance_scatter_mhz = posreals)
+Pi_post_input = record(lamb_shift_mhz = 1000.0, resonance_scatter_mhz = 80.0)
