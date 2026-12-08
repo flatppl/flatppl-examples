@@ -3,7 +3,7 @@
 
 ## Paper
 
-Pierre Auger Collaboration (2020). [Measurement of the Cosmic-Ray Energy Spectrum above $2.5\times10^{18}$ eV](https://arxiv.org/abs/2008.06486). The [public event and notebook release](https://doi.org/10.5281/zenodo.10488964) supplies the reconstructed SD1500 energies.
+Pierre Auger Collaboration (2020). [Measurement of the Cosmic-Ray Energy Spectrum above $2.5\times10^{18}$ eV](https://arxiv.org/abs/2008.06486v2). Tables V and VI give the detector response and reconstructed counts for all 215,030 events.
 
 ## Published results
 
@@ -19,20 +19,23 @@ Pierre Auger Collaboration (2020). [Measurement of the Cosmic-Ray Energy Spectru
 
 ## Model
 
-Use the spectrum notebook's vertical SD1500 event selection and 0.1-decade energy bins. Integrate the smooth broken power law of Eq. 9 over each bin and condition on the total count to estimate the spectral shape. Keep the transition widths at 0.05, as in the paper.
+Integrate the smooth broken power law of Eq. 9 over the true-energy bins. Fold it through the detector response and compare it with the reconstructed counts. Include true energies below the reconstructed threshold because events can migrate into the observed bins. Keep the transition widths at 0.05, as in the paper.
 
-Sample `Pi_post` with NUTS. The public release contains about 10% of the full event sample and uses an updated calibration. This fit uses the reconstructed energies without the original energy migration correction. The two higher-energy breaks have broad posteriors in this subset.
+Condition on the total count to infer the spectral shape. The published response uses 0.1-decade bins. The original fit uses a finer response, and its systematic errors include the energy scale and exposure. Sample `Pi_post` with NUTS and read the statistical intervals in the table.
 %%%
 flatppl_compat = "0.1"
 
 data = load_data("data.json", cartprod(
-  edges_eev = cartpow(posreals, 21),
+  true_edges_eev = cartpow(posreals, 26),
+  response = cartpow(cartpow(nonnegreals, 25), 20),
   counts = cartpow(nonnegintegers, 20),
 ))
+response = rowstack(data.response)
 nodes = [-0.9061798459386640, -0.5384693101056831, 0.0, 0.5384693101056831, 0.9061798459386640]
 weights = [0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665, 0.2369268850561891]
-left_edge = data.edges_eev[indicesof(data.counts)]
-right_edge = data.edges_eev[indicesof(data.counts) .+ 1]
+true_bin = indicesof(zeros(25))
+left_edge = data.true_edges_eev[true_bin]
+right_edge = data.true_edges_eev[true_bin .+ 1]
 
 ankle_domain = interval(3.2, 8.0)
 instep_domain = interval(8.0, 25.0)
@@ -56,7 +59,8 @@ bin_weight(left, right, ankle, instep, suppression, below, above, second, last) 
   )))
 integrals = bin_weight.(left_edge, right_edge, ankle_eev, instep_eev, suppression_eev,
   index_below_ankle, index_above_ankle, index_above_instep, index_above_suppression)
-bin_probability = integrals ./ sum(integrals)
+reconstructed_weights = response * integrals
+bin_probability = reconstructed_weights ./ sum(reconstructed_weights)
 observed_counts ~ Multinomial(sum(data.counts), bin_probability)
 
 Pi_prior = lawof(record(ankle_eev = ankle_eev, instep_eev = instep_eev, suppression_eev = suppression_eev,
