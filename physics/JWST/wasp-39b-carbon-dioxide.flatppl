@@ -1,0 +1,70 @@
+%%%
+# Carbon dioxide in the atmosphere of WASP-39b
+
+## Paper
+
+JWST Transiting Exoplanet Community Early Release Science Team (2023). [Identification of carbon dioxide in an exoplanet atmosphere](https://arxiv.org/abs/2208.11692). The [public release](https://doi.org/10.5281/zenodo.6959427) supplies the FIREFLy transmission spectrum and the matched ScCHIMERA spectrum without CO₂.
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| CO₂ absorption band | Near 4.3 µm | Fig. 3 |
+| Peak residual signal-to-noise per wavelength bin | About 10 | Methods, Quantifying Feature Detection Significance |
+| Log Bayes factor for a Gaussian feature against a constant | 340.5 | Methods and Extended Data Fig. 3 |
+
+## Model
+
+Subtract the released spectrum without CO₂ from the measured depths. Fit the resulting residual with a Gaussian feature and a constant offset. Use the reported bin errors and condition on the reference spectrum. The aim is to measure the band, with no free atmospheric retrieval.
+
+Sample `Pi_post` with NUTS for the band center, height and width. Evaluate `log_bayes_factor` to compare with the evidence reported in the paper. It integrates out the amplitude and offset analytically, then integrates the center and width near the evidence peak with Gauss–Legendre quadrature. The prior volumes include the full center and width ranges.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  wavelength_um = cartpow(posreals, 95),
+  depth_ppm = cartpow(posreals, 95),
+  depth_sd_ppm = cartpow(posreals, 95),
+  no_co2_ppm = cartpow(posreals, 95),
+))
+residual_ppm = data.depth_ppm .- data.no_co2_ppm
+profile(wavelength, center, width) = exp(-0.5 * ((wavelength - center) / width)^2)
+
+center_domain = interval(4.1, 4.6)
+width_domain = interval(0.04, 0.21)
+center_um ~ Uniform(center_domain)
+width_um ~ Uniform(width_domain)
+height_ppm ~ Normal(0.0, 2000.0)
+offset_ppm ~ Normal(0.0, 500.0)
+feature = profile.(data.wavelength_um, center_um, width_um)
+mean_residual_ppm = offset_ppm .+ height_ppm .* feature
+observed_residual ~ Normal.(mean_residual_ppm, data.depth_sd_ppm)
+
+Pi_prior = lawof(record(center_um = center_um, width_um = width_um,
+  height_ppm = height_ppm, offset_ppm = offset_ppm))
+K_model = kernelof(record(observed_residual = observed_residual), center_um, width_um, height_ppm, offset_ppm)
+L = likelihoodof(K_model, record(observed_residual = residual_ppm))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(center_um = center_domain, width_um = width_domain, height_ppm = reals, offset_ppm = reals)
+Pi_post_input = record(center_um = 4.35, width_um = 0.10, height_ppm = 1400.0, offset_ppm = 0.0)
+
+# Integrating the common offset gives a rank-one correction to the precision.
+precision = 1.0 ./ data.depth_sd_ppm.^2
+offset_precision = sum(precision) + 1.0 / 500.0^2
+centered_dot(a, b) = sum(precision .* a .* b) - sum(precision .* a) * sum(precision .* b) / offset_precision
+amplitude_log_evidence(gram, cross) = 0.5 * (cross^2 / (gram + 1.0 / 2000.0^2) - log1p(2000.0^2 * gram))
+fixed_shape_log_evidence(g) = amplitude_log_evidence(centered_dot(g, g), centered_dot(g, residual_ppm))
+shape_log_evidence(center, width) = fixed_shape_log_evidence(profile.(data.wavelength_um, center, width))
+
+nodes = [-0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.7554044083550030,
+  -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.0950125098376374,
+   0.0950125098376374,  0.2816035507792589,  0.4580167776572274,  0.6178762444026438,
+   0.7554044083550030,  0.8656312023878318,  0.9445750230732326,  0.9894009349916499]
+weights = [0.0271524594117541, 0.0622535239386479, 0.0951585116824928, 0.1246289712555339,
+  0.1495959888165767, 0.1691565193950025, 0.1826034150449236, 0.1894506104550685,
+  0.1894506104550685, 0.1826034150449236, 0.1691565193950025, 0.1495959888165767,
+  0.1246289712555339, 0.0951585116824928, 0.0622535239386479, 0.0271524594117541]
+center_nodes = 4.355 .+ 0.045 .* nodes
+width_nodes = 0.100 .+ 0.045 .* nodes
+center_log_evidence(center) = logsumexp(log.(weights) .+ shape_log_evidence.(center, width_nodes))
+log_bayes_factor = logsumexp(log.(weights) .+ center_log_evidence.(center_nodes)) + log(0.045^2 / (0.50 * 0.17))
