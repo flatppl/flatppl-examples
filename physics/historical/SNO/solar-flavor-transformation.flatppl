@@ -1,0 +1,46 @@
+%%%
+# Solar neutrino flavor transformation at SNO
+
+## Paper
+
+SNO Collaboration (2002). [Direct Evidence for Neutrino Flavor Transformation from Neutral-Current Interactions](https://arxiv.org/abs/nucl-ex/0204008). [2015 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2015/summary/)
+
+## Published results
+
+| Flux in $10^6$ cm$^{-2}$ s$^{-1}$ | Published result | Source |
+| --- | ---: | --- |
+| Electron flux, `electron_flux` | $1.76\pm0.05_{\rm stat}\pm0.09_{\rm syst}$ | Abstract |
+| Non-electron active flux, `non_electron_flux` | $3.41^{+0.66}_{-0.64}$ | Fig. 3 and text |
+| Total active flux, `total_active_flux` | $5.09^{+0.44}_{-0.43}\,_{\rm stat}{}^{+0.46}_{-0.43}\,_{\rm syst}$ | Neutral-current result |
+
+## Model
+
+Use the published charged-current, elastic-scattering and neutral-current flux estimates at the 5 MeV threshold. Retain the assumed boron-8 spectrum. Apply the statistical correlations from [Poon (2003), Table 1](https://arxiv.org/abs/hep-ex/0312002). Symmetrize the quoted errors and approximate the systematic errors as independent across the three estimates. The elastic-scattering channel sees non-electron flux with 0.154 times the electron-flavor sensitivity.
+
+Sample `Pi_post` with NUTS. Enable `total_active_flux` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+# Order the flux measurements as charged current, elastic scattering and
+# neutral current. Invert the Cholesky factor of their combined covariance.
+flux_data = [1.76, 2.39, 5.09]
+inverse_cholesky_rows = [
+  [9.480909263, 0.0, 0.0],
+  [0.715312006, 3.800580779, 0.0],
+  [1.894677569, 0.310125409, 1.642065096],
+]
+inverse_cholesky = rowstack(inverse_cholesky_rows)
+whitened_data = inverse_cholesky * flux_data
+
+electron_flux ~ Exponential(0.2)
+non_electron_flux ~ Exponential(0.2)
+flux_prediction = [electron_flux, electron_flux + 0.154 * non_electron_flux, electron_flux + non_electron_flux]
+whitened_flux ~ Normal.(inverse_cholesky * flux_prediction, 1.0)
+Pi_prior = lawof(record(electron_flux = electron_flux, non_electron_flux = non_electron_flux))
+K_model = kernelof(record(whitened_flux = whitened_flux), electron_flux, non_electron_flux)
+L = likelihoodof(K_model, record(whitened_flux = whitened_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(electron_flux = posreals, non_electron_flux = posreals)
+Pi_post_input = record(electron_flux = 1.76, non_electron_flux = 3.4)
+
+total_active_flux = electron_flux + non_electron_flux

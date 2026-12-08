@@ -1,0 +1,60 @@
+%%%
+# Bjorken scaling in the SLAC–MIT scattering data
+
+## Paper
+
+Breidenbach et al. (1969). [Observed Behavior of Highly Inelastic Electron-Proton Scattering](https://doi.org/10.1103/PhysRevLett.23.935). [Open report](https://slac.stanford.edu/pubs/slacpubs/0500/slac-pub-0650.pdf). [1990 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1990/summary/)
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Residual momentum-transfer dependence, `q2_slope` | Consistent with scaling for $\omega>4$ and $Q^2>1\ {\rm GeV}^2$ | Abstract and Fig. 2(a,b) |
+| Approximate structure-function plateau | $\nu W_2$ near 0.3 | Fig. 2(a,b) |
+
+## Model
+
+Digitize 22 separable measurements from the $R=0$ panels of Fig. 2 at six and ten degrees. Reconstruct $Q^2$ from the beam energy, angle and $\omega=1/x$. Fit a local logarithmic dependence on $\omega$ in the scaling window. A separate slope in $\log Q^2$ measures a departure from scaling. Combine the read-off statistical error bars, with a 0.008 digitization floor, and a fitted extra scatter.
+
+Sample `Pi_post` with NUTS and compare `q2_slope` with zero.
+%%%
+flatppl_compat = "0.1"
+
+angle_deg = [
+  6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+  10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+]
+beam_energy_gev = [
+  16.0, 16.0, 16.0, 13.5, 13.5, 13.5, 11.0, 11.0, 11.0, 13.5, 13.5,
+  13.5, 15.2, 15.2, 15.2, 15.2, 15.2, 17.7, 17.7, 17.7, 17.7, 17.7,
+]
+omega = [
+  5.3412, 8.0631, 12.6760, 4.5555, 7.3886, 11.9837, 5.6058, 9.1613, 14.8319, 5.5016, 9.1900,
+  15.9384, 4.3646, 6.7212, 10.2856, 12.4873, 16.3936, 4.8545, 6.6169, 9.9066, 12.6445, 17.0207,
+]
+structure_data = [
+  0.33287, 0.34945, 0.30525, 0.34807, 0.33218, 0.29696, 0.32232, 0.31184, 0.29234, 0.33207, 0.32711,
+  0.33250, 0.32827, 0.31718, 0.32902, 0.29469, 0.29010, 0.33296, 0.32484, 0.33324, 0.33842, 0.30046,
+]
+read_error = [
+  0.00800, 0.01278, 0.01623, 0.00800, 0.01105, 0.01381, 0.01111, 0.02569, 0.04132, 0.01354, 0.01667,
+  0.04896, 0.01285, 0.01285, 0.02604, 0.03021, 0.03924, 0.01458, 0.01910, 0.02986, 0.04167, 0.06354,
+]
+
+proton_mass_gev = 0.938272
+momentum_factor = 4.0 .* beam_energy_gev .* sin.(angle_deg .* (3.141592653589793 / 360.0)).^2
+q2_gev2 = (beam_energy_gev .* momentum_factor) ./ (1.0 .+ momentum_factor .* omega ./ (2.0 * proton_mass_gev))
+
+structure_at_reference ~ Normal(0.3, 0.2)
+omega_slope ~ Normal(0, 0.15)
+q2_slope ~ Normal(0, 0.15)
+extra_scatter ~ Exponential(25)
+structure_mean = structure_at_reference .+ omega_slope .* log.(omega ./ 6.0) .+ q2_slope .* log.(q2_gev2 ./ 2.0)
+structure ~ Normal.(structure_mean, sqrt.(read_error.^2 .+ extra_scatter^2))
+Pi_prior = lawof(record(structure_at_reference = structure_at_reference, omega_slope = omega_slope,
+  q2_slope = q2_slope, extra_scatter = extra_scatter))
+K_model = kernelof(record(structure = structure), structure_at_reference, omega_slope, q2_slope, extra_scatter)
+L = likelihoodof(K_model, record(structure = structure_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(structure_at_reference = reals, omega_slope = reals, q2_slope = reals, extra_scatter = posreals)
+Pi_post_input = record(structure_at_reference = 0.33, omega_slope = -0.02, q2_slope = 0.0, extra_scatter = 0.01)
