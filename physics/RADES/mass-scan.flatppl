@@ -1,0 +1,76 @@
+%%%
+# CAST–RADES axion search at 34.67 µeV
+
+## Paper
+
+Álvarez Melcón et al. (2021). [First results of the CAST-RADES haloscope search for axions at 34.67 µeV](https://arxiv.org/abs/2104.13798v2).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Largest local excess | $3.67\sigma$ | Fig. 7 and §3 |
+| 95% upper limit on normalized power at 34.675439 µeV | $1.954\times10^{-4}$ | Fig. 8, bin 88 |
+| Smallest 95% upper limit on normalized power in the scan | $1.020\times10^{-4}$ | Fig. 8 |
+
+## Model
+
+Recover the 175 fitted amplitudes and standard errors from the vector graphics in Fig. 7. These are sufficient statistics for the paper's Gaussian likelihood of signal amplitude at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). Its posterior is a normal distribution truncated at zero. Evaluate its quantile at each mass and compare with the observed limits recovered from Fig. 8.
+
+The scan conditions on each mass separately. Adjacent fits use overlapping spectrum bins. The coupling curve in Fig. 9 requires a frequency-dependent conversion to axion–photon coupling. This example tests the power limits in Fig. 8. The 190 processed spectrum bins recovered from Fig. 6 are visible in `observed_spectrum`.
+
+## Playground
+
+View `power_limit_scan` for the curves and `scan_comparison` for the full-scan error. Change `mass_bin` to an integer from 1 through 175 to select a mass. Sample `Pi_post` with NUTS and show quantile `0.95` to compare with `selected_mass`. Power excesses and their limits are in units of $10^{-4}$.
+%%%
+flatppl_compat = "0.1"
+
+spectrum_values = cartpow(reals, 190)
+scan_values = cartpow(reals, 175)
+data = load_data("data.json", cartprod(
+  spectrum_frequency_ghz = spectrum_values,
+  spectrum_excess_1e4 = spectrum_values,
+  spectrum_sd_1e4 = cartpow(posreals, 190),
+  scan_frequency_ghz = scan_values,
+  fitted_amplitude_1e4 = scan_values,
+  fitted_amplitude_sd_1e4 = cartpow(posreals, 175),
+  published_a95_1e4 = cartpow(posreals, 175),
+))
+
+observed_spectrum = record(frequency_ghz = data.spectrum_frequency_ghz,
+  excess_1e4 = data.spectrum_excess_1e4, sd_1e4 = data.spectrum_sd_1e4)
+
+# Convert photon frequency to rest mass through E = hν.
+mass_uev = 4.135667696 .* data.scan_frequency_ghz
+local_excess = data.fitted_amplitude_1e4 ./ data.fitted_amplitude_sd_1e4
+# Upper tail of the untruncated Gaussian, rescaled by its mass above zero.
+power_quantile(amplitude, sd, probability) =
+  amplitude - sd * probit((1.0 - probability) * invprobit(amplitude / sd))
+a95_1e4 = power_quantile.(data.fitted_amplitude_1e4, data.fitted_amplitude_sd_1e4, 0.95)
+power_limit_scan = record(mass_uev = mass_uev, fitted_amplitude_1e4 = data.fitted_amplitude_1e4,
+  amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4, local_excess_sigma = local_excess,
+  a95_1e4 = a95_1e4, published_a95_1e4 = data.published_a95_1e4)
+scan_comparison = record(
+  largest_local_excess_sigma = maximum(local_excess),
+  smallest_a95_1e4 = minimum(a95_1e4),
+  smallest_published_a95_1e4 = minimum(data.published_a95_1e4),
+  mean_relative_error = mean(abs.(a95_1e4 ./ data.published_a95_1e4 .- 1.0)),
+)
+
+mass_bin = 88
+selected_mass = record(
+  mass_uev = mass_uev[mass_bin],
+  fitted_amplitude_1e4 = data.fitted_amplitude_1e4[mass_bin],
+  amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4[mass_bin],
+  a95_1e4 = a95_1e4[mass_bin],
+  published_a95_1e4 = data.published_a95_1e4[mass_bin],
+)
+
+signal_power_1e4 = elementof(posreals)
+Pi_post_domain = cartprod(signal_power_1e4 = posreals)
+Pi_prior = Lebesgue(Pi_post_domain)
+fitted_amplitude_1e4 ~ Normal(signal_power_1e4, selected_mass.amplitude_sd_1e4)
+K_model = kernelof(record(fitted_amplitude_1e4 = fitted_amplitude_1e4), signal_power_1e4)
+L = likelihoodof(K_model, record(fitted_amplitude_1e4 = selected_mass.fitted_amplitude_1e4))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_input = record(signal_power_1e4 = power_quantile(selected_mass.fitted_amplitude_1e4, selected_mass.amplitude_sd_1e4, 0.5))
