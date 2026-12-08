@@ -9,8 +9,8 @@ KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| Signed best fit for `mass_squared_ev2` | $-0.14^{+0.13}_{-0.15}$ eV² | Results, combined fit |
-| 90% Lokhov–Tkachov upper limit on `neutrino_mass_ev` | $<0.45$ eV | Results and Supplementary Fig. 18 |
+| Signed best fit, `signed_best_fit_ev2` | $-0.14^{+0.13}_{-0.15}$ eV² | Results, combined fit |
+| 90% Lokhov–Tkachov upper limit, `lokhov_tkachov_sensitivity_ev` | $<0.45$ eV | Results and Supplementary Fig. 18 |
 
 ## Model
 
@@ -32,8 +32,9 @@ Lokhov–Tkachov construction.
 
 ## Lokhov–Tkachov check
 
-Select `lokhov_tkachov_sensitivity_ev` to see the 90% confidence limit for
-nonpositive signed fits. `prepare-confidence.py` builds Asimov profiles
+Select `signed_best_fit_ev2` for the unconstrained fit and
+`lokhov_tkachov_sensitivity_ev` for the 90% confidence limit for nonpositive
+signed fits. `prepare-confidence.py` builds Asimov profiles
 from the same Poisson count model. It profiles the campaign parameters
 and Gaussian calibration constraint. The profiles approximate the
 sampling distribution of the signed fit. The limit occurs where its

@@ -32,7 +32,8 @@ disjoint bins from the lifetime fit.
 The paper calibrates the timing response on zirconia. This fit
 uses the released unirradiated gallium-oxide spectrum and its
 Fig. 4 reference lifetimes. The posterior conditions on this
-calibration and the sideband estimates.
+calibration and the sideband estimates. This response approximation limits
+the comparison with the long lifetime and short fraction after the transition.
 [MePS data release](https://rodare.hzdr.de/record/3706)
 
 ## Playground

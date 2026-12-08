@@ -4,6 +4,8 @@
 The confidence limit uses the collaboration's clipping threshold and
 frequency-dependent systematic allowance. The Bayesian limit integrates
 over uncertainty in the detector response and the signal-power prior.
+The reporting floor is the published confidence limit evaluated at a
+one-standard-deviation downward fluctuation.
 %%%
 flatppl_compat = "0.1"
 special = standard_module("special-functions", "0.1")
@@ -19,11 +21,14 @@ nominal_limit(excess, signal_response) =
   sqrt((max(excess, -1.0) + critical_excess) / signal_response)
 confidence_limit(excess, signal_response, uncertainty) =
   nominal_limit(excess, signal_response) * (1.0 + uncertainty)
+bayesian_limit_with_floor(credible_limit, signal_response, uncertainty) =
+  max(credible_limit, confidence_limit(-1.0, signal_response, uncertainty))
 power_prior(signal_response) = normalize(superpose(
   weighted(weak_weight, Exponential(weak_power_rate * signal_response)),
   weighted(1.0 - weak_weight, Exponential(broad_power_rate * signal_response)),
 ))
 calibration_multiplier(z, uncertainty) = exp(2.0 * uncertainty * z - 2.0 * uncertainty ^ 2)
+reduced_response_multiplier(uncertainty) = 1.0 / (1.0 + uncertainty) ^ 2
 
 % 16-point Gauss–Hermite rule for a standard normal calibration variable.
 normal_nodes = [
@@ -74,18 +79,36 @@ standardized_quantile(excess, uncertainty) =
 credible_limit(excess, signal_response, uncertainty) =
   sqrt(standardized_quantile(excess, uncertainty) / signal_response)
 
+# Use the same power prior at every calibration. A constant multiplier
+# at all quadrature nodes gives the conditional posterior at that response.
+reduced_response_quantile(excess, uncertainty) =
+  quantile_with_multiplier(excess, reduced_response_multiplier(uncertainty) .* ones(lengthof(rates)))
+reduced_response_credible_limit(excess, signal_response, uncertainty) =
+  sqrt(reduced_response_quantile(excess, uncertainty) / signal_response)
+
 % Both released grand spectra fall within this grid in standardized excess.
-excess_grid = linspace(-5.0, 5.0, 201)
+excess_count = 201
+excess_grid = linspace(-5.0, 5.0, excess_count)
 uncertainty_grid = linspace(0.05, 0.10, 6)
 quantile_row(uncertainty) = standardized_quantile.(excess_grid, uncertainty)
-quantile_grid = quantile_row.(uncertainty_grid)
-interpolate_excess(row, position, left) =
-  get0(row, left) + (position - left) * (get0(row, left + 1) - get0(row, left))
-lookup_row(row, position) = interpolate_excess(row, position, min(floor(position), 199))
-interpolate_uncertainty(excess_position, position, left) =
-  (1.0 - (position - left)) * lookup_row(get0(quantile_grid, left), excess_position) +
-  (position - left) * lookup_row(get0(quantile_grid, left + 1), excess_position)
-lookup_quantile(excess_position, uncertainty_position) =
-  interpolate_uncertainty(excess_position, uncertainty_position, min(floor(uncertainty_position), 4))
+quantile_grid = joinblocks(quantile_row.(uncertainty_grid))
+reduced_response_row(uncertainty) = reduced_response_quantile.(excess_grid, uncertainty)
+reduced_response_grid = joinblocks(reduced_response_row.(uncertainty_grid))
+interpolate_between(lower, upper, fraction) = lower .+ fraction .* (upper .- lower)
+interpolate_excess(grid, index, fraction) =
+  interpolate_between(get0(grid, index), get0(grid, index .+ 1), fraction)
+interpolate_cell(grid, index, excess_fraction, uncertainty_fraction) = interpolate_between(
+  interpolate_excess(grid, index, excess_fraction),
+  interpolate_excess(grid, index .+ excess_count, excess_fraction),
+  uncertainty_fraction,
+)
+interpolate_grid(grid, excess_position, uncertainty_position, left_excess, left_uncertainty) =
+  interpolate_cell(grid, left_excess .+ excess_count .* left_uncertainty,
+    excess_position .- left_excess, uncertainty_position .- left_uncertainty)
+lookup_quantile(grid, excess_position, uncertainty_position) =
+  interpolate_grid(grid, excess_position, uncertainty_position,
+    min.(floor.(excess_position), excess_count - 2), min.(floor.(uncertainty_position), 4))
 scan_credible_limit(excess, signal_response, uncertainty) =
-  sqrt(lookup_quantile((excess + 5.0) * 20.0, (uncertainty - 0.05) * 100.0) / signal_response)
+  sqrt.(lookup_quantile(quantile_grid, (excess .+ 5.0) .* 20.0, (uncertainty .- 0.05) .* 100.0) ./ signal_response)
+scan_reduced_response_limit(excess, signal_response, uncertainty) =
+  sqrt.(lookup_quantile(reduced_response_grid, (excess .+ 5.0) .* 20.0, (uncertainty .- 0.05) .* 100.0) ./ signal_response)
