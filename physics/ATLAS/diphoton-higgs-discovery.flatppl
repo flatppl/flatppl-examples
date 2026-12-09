@@ -1,35 +1,36 @@
 %%%
-# The ATLAS diphoton excess in the 2012 Higgs discovery data
+# The ATLAS diphoton excess in 2016 public collision data
 
 ## Paper
 
-ATLAS Collaboration (2012). [Observation of a new particle in the search for the Standard Model Higgs boson with the ATLAS detector at the LHC](https://arxiv.org/abs/1207.7214).
+ATLAS Collaboration (2023). [Measurement of the Higgs boson mass with diphoton decays in Run 2](https://arxiv.org/abs/2308.07216).
 
 ## Published results
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| Diphoton mass at maximum local significance | 126.5 GeV | Table 7, combined 7 and 8 TeV diphoton categories |
+| Higgs boson mass, `mass_gev` | 125.17 ± 0.14 GeV | Section 6, full Run 2 |
 
 ## Model
 
-Fit the unweighted 2 GeV mass bins in Figure 4(a). `prepare-diphoton-counts.py` extracts and rounds counts from the PDF's vector markers. The y coordinates resolve counts to a few events per bin, well below the Poisson errors. The signal integrates a Gaussian across each bin. The continuum integrates a fourth-order Bernstein polynomial with positive coefficients. Center the log coefficients at the prior mean so automatic NUTS initialization starts at a plausible count scale.
+Fit unweighted counts from the [ATLAS 2016 open diphoton event files](https://opendata.cern.ch/record/15006), periods A through D. The ROOT macro `prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html) to the events. It outputs 30 counts over 105–160 GeV.
 
-The fit estimates the mass near the observed excess. ATLAS used an unbinned likelihood across ten event categories for its discovery statistic. This inclusive spectrum supports a local Bayesian mass fit.
+The signal integrates a Gaussian across each bin. The continuum integrates a positive fourth-order Bernstein polynomial. The paper compares the full Run 2 sample across event categories and calibrates the photon energy scale. This fit measures the mass using the public 2016 subset with inclusive bins.
 
 Sample `Pi_post` with NUTS. Read `mass_gev` in the summary table.
 %%%
 flatppl_compat = "0.1"
 
 observed_counts_data = [
-  3631, 3397, 3341, 3150, 2986, 2821, 2722, 2609, 2453, 2259,
-  2202, 2176, 2116, 2059, 1882, 1791, 1674, 1605, 1501, 1397,
-  1393, 1263, 1276, 1163, 1142, 1120, 964, 994, 1020, 934,
+  5391, 4944, 4715, 4287, 4123, 3864, 3586, 3382, 3181, 3076,
+  2970, 2730, 2596, 2371, 2227, 2136, 2075, 1886, 1769, 1795,
+  1719, 1623, 1505, 1407, 1288, 1317, 1216, 1148, 1064, 1003,
 ]
-left_edge = linspace(100.0, 158.0, 30)
-right_edge = left_edge .+ 2.0
-u_left = (left_edge .- 100.0) ./ 60.0
-u_right = (right_edge .- 100.0) ./ 60.0
+bin_width = 55.0 / 30.0
+left_edge = linspace(105.0, 160.0 - bin_width, 30)
+right_edge = left_edge .+ bin_width
+u_left = (left_edge .- 105.0) ./ 55.0
+u_right = (right_edge .- 105.0) ./ 55.0
 
 # Cumulative integrals of the five normalized Bernstein basis densities.
 basis_0(x) = 1.0 - (1.0 - x)^5
@@ -51,7 +52,7 @@ log_background_offset ~ iid(Normal(0.0, 0.8), 5)
 
 signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
   invprobit.((left_edge .- mass_gev) ./ resolution_gev)
-bkg = 12000.0 .* exp.(log_background_offset)
+bkg = 15000.0 .* exp.(log_background_offset)
 background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
 observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
 

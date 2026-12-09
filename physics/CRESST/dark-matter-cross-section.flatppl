@@ -24,6 +24,10 @@ is fixed. A uniform prior on the accepted signal yield gives a uniform
 cross-section prior at this mass.
 [CRESST likelihood paper, Eq. (18)](https://arxiv.org/html/2403.03824#S3.SS3.SSS7)
 
+The Bayesian limit includes the fitted background. For comparison, the
+optimum-interval limit permits an unknown background and uses event energies
+directly.
+
 ## Playground
 
 Sample `Pi_post` with NUTS. Enable `cross_section_pb` under **Generated**.

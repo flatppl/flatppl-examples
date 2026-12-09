@@ -1,4 +1,4 @@
-"""Prepare the 6 keV spectra and calibrations from RODARE record 3706.
+"""Prepare the 6 keV spectra, sidebands and NUTS coordinates from RODARE record 3706.
 
 Run with NumPy and SciPy. Pass the original release ZIP.
 """
@@ -82,52 +82,45 @@ def expected(spectrum, resolution, lifetime_params):
     return (total / mass.sum()) * mass
 
 
-def physical(params):
-    return [0.20 * np.exp(0.30 * params[0]), 0.23 * np.exp(0.60 * params[1]),
-            expit(1.4 + params[2]), -0.140 + 0.040 * params[3]]
+def response_parameters(z):
+    core = 0.085 * np.exp(0.35 * z[0])
+    return core, core + 0.045 * np.exp(0.65 * z[1]), 0.075 + 0.07 * z[2], expit(z[3])
 
 
-def calibrate(reference):
-    # Fig. 4 values at 6 keV for the unirradiated reference.
-    fixed_lifetimes = [0.1908, 0.3870 - 0.1908, 0.754]
-    counts = np.asarray(reference["counts"])
-
-    def residual(params):
-        predicted = expected(reference, params[:4], [*fixed_lifetimes, params[4]])
-        return 2 * (np.sqrt(predicted) - np.sqrt(counts))
-
-    fit = least_squares(residual, [0.096, 0.13, 0.077, 0.57, -0.126],
-                        bounds=([0.035, 0.07, 0.0, 0.1, -0.30], [0.13, 0.22, 0.15, 0.98, 0.05]))
-    return fit.x[:4]
+def lifetime_parameters(z):
+    return 0.20 * np.exp(0.5 * z[0]), 0.20 * np.exp(0.9 * z[1]), expit(1.0 + z[2]), -0.14 + 0.08 * z[3]
 
 
-def condition_coordinates(spectrum, resolution):
-    counts = np.asarray(spectrum["counts"])
+def sampling_chart(spectra):
+    # Precondition NUTS without changing the prior on the physical parameters.
+    # This pilot uses the numerical data only. It sets no lifetime or response.
+    def residual(z):
+        response = response_parameters(z[:4])
+        scores = [z]
+        for index, spectrum in enumerate(spectra):
+            start = 4 + 4 * index
+            predicted = expected(spectrum, response, lifetime_parameters(z[start:start + 4]))
+            scores.append(2 * (np.sqrt(predicted) - np.sqrt(spectrum["counts"])))
+        return np.concatenate(scores)
 
-    def residual(params):
-        return 2 * (np.sqrt(expected(spectrum, resolution, physical(params))) - np.sqrt(counts))
-
-    fit = least_squares(residual, np.zeros(4))
-    information = fit.jac.T @ fit.jac + np.eye(4)
+    fit = least_squares(residual, np.zeros(16))
+    information = fit.jac.T @ fit.jac
     factor = np.linalg.cholesky(np.linalg.inv(information))
-    spectrum["center"] = fit.x.tolist()
-    spectrum["factor"] = factor.tolist()
-    short, gap, fraction, _ = physical(fit.x)
-    print(f"Lifetime check {short * 1000:.2f} ps, {(short + gap) * 1000:.2f} ps, short fraction {fraction:.4f}")
+    inverse_factor = np.linalg.solve(factor, np.eye(16))
+    return {
+        "center": fit.x.tolist(),
+        "factor": factor.tolist(),
+        "prior_mean": (-inverse_factor @ fit.x).tolist(),
+        "prior_cov": (inverse_factor @ inverse_factor.T).tolist(),
+    }
 
 
 def export(path):
     with ZipFile(path) as archive:
-        reference, before, after = (read_spectrum(archive, sample) for sample in ("Reference", "3.5e15", "3.5e16"))
-    response = calibrate(reference)
-    for spectrum in (before, after):
-        condition_coordinates(spectrum, response)
+        spectra = [read_spectrum(archive, sample) for sample in ("Reference", "3.5e15", "3.5e16")]
     return {
-        "before": before,
-        "after": after,
-        "lower_indices": list(range(1, len(EDGES))),
-        "upper_indices": list(range(2, len(EDGES) + 1)),
-        "resolution": dict(zip(("core_width", "wide_width", "offset", "fraction"), response.tolist(), strict=True)),
+        **dict(zip(("reference", "before", "after"), spectra, strict=True)),
+        "chart": sampling_chart(spectra),
     }
 
 

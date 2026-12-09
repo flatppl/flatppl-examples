@@ -1,52 +1,20 @@
-"""Prepare public GERDA event and exposure data and the Phase I posterior.
+"""Prepare public GERDA Phase II event and exposure data.
 
-Pass the 2020 supplemental event list and parameter file, followed by
-the PDF of arXiv:1909.02726. Poppler's pdftocairo reads the Figure S12 curve.
+Pass the 2020 supplemental event list and parameter file.
 """
 
 import argparse
 import json
 import re
-import subprocess
-import xml.etree.ElementTree as ET
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import numpy as np
 
-NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?")
 MOLAR_MASS_KG = 0.075921
 EXPOSURE_TO_SIGNAL = np.log(2.0) * 6.02214076e23 / MOLAR_MASS_KG * 1e-26
 
 
-def vertices(path):
-    return np.array(
-        [float(number) for number in NUMBER.findall(path.attrib["d"])]
-    ).reshape(-1, 2)
-
-
-def phase_one_prior(paper):
-    with TemporaryDirectory() as temporary:
-        figure = Path(temporary) / "figure.svg"
-        subprocess.run(
-            ["pdftocairo", "-f", "37", "-l", "37", "-svg", paper, figure], check=True
-        )
-        paths = ET.parse(figure).findall(".//{*}path")
-    blue = [path for path in paths if path.get("stroke") == "rgb(0%, 0%, 100%)"]
-    points = vertices(max(blue, key=lambda path: len(path.attrib["d"])))
-    increasing = np.diff(points[:, 0]) > 0
-    midpoints = (points[:-1, 0] + points[1:, 0])[increasing] / 2
-    # The first and second major x ticks are 0 and 2 in 10^-26 per year.
-    origin, second_tick = 39.682739, 156.220164
-    rate = (midpoints - origin) * 2 / (second_tick - origin)
-    heights = points[:-1, 1][increasing] - 29.61662
-    # Use an evenly spaced grid in the range relevant to the combined fit.
-    grid = np.linspace(0.0, 8.0, 321)
-    density = np.interp(grid, rate, heights)
-    return np.log(density / density[0])
-
-
-def prepare(events_path, partitions_path, paper):
+def prepare(events_path, partitions_path):
     records = "\n".join(
         line
         for line in partitions_path.read_text().splitlines()
@@ -83,7 +51,6 @@ def prepare(events_path, partitions_path, paper):
         "total_exposure_kg_yr": total_exposure,
         "effective_exposure_kg_yr": effective_exposure,
         "events_per_kg_yr_at_reference_rate": EXPOSURE_TO_SIGNAL,
-        "phase_i_log_density_relative": phase_one_prior(paper).tolist(),
     }
 
 
@@ -91,11 +58,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("events", type=Path)
     parser.add_argument("partitions", type=Path)
-    parser.add_argument("phase_i_posterior_paper", type=Path)
     arguments = parser.parse_args()
-    data = prepare(
-        arguments.events, arguments.partitions, arguments.phase_i_posterior_paper
-    )
+    data = prepare(arguments.events, arguments.partitions)
     Path(__file__).with_name("data.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

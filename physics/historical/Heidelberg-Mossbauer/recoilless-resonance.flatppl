@@ -26,7 +26,7 @@ relative_rate_percent_sd = [0.10, 0.08, 0.13, 0.08, 0.07, 0.07, 0.07, 0.07, 0.13
 baseline_percent ~ Normal(0, 0.3)
 depth_percent ~ LogNormal(log(0.7), 0.7)
 center_cms ~ Normal(0, 1)
-natural_fwhm_cms ~ LogNormal(log(1.0), 0.8)
+natural_fwhm_cms ~ LogNormal(log(2.0), 1.2)
 optical_depth ~ LogNormal(0, 0.8)
 
 lorentzian(x) = 1.0 ./ (1.0 .+ x.^2)
@@ -54,7 +54,5 @@ L = likelihoodof(K_model, record(relative_rate_percent = relative_rate_percent_d
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(baseline_percent = reals, depth_percent = posreals,
   center_cms = reals, natural_fwhm_cms = posreals, optical_depth = posreals)
-Pi_post_input = record(baseline_percent = 0.0, depth_percent = 1.0,
-  center_cms = 0.0, natural_fwhm_cms = 1.0, optical_depth = 1.0)
 
 natural_linewidth_microev = (129000.0 * 10000.0 / 299792458.0) * natural_fwhm_cms

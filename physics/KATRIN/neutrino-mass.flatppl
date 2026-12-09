@@ -9,37 +9,29 @@ KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| Signed best fit, `signed_best_fit_ev2` | $-0.14^{+0.13}_{-0.15}$ eV² | Results, combined fit |
-| 90% Lokhov–Tkachov upper limit, `lokhov_tkachov_sensitivity_ev` | $<0.45$ eV | Results and Supplementary Fig. 18 |
+| Signed mass-squared best fit | $-0.14^{+0.13}_{-0.15}$ eV² | Results, full-window combined fit |
+| 90% Lokhov–Tkachov upper limit | $<0.45$ eV | Results and Supplementary Fig. 18 |
 
 ## Model
 
-The Poisson fit uses 33.2 million electrons from all seven run
-configurations. It sums detector patches at each voltage and models the
-roughly 40 eV window below the endpoint. The integrated response folds
-the tritium final states, magnetic transmission and up to three inelastic
+The Poisson fit uses 5.36 million electrons from all seven run configurations.
+It sums detector patches at each voltage and uses the 18 eV window below
+the nominal endpoint. The integrated response folds the electronic
+ground-state approximation, magnetic transmission and up to three inelastic
 scatters. Each run configuration has its own effective endpoint, signal
 normalization and background. Background slope and Penning-trap terms
 use the released calibration.
 [KATRIN electron counts and calibration](https://zenodo.org/records/13644900)
 
-The response uses the molecular tritium curve from Fig. 7 and an
-approximation to the ionization-loss tail. A Gaussian shift in the
-response mass squared propagates the total systematic uncertainty of
-0.072 eV² from Table 2. The physical mass-squared prior is exponential
-with mean 1 eV², truncated at 1 eV². The paper's upper limit uses the
-Lokhov–Tkachov construction.
+The ground-state response uses published theoretical moments. The narrower
+window excludes electronically excited final states. Allow the rounded
+0.4 eV width to vary from 0.35 to 0.45 eV. Approximate the effect on the
+spectrum with the leading-order relation between width variance and
+neutrino mass squared. The mass-squared prior is exponential with scale
+1 eV² and support up to 4 eV².
 
-## Lokhov–Tkachov check
-
-Select `signed_best_fit_ev2` for the unconstrained fit and
-`lokhov_tkachov_sensitivity_ev` for the 90% confidence limit for nonpositive
-signed fits. `prepare-confidence.py` builds Asimov profiles
-from the same Poisson count model. It profiles the campaign parameters
-and Gaussian calibration constraint. The profiles approximate the
-sampling distribution of the signed fit. The limit occurs where its
-lower 5% quantile crosses zero, marking the edge of the central 90%
-acceptance region. [KATRIN, Supplement §4.4 and Fig. 18](https://arxiv.org/html/2406.13516v1#S4.SS4)
+The paper fits a wider window and uses a Lokhov–Tkachov confidence belt.
+This model estimates a Bayesian upper limit with the narrower data window.
 
 ## Playground
 
@@ -51,11 +43,13 @@ flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
 data = observations.data
 
-mass_domain = interval(0, 1)
-calibration_domain = interval(-0.4, 0.4)
+mass_domain = interval(0, 4)
+width_domain = interval(0.35, 0.45)
 mass_squared_ev2 ~ normalize(truncate(Exponential(1.0), mass_domain))
-calibration_shift_ev2 ~ normalize(truncate(Normal(0.0, 0.072), calibration_domain))
-response_mass_squared = mass_squared_ev2 + calibration_shift_ev2
+fsd_width_ev ~ Uniform(width_domain)
+# The leading change in the integrated spectrum is proportional to
+# 3 times the change in loss variance minus 1.5 times the change in mass squared.
+response_mass_squared = mass_squared_ev2 - 2.0 * (fsd_width_ev^2 - 0.4^2)
 
 % An affine change of coordinates preserves the independent Gaussian priors on the campaign parameters.
 mass_shift = (response_mass_squared - 0.15) .* data.chart.mass_direction
@@ -66,7 +60,7 @@ log_signal = get(campaign_params, [2, 5, 8, 11, 14, 17, 20])
 log_background = get(campaign_params, [3, 6, 9, 12, 15, 18, 21])
 
 # Evaluate the integrated response polynomial at each voltage.
-mass_coordinate = (response_mass_squared - 0.5) / 0.9
+mass_coordinate = (response_mass_squared - 2.0) / 2.4
 mass_powers = mass_coordinate .^ observations.degrees
 response_rows = rowstack(data.beta_spectrum_coefficients) * mass_powers
 response = array(response_rows, [observations.bin_count, observations.order], [1, 2])
@@ -79,28 +73,16 @@ counts ~ Poisson.(data.exposure_s .* (signal_cps .+ background_cps))
 
 Pi_prior = lawof(record(
   mass_squared_ev2 = mass_squared_ev2,
-  calibration_shift_ev2 = calibration_shift_ev2,
+  fsd_width_ev = fsd_width_ev,
   nuisance = nuisance,
 ))
-K_model = kernelof(record(counts = counts), mass_squared_ev2, calibration_shift_ev2, nuisance)
+K_model = kernelof(record(counts = counts), mass_squared_ev2, fsd_width_ev, nuisance)
 L = likelihoodof(K_model, record(counts = data.observed))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(
   mass_squared_ev2 = mass_domain,
-  calibration_shift_ev2 = calibration_domain,
+  fsd_width_ev = width_domain,
   nuisance = observations.chart_vector,
 )
 
 neutrino_mass_ev = sqrt(mass_squared_ev2)
-
-confidence_grid = cartpow(reals, 21)
-confidence = load_data("confidence.json", cartprod(
-  true_mass_squared_ev2 = confidence_grid,
-  probability_positive_fit = confidence_grid,
-  signed_best_fit_ev2 = reals,
-))
-splines = standard_module("splines", "0.1")
-signed_best_fit_ev2 = confidence.signed_best_fit_ev2
-lokhov_tkachov_sensitivity_ev = sqrt(splines.interp_linear(
-  0.95, confidence.probability_positive_fit, confidence.true_mass_squared_ev2, "error",
-))

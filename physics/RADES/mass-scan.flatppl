@@ -15,7 +15,7 @@
 
 ## Model
 
-Recover the 175 fitted amplitudes and standard errors from the vector graphics in Fig. 7. These are sufficient statistics for the paper's Gaussian likelihood of signal amplitude at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). Its posterior is a normal distribution truncated at zero. Evaluate its quantile at each mass and compare with the observed limits recovered from Fig. 8.
+Digitize the 175 fitted amplitudes and standard errors from the Fig. 7 error bars using `prepare-data.py`. These summaries specify the Gaussian likelihood at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). The Fig. 8 limits enter only the comparison. This repeats the power-limit calculation from the published fit summaries.
 
 The sampling prior cuts off at $20\times10^{-4}$, well above the supported power at every mass.
 
@@ -23,9 +23,9 @@ The scan conditions on each mass separately. Adjacent fits use overlapping spect
 
 ## Playground
 
-Sample `Pi_post` with NUTS and show quantile `0.95` in the summary table. Read it on the `signal_power_1e4` row in units of $10^{-4}$. It should be close to 1.954 at the default mass. Enable `power_fraction_of_published_limit` under **Generated** to compare in any posterior pane. Its 95th percentile should be close to one.
+Sample `Pi_post` with NUTS and show quantile `0.95` in the summary table. Read it on the `signal_power_1e4` row in units of $10^{-4}$. Enable `power_fraction_of_published_limit` under **Generated** for the ratio to Fig. 8.
 
-Change `mass_bin` to an integer from 1 through 175 to select another mass. View `power_limit_scan` for the full scan.
+Read the analytic quantile in `selected_mass`. Change `mass_bin` to an integer from 1 through 175 to select another mass. View `power_limit_scan` for the full scan.
 %%%
 flatppl_compat = "0.1"
 

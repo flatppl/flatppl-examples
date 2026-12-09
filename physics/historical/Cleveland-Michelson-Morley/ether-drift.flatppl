@@ -14,7 +14,9 @@ Michelson and Morley (1887). [On the relative motion of the Earth and the lumini
 
 ## Model
 
-Use all six tabulated sequences of seventeen average readings, including the repeated azimuth at the end of each turn. Give each sequence its own offset and linear drift. Fit separate twice-per-turn harmonics at noon and in the evening, using the direction of rotation of each sequence. This models the averages with a common Gaussian error. The authors estimated the displacement by inspecting Fig. 6.
+Use all six tabulated sequences of seventeen average readings, including the repeated azimuth at the end of each turn. Give each sequence its own offset and linear drift. Fit separate twice-per-turn harmonics at noon and in the evening, using the direction of rotation of each sequence. This models the averages with a common Gaussian error.
+
+The paper estimated the displacement by inspecting Fig. 6. The Bayesian fit measures an unrestricted harmonic magnitude. Measurement noise contributes to a positive magnitude even near zero true displacement.
 
 Sample `Pi_post` with NUTS and enable the two peak-to-peak fringe shifts under **Generated**.
 %%%

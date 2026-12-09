@@ -18,9 +18,9 @@ import numpy as np
 
 def snapshot(path):
     data = np.genfromtxt(path, delimiter=",", dtype=None, encoding="utf-8")
-    # eht-imaging labels each 120 s bin by its midpoint.
-    start = 12.65 - 60 / 3600
-    stop = 12.65 + 60 / 3600
+    # Paper IV, Figure 33, describes a 120-second window starting at 12.65 h.
+    start = 12.65
+    stop = start + 120 / 3600
     data = data[(data["f0"] >= start) & (data["f0"] < stop)]
     baselines = sorted(set(zip(data["f1"], data["f2"])))
     rows = []

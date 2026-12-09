@@ -17,7 +17,7 @@ JWST Transiting Exoplanet Community Early Release Science Team (2023). [Identifi
 
 Subtract the released spectrum without CO₂ from the measured depths. Fit the resulting residual with a Gaussian feature and a constant offset. Use the reported bin errors and condition on the reference spectrum. The aim is to measure the band, with no free atmospheric retrieval.
 
-Sample `Pi_post` with NUTS for the band center, height and width. Evaluate `log_bayes_factor` to compare with the evidence reported in the paper. It integrates out the amplitude and offset analytically, then integrates the center and width near the evidence peak with Gauss–Legendre quadrature. The prior volumes include the full center and width ranges.
+Sample `Pi_post` with NUTS for the band center, height and width. Evaluate `log_bayes_factor` for the evidence under the priors below. The paper describes its nested sampling calculation but leaves the priors for the main feature unspecified. This fit integrates the amplitude and offset analytically and uses Gauss–Legendre quadrature for the center and width. The prior volumes include the full center and width ranges.
 %%%
 flatppl_compat = "0.1"
 

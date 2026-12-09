@@ -9,188 +9,98 @@ Bektas et al. (2026). [Defect Analysis of the $\beta$– to $\gamma$–Ga$_2$O$_
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| `short_before_ps` at 3.5 × 10¹⁵ cm⁻² | ≈192 ps | Fig. 4(a), 6 keV |
-| `long_before_ps` | ≈388 ps | Fig. 4(a), 6 keV |
-| `short_fraction_before` | ≈0.74 | Fig. 4(b), 6 keV |
-| `short_after_ps` at 3.5 × 10¹⁶ cm⁻² | ≈196 ps | Fig. 4(a), 6 keV |
-| `long_after_ps` | ≈402 ps | Fig. 4(a), 6 keV |
-| `short_fraction_after` | ≈0.79 | Fig. 4(b), 6 keV |
+| Short lifetime at 3.5 × 10¹⁵ cm⁻² | ≈192 ps | Fig. 4(a), 6 keV |
+| Long lifetime at 3.5 × 10¹⁵ cm⁻² | ≈388 ps | Fig. 4(a), 6 keV |
+| Short fraction at 3.5 × 10¹⁵ cm⁻² | ≈0.74 | Fig. 4(b), 6 keV |
+| Short lifetime at 3.5 × 10¹⁶ cm⁻² | ≈196 ps | Fig. 4(a), 6 keV |
+| Long lifetime at 3.5 × 10¹⁶ cm⁻² | ≈402 ps | Fig. 4(a), 6 keV |
+| Short fraction at 3.5 × 10¹⁶ cm⁻² | ≈0.79 | Fig. 4(b), 6 keV |
 
 ## Model
 
-The table values come from the plotted curves. The fit uses the raw
-6 keV spectra just before and after the phase transition. Each spectrum
-combines two exponential lifetimes convolved with two Gaussian timing
-components. The short fraction refers to those two lifetimes.
+Fit the released reference and both irradiated 6 keV spectra jointly. Each
+spectrum has its own two lifetimes, mixing fraction and time origin. The
+three spectra share a two-Gaussian timing response. The paper describes a
+separate zirconia calibration in Experimental Section, which the data
+archive omits. The values in Fig. 4 serve only as benchmarks.
 
-The raw spectra also contain a late-time tail. This fit measures an
-exponential tail in each spectrum's 3.6–8 ns sideband and a flat
-baseline before the prompt peak. It then fits the lifetime mixture
-from −0.480 to 3.576 ns. The tail and baseline calibrations use
-disjoint bins from the lifetime fit.
+The early baseline and late exponential tail come from disjoint bins. The
+lifetime fit conditions on their estimates. The priors put the core timing
+width near 85 ps, consistent with the paper's stated timing resolution of
+better than 250 ps. They allow both lifetimes to vary in each spectrum.
 
-The paper calibrates the timing response on zirconia. This fit
-uses the released unirradiated gallium-oxide spectrum and its
-Fig. 4 reference lifetimes. The posterior conditions on this
-calibration and the sideband estimates. This response approximation limits
-the comparison with the long lifetime and short fraction after the transition.
-[MePS data release](https://rodare.hzdr.de/record/3706)
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable the six lifetime and fraction quantities
-under **Generated**. Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
+Sample `Pi_post` with NUTS. Open `short_lifetimes_ps`, `long_lifetimes_ps`
+and `short_fractions` in **Intervals by index**. Entries are before, after
+and reference, in that order.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
 special = standard_module("special-functions", "0.1")
 data = observations.data
 
-exgaussian_cdf(z, w) = invprobit.(z) .- exp.(-w .* z .+ 0.5 * w^2 .+ special.log_ndtr.(z .- w))
-lifetime_cdf(edges, tau, time_zero, width) = exgaussian_cdf((edges .- time_zero) ./ width, width / tau)
-response_cdf(edges, tau, time_zero) =
-  data.resolution.fraction .* lifetime_cdf(edges, tau, time_zero, data.resolution.core_width) .+
-  (1.0 - data.resolution.fraction) .* lifetime_cdf(edges, tau, time_zero + data.resolution.offset, data.resolution.wide_width)
-primary_cdf(edges, short_ps, long_ps, fraction, time_zero) =
-  fraction .* response_cdf(edges, 0.001 * short_ps, time_zero) .+
-  (1.0 - fraction) .* response_cdf(edges, 0.001 * long_ps, time_zero)
-spectrum_cdf(edges, short_ps, long_ps, fraction, time_zero, spectrum) =
-  (1.0 - spectrum.tail_fraction) .* primary_cdf(edges, short_ps, long_ps, fraction, time_zero) .+
-  spectrum.tail_fraction .* response_cdf(edges, spectrum.tail_lifetime_ns, time_zero)
-bin_mass(cdf) = max.(get(cdf, data.upper_indices) .- get(cdf, data.lower_indices), 1e-15)
-add_baseline(mass, spectrum) = mass .+ spectrum.baseline_per_bin / sum(spectrum.counts)
-count_rates(mass, total) = (total / sum(mass)) .* mass
 edges = linspace(-0.480, 3.576, 170)
+lower_indices = indicesof(data.reference.counts)
+upper_indices = lower_indices .+ 1
 
-# The triangular change of coordinates leaves independent standard-normal
-# priors on the standardized log lifetimes, log gaps, log odds and peak offsets.
-# Its coefficients approximate the local likelihood curvature at each fit.
-before_short_center = data.before.center[1]
-before_short_from_short = data.before.factor[1][1]
-before_short_offset ~ Normal(-(before_short_center) / before_short_from_short, 1.0 / before_short_from_short)
-before_gap_center = data.before.center[2]
-before_gap_from_short = data.before.factor[2][1]
-before_gap_from_gap = data.before.factor[2][2]
-before_gap_offset ~ Normal(
-  -(before_gap_center + before_gap_from_short * before_short_offset) / before_gap_from_gap,
-  1.0 / before_gap_from_gap,
-)
-before_fraction_center = data.before.center[3]
-before_fraction_from_short = data.before.factor[3][1]
-before_fraction_from_gap = data.before.factor[3][2]
-before_fraction_from_fraction = data.before.factor[3][3]
-before_fraction_offset ~ Normal(
-  -(before_fraction_center + before_fraction_from_short * before_short_offset + before_fraction_from_gap * before_gap_offset) / before_fraction_from_fraction,
-  1.0 / before_fraction_from_fraction,
-)
-before_time_center = data.before.center[4]
-before_time_from_short = data.before.factor[4][1]
-before_time_from_gap = data.before.factor[4][2]
-before_time_from_fraction = data.before.factor[4][3]
-before_time_from_time = data.before.factor[4][4]
-before_time_offset ~ Normal(
-  -(before_time_center + before_time_from_short * before_short_offset + before_time_from_gap * before_gap_offset + before_time_from_fraction * before_fraction_offset) / before_time_from_time,
-  1.0 / before_time_from_time,
-)
+exgaussian_cdf(z, w) = invprobit.(z) .- exp.(-w .* z .+ 0.5 * w^2 .+ special.log_ndtr.(z .- w))
+lifetime_cdf(tau, zero, width) = exgaussian_cdf((edges .- zero) ./ width, width / tau)
+response_cdf(tau, zero, response) =
+  response.fraction .* lifetime_cdf(tau, zero, response.core) .+
+  (1.0 - response.fraction) .* lifetime_cdf(tau, zero + response.offset, response.wide)
+spectrum_cdf(lifetime, response, spectrum) =
+  (1.0 - spectrum.tail_fraction) .* (
+    lifetime.fraction .* response_cdf(lifetime.short, lifetime.zero, response) .+
+    (1.0 - lifetime.fraction) .* response_cdf(lifetime.long, lifetime.zero, response)) .+
+  spectrum.tail_fraction .* response_cdf(spectrum.tail_lifetime_ns, lifetime.zero, response)
+bin_mass(cdf) = max.(get(cdf, upper_indices) .- get(cdf, lower_indices), 1e-15)
+scale_rates(mass, total) = (total / sum(mass)) .* mass
+rates(lifetime, response, spectrum) =
+  scale_rates(bin_mass(spectrum_cdf(lifetime, response, spectrum)) .+
+    spectrum.baseline_per_bin / sum(spectrum.counts), sum(spectrum.counts))
 
-short_before_ps = 200.0 * exp(0.30 * (before_short_center + before_short_from_short * before_short_offset))
-long_before_ps =
-  200.0 * exp(0.30 * (before_short_center + before_short_from_short * before_short_offset)) +
-  230.0 * exp(0.60 * (before_gap_center +
-    before_gap_from_short * before_short_offset +
-    before_gap_from_gap * before_gap_offset))
-short_fraction_before =
-  invlogit(1.4 +
-  before_fraction_center +
-  before_fraction_from_short * before_short_offset +
-  before_fraction_from_gap * before_gap_offset +
-  before_fraction_from_fraction * before_fraction_offset)
-time_zero_before =
-  -0.140 +
-  0.040 * (before_time_center +
-  before_time_from_short * before_short_offset +
-  before_time_from_gap * before_gap_offset +
-  before_time_from_fraction * before_fraction_offset +
-  before_time_from_time * before_time_offset)
+# The affine chart preserves independent standard-normal priors on z.
+coordinates ~ MvNormal(data.chart.prior_mean, rowstack(data.chart.prior_cov))
+z = data.chart.center .+ rowstack(data.chart.factor) * coordinates
 
-before_cdf = spectrum_cdf(edges, short_before_ps, long_before_ps, short_fraction_before, time_zero_before, data.before)
-before_counts ~ Poisson.(count_rates(add_baseline(bin_mass(before_cdf), data.before), sum(data.before.counts)))
+core_width_ns = 0.085 * exp(0.35 * z[1])
+wide_width_ns = core_width_ns + 0.045 * exp(0.65 * z[2])
+response_offset_ns = 0.075 + 0.07 * z[3]
+core_fraction = invlogit(z[4])
+response = record(core = core_width_ns, wide = wide_width_ns, offset = response_offset_ns, fraction = core_fraction)
 
-after_short_center = data.after.center[1]
-after_short_from_short = data.after.factor[1][1]
-after_short_offset ~ Normal(-(after_short_center) / after_short_from_short, 1.0 / after_short_from_short)
-after_gap_center = data.after.center[2]
-after_gap_from_short = data.after.factor[2][1]
-after_gap_from_gap = data.after.factor[2][2]
-after_gap_offset ~ Normal(
-  -(after_gap_center + after_gap_from_short * after_short_offset) / after_gap_from_gap,
-  1.0 / after_gap_from_gap,
+short_lifetime(z) = 0.20 * exp(0.5 * z)
+lifetime_gap(z) = 0.20 * exp(0.9 * z)
+short_fraction(z) = invlogit(1.0 + z)
+lifetime(short, long, fraction, time) = record(
+  short = 0.001 * short,
+  long = 0.001 * long,
+  fraction = fraction,
+  zero = -0.14 + 0.08 * time,
 )
-after_fraction_center = data.after.center[3]
-after_fraction_from_short = data.after.factor[3][1]
-after_fraction_from_gap = data.after.factor[3][2]
-after_fraction_from_fraction = data.after.factor[3][3]
-after_fraction_offset ~ Normal(
-  -(after_fraction_center + after_fraction_from_short * after_short_offset + after_fraction_from_gap * after_gap_offset) / after_fraction_from_fraction,
-  1.0 / after_fraction_from_fraction,
-)
-after_time_center = data.after.center[4]
-after_time_from_short = data.after.factor[4][1]
-after_time_from_gap = data.after.factor[4][2]
-after_time_from_fraction = data.after.factor[4][3]
-after_time_from_time = data.after.factor[4][4]
-after_time_offset ~ Normal(
-  -(after_time_center + after_time_from_short * after_short_offset + after_time_from_gap * after_gap_offset + after_time_from_fraction * after_fraction_offset) / after_time_from_time,
-  1.0 / after_time_from_time,
-)
+short_reference_ps = 1000.0 * short_lifetime(z[5])
+long_reference_ps = short_reference_ps + 1000.0 * lifetime_gap(z[6])
+short_fraction_reference = short_fraction(z[7])
+short_before_ps = 1000.0 * short_lifetime(z[9])
+long_before_ps = short_before_ps + 1000.0 * lifetime_gap(z[10])
+short_fraction_before = short_fraction(z[11])
+short_after_ps = 1000.0 * short_lifetime(z[13])
+long_after_ps = short_after_ps + 1000.0 * lifetime_gap(z[14])
+short_fraction_after = short_fraction(z[15])
+reference = lifetime(short_reference_ps, long_reference_ps, short_fraction_reference, z[8])
+before = lifetime(short_before_ps, long_before_ps, short_fraction_before, z[12])
+after = lifetime(short_after_ps, long_after_ps, short_fraction_after, z[16])
 
-short_after_ps = 200.0 * exp(0.30 * (after_short_center + after_short_from_short * after_short_offset))
-long_after_ps =
-  200.0 * exp(0.30 * (after_short_center + after_short_from_short * after_short_offset)) +
-  230.0 * exp(0.60 * (after_gap_center +
-    after_gap_from_short * after_short_offset +
-    after_gap_from_gap * after_gap_offset))
-short_fraction_after =
-  invlogit(1.4 +
-  after_fraction_center +
-  after_fraction_from_short * after_short_offset +
-  after_fraction_from_gap * after_gap_offset +
-  after_fraction_from_fraction * after_fraction_offset)
-time_zero_after =
-  -0.140 +
-  0.040 * (after_time_center +
-  after_time_from_short * after_short_offset +
-  after_time_from_gap * after_gap_offset +
-  after_time_from_fraction * after_fraction_offset +
-  after_time_from_time * after_time_offset)
+reference_counts ~ Poisson.(rates(reference, response, data.reference))
+before_counts ~ Poisson.(rates(before, response, data.before))
+after_counts ~ Poisson.(rates(after, response, data.after))
 
-after_cdf = spectrum_cdf(edges, short_after_ps, long_after_ps, short_fraction_after, time_zero_after, data.after)
-after_counts ~ Poisson.(count_rates(add_baseline(bin_mass(after_cdf), data.after), sum(data.after.counts)))
-
-Pi_prior = lawof(record(
-  before_short_offset = before_short_offset,
-  before_gap_offset = before_gap_offset,
-  before_fraction_offset = before_fraction_offset,
-  before_time_offset = before_time_offset,
-  after_short_offset = after_short_offset,
-  after_gap_offset = after_gap_offset,
-  after_fraction_offset = after_fraction_offset,
-  after_time_offset = after_time_offset,
-))
-K_model = kernelof(
-  record(before_counts = before_counts, after_counts = after_counts),
-  before_short_offset, before_gap_offset, before_fraction_offset, before_time_offset,
-  after_short_offset, after_gap_offset, after_fraction_offset, after_time_offset,
-)
-L = likelihoodof(K_model, record(before_counts = data.before.counts, after_counts = data.after.counts))
+Pi_prior = lawof(record(coordinates = coordinates))
+K_model = kernelof(record(reference_counts = reference_counts, before_counts = before_counts, after_counts = after_counts), coordinates)
+L = likelihoodof(K_model, record(reference_counts = data.reference.counts, before_counts = data.before.counts, after_counts = data.after.counts))
 Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(
-  before_short_offset = reals,
-  before_gap_offset = reals,
-  before_fraction_offset = reals,
-  before_time_offset = reals,
-  after_short_offset = reals,
-  after_gap_offset = reals,
-  after_fraction_offset = reals,
-  after_time_offset = reals,
-)
+Pi_post_domain = cartprod(coordinates = cartpow(reals, 16))
+Pi_post_input = record(coordinates = zeros(16))
+
+short_lifetimes_ps = 200.0 .* exp.(0.5 .* get(z, [9, 13, 5]))
+long_lifetimes_ps = short_lifetimes_ps .+ 200.0 .* exp.(0.9 .* get(z, [10, 14, 6]))
+short_fractions = invlogit.(1.0 .+ get(z, [11, 15, 7]))
