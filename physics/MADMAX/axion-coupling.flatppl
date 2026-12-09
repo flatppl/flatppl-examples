@@ -19,16 +19,18 @@ expected response. A matched filter combines the observed powers
 with the axion line shape. The resulting grand-spectrum bin has unit
 Gaussian noise and an expected excess proportional to coupling squared.
 
-The excess prior mixes exponentials of means 0.125 and 50 noise standard
-deviations with weights 1% and 99%. The mixture was selected in a prior
-sensitivity check against the released curve. The mean-one lognormal
-detector response has log standard deviation twice the fractional
-coupling uncertainty.
+The prior on nominal signal excess is exponential with mean 10 noise
+standard deviations. This gives the squared coupling a proper prior on
+a scale wider than the unit-noise likelihood.
 
 The conservative posterior fixes the response at $a/(1+u)^2$, where
-$a$ is the nominal response and $u$ is the published fractional allowance
-on the coupling. It uses the same prior on squared coupling.
-[Analysis thesis, Eq. (8.6) and Fig. 8.16](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+$a$ is the nominal response and $u=0.10$ is the upper end of the total
+coupling uncertainty in the paper's Table I. The calibration-averaged
+posterior uses a mean-one lognormal response with log standard deviation
+$2u$. Both posteriors use the same prior on squared coupling. The released
+limits serve as reference values.
+[MADMAX Table I](https://arxiv.org/html/2409.11777#S0.T1)
+[Analysis thesis, Eq. (8.6)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
 
 See `mass-scan.flatppl` for the full scan.
 [MADMAX Fig. 4 data release](https://zenodo.org/records/15496833)
@@ -39,20 +41,19 @@ Sample `Pi_conservative` with NUTS for the reduced-response fit. Set target
 acceptance to `0.95`. Sample `Pi_post` to average over calibration uncertainty.
 Enable `coupling_1`
 and `coupling_2` under **Generated**. In **Table**, select quantile `0.95`.
-`limit_comparison` gives both Bayesian limits and the reproduced confidence limit.
+`limit_comparison` gives both Bayesian limits and the confidence limit
+computed with the constant 10% allowance.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
 limits = load_module("limits.flatppl")
-calibration = load_module("calibration.flatppl")
 data = observations.data
 
 config_1 = observations.match_window(data.config_1)
 config_2 = observations.match_window(data.config_2)
 response_1 = limits.response(config_1.reference_snr, data.config_1.reference_coupling)
 response_2 = limits.response(config_2.reference_snr, data.config_2.reference_coupling)
-uncertainty_1 = calibration.uncertainty_1(data.config_1.mass_uev)
-uncertainty_2 = calibration.uncertainty_2(data.config_2.mass_uev)
+uncertainty = limits.coupling_allowance
 
 % Squared coupling in units of (10⁻¹¹ GeV⁻¹)² at the first mass
 power_1 ~ limits.power_prior(response_1)
@@ -60,8 +61,8 @@ power_1 ~ limits.power_prior(response_1)
 power_2 ~ limits.power_prior(response_2)
 calibration_1 ~ Normal(0, 1)
 calibration_2 ~ Normal(0, 1)
-excess_1 ~ Normal(response_1 * limits.calibration_multiplier(calibration_1, uncertainty_1) * power_1, 1)
-excess_2 ~ Normal(response_2 * limits.calibration_multiplier(calibration_2, uncertainty_2) * power_2, 1)
+excess_1 ~ Normal(response_1 * limits.calibration_multiplier(calibration_1, uncertainty) * power_1, 1)
+excess_2 ~ Normal(response_2 * limits.calibration_multiplier(calibration_2, uncertainty) * power_2, 1)
 
 Pi_prior = lawof(record(
   power_1 = power_1,
@@ -82,8 +83,8 @@ Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(power_1 = posreals, power_2 = posreals, calibration_1 = reals, calibration_2 = reals)
 Pi_post_input = record(power_1 = 4.0, power_2 = 3.0, calibration_1 = 0.0, calibration_2 = 0.0)
 
-reduced_response_1 = response_1 * limits.reduced_response_multiplier(uncertainty_1)
-reduced_response_2 = response_2 * limits.reduced_response_multiplier(uncertainty_2)
+reduced_response_1 = response_1 * limits.reduced_response_multiplier(uncertainty)
+reduced_response_2 = response_2 * limits.reduced_response_multiplier(uncertainty)
 conservative_excess_1 ~ Normal(reduced_response_1 * power_1, 1)
 conservative_excess_2 ~ Normal(reduced_response_2 * power_2, 1)
 Pi_power_prior = lawof(record(power_1 = power_1, power_2 = power_2))
@@ -107,12 +108,12 @@ compare_limit(config, matched, response, uncertainty) = record(
   matched_excess = matched.excess,
   released_excess = config.released_excess,
   nominal_confidence_limit = limits.nominal_limit(matched.excess, response),
-  reproduced_confidence_limit = limits.confidence_limit(matched.excess, response, uncertainty),
+  confidence_limit_with_allowance = limits.confidence_limit(matched.excess, response, uncertainty),
   bayesian_credible_limit = limits.credible_limit(matched.excess, response, uncertainty),
   bayesian_reduced_response_limit = limits.reduced_response_credible_limit(matched.excess, response, uncertainty),
   released_confidence_limit = config.released_limit,
 )
 limit_comparison = record(
-  configuration_1 = compare_limit(data.config_1, config_1, response_1, uncertainty_1),
-  configuration_2 = compare_limit(data.config_2, config_2, response_2, uncertainty_2),
+  configuration_1 = compare_limit(data.config_1, config_1, response_1, uncertainty),
+  configuration_2 = compare_limit(data.config_2, config_2, response_2, uncertainty),
 )

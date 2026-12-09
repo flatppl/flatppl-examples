@@ -13,7 +13,7 @@ Lamb and Retherford (1947). [Fine Structure of the Hydrogen Atom by a Microwave 
 
 ## Model
 
-Digitize the fourteen resonance markers from Fig. 2. Compute the three Zeeman branches from the spin-orbit and magnetic terms, using the paper's $2P$ fine-structure separation of 0.365 cm$^{-1}$. Fit a shared shift of the metastable $2S_{1/2}$ level. A common residual scale absorbs the digitization, line-center uncertainty and field calibration.
+Digitize the fourteen measured resonance markers from Fig. 2. Compute the three Zeeman branches from the spin-orbit and magnetic terms, using the paper's $2P$ fine-structure separation of 0.365 cm$^{-1}$. Fit a shared shift of the metastable $2S_{1/2}$ level. A common residual scale absorbs the digitization, line-center uncertainty and field calibration.
 
 Sample `Pi_post` with NUTS and read `lamb_shift_mhz` in the summary table.
 %%%
@@ -42,4 +42,3 @@ K_model = kernelof(record(frequency_mhz = frequency_mhz), lamb_shift_mhz, resona
 L = likelihoodof(K_model, record(frequency_mhz = frequency_data_mhz))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(lamb_shift_mhz = reals, resonance_scatter_mhz = posreals)
-Pi_post_input = record(lamb_shift_mhz = 1000.0, resonance_scatter_mhz = 80.0)

@@ -17,10 +17,9 @@ Values are read from the one-dimensional marginals. The paper's combined estimat
 
 ## Model
 
-Fit the April 7 HOPS low-band snapshot labeled 12.65 h UTC. Figure 33 calls
-12.65 h the start time. The [eht-imaging averaging routine](https://github.com/achael/eht-imaging/blob/7acf089bfe57f1463219a8e9400c7a18f106d9f1/ehtim/statistics/dataframes.py#L117)
-labels 120-second bins by their midpoints, so this fit uses 12:38–12:40 UTC.
-Coherently average the released complex visibilities with equal weights.
+Fit the April 7 HOPS low-band 120-second snapshot starting at 12.65 h UTC,
+as stated in Figure 33. Coherently average the released complex
+visibilities with equal weights.
 
 Fit a blurred ring with three azimuthal modes and a concentric Gaussian.
 Apply the dipole scattering kernel to the model visibilities.
@@ -31,12 +30,16 @@ Combine thermal, residual calibration and baseline-dependent refractive
 noise as in Eq. (30). `prepare-data.py` uses `scattering.csv`, evaluated
 from the [released pre-imaging pipeline](https://github.com/eventhorizontelescope/2022-D02-02/tree/a3bc493c1269598cae45e948c10db8e7d6cbb4ab/pre-imaging).
 
-Use Gaussian priors on the real and imaginary brightness modes for NUTS.
-Bound the diameter to 45–70 µas around the ring scale identified by the
-visibility minima. Table 1 specifies wider diameter support and uniform
-mode amplitudes and phases for the paper's nested-sampling analysis.
+Use the Table 1 priors, including diameter support of 25–85 µas and
+uniform mode amplitudes and phases. The Gaussian coordinates for the
+brightness modes induce those amplitude and phase priors.
 
-Sample `Pi_post` with NUTS and compare the three quantities in the table.
+The posterior has separated modes. Center the sampling coordinates near
+the best mode from a multistart fit to the released measurements. This
+preserves the Table 1 priors. NUTS describes the dominant mode.
+
+Sample `Pi_post` with NUTS. Read diameter, width and flux fraction under
+**Generated**.
 %%%
 flatppl_compat = "0.1"
 
@@ -54,17 +57,31 @@ data = load_data("data.json", cartprod(
   closure_variance = triangle_values,
 ))
 
-diameter_range = interval(45, 70)
-diameter_microarcsec ~ Uniform(diameter_range)
-ring_width_microarcsec ~ Uniform(interval(1, 40))
-central_flux_fraction ~ Uniform(interval(0, 1))
-central_width_microarcsec ~ Uniform(interval(40, 200))
-total_flux ~ Uniform(interval(0.8, 1.2))
-brightness_modes ~ iid(Normal(0, 0.15), 6)
+# A standard logistic mapped through invlogit is uniform.
+offset_prior(center, scale) = Logistic(-center / scale, 1.0 / scale)
+diameter_offset ~ offset_prior(0.1912, 0.06)
+width_offset ~ offset_prior(-0.4435, 0.16)
+flux_fraction_offset ~ offset_prior(-0.3990, 0.30)
+central_width_offset ~ offset_prior(-1.0122, 0.45)
+total_flux_offset ~ offset_prior(0.2502, 0.30)
+diameter_microarcsec = 25.0 + 60.0 * invlogit(0.1912 + 0.06 * diameter_offset)
+ring_width_microarcsec = 1.0 + 39.0 * invlogit(-0.4435 + 0.16 * width_offset)
+central_flux_fraction = invlogit(-0.3990 + 0.30 * flux_fraction_offset)
+central_width_microarcsec = 40.0 + 160.0 * invlogit(-1.0122 + 0.45 * central_width_offset)
+total_flux = 0.8 + 0.4 * invlogit(0.2502 + 0.30 * total_flux_offset)
+
+mode_center = [-1.082, 0.236, 0.710, 0.078, -0.532, -0.938]
+mode_offset ~ Normal.(-2.5 .* mode_center, 2.5)
+mode_coordinates = mode_center .+ 0.4 .* mode_offset
+mode_scale(x, y) = 0.5 * (-expm1(-0.5 * (x^2 + y^2))) / sqrt(max(x^2 + y^2, 1e-40))
+mode1_scale = mode_scale(mode_coordinates[1], mode_coordinates[2])
+mode2_scale = mode_scale(mode_coordinates[3], mode_coordinates[4])
+mode3_scale = mode_scale(mode_coordinates[5], mode_coordinates[6])
+brightness_modes = mode_coordinates .* [mode1_scale, mode1_scale, mode2_scale, mode2_scale, mode3_scale, mode3_scale]
 standard_log_gains ~ iid(Normal(0, 1), 7)
 
 # For J_m(x), factor out (x/2)^m / m!, then use the power series in z = x²/4.
-# The maximum x in the declared diameter range is below 10.
+# The maximum x in the declared diameter range is below 12.
 bessel_series(order, z) =
   (1.0 .- (z ./ (1.0 * (order + 1.0))) .*
   (1.0 .- (z ./ (2.0 * (order + 2.0))) .*
@@ -130,15 +147,12 @@ closure_cos_residual = (bispectrum_real .* data.closure_cos .+ bispectrum_imag .
 closure_score = sum((closure_cos_residual .- 1.0) ./ data.closure_variance)
 
 score_observation = logweighted(amplitude_score + closure_score, Dirac(0))
-Pi_prior = lawof(record(diameter_microarcsec = diameter_microarcsec, ring_width_microarcsec = ring_width_microarcsec,
-  central_flux_fraction = central_flux_fraction, central_width_microarcsec = central_width_microarcsec,
-  total_flux = total_flux, brightness_modes = brightness_modes, standard_log_gains = standard_log_gains))
-L = likelihoodof(functionof(score_observation, diameter_microarcsec, ring_width_microarcsec, central_flux_fraction,
-  central_width_microarcsec, total_flux, brightness_modes, standard_log_gains), 0)
+Pi_prior = lawof(record(diameter_offset = diameter_offset, width_offset = width_offset,
+  flux_fraction_offset = flux_fraction_offset, central_width_offset = central_width_offset,
+  total_flux_offset = total_flux_offset, mode_offset = mode_offset, standard_log_gains = standard_log_gains))
+L = likelihoodof(functionof(score_observation, diameter_offset, width_offset, flux_fraction_offset,
+  central_width_offset, total_flux_offset, mode_offset, standard_log_gains), 0)
 Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(diameter_microarcsec = diameter_range, ring_width_microarcsec = interval(1, 40),
-  central_flux_fraction = interval(0, 1), central_width_microarcsec = interval(40, 200), total_flux = interval(0.8, 1.2),
-  brightness_modes = cartpow(reals, 6), standard_log_gains = cartpow(reals, 7))
-Pi_post_input = record(diameter_microarcsec = 57.0, ring_width_microarcsec = 18.0, central_flux_fraction = 0.3,
-  central_width_microarcsec = 70.0, total_flux = 1.0, brightness_modes = [-0.08, -0.02, 0.16, -0.02, 0.08, -0.06],
-  standard_log_gains = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+Pi_post_domain = cartprod(diameter_offset = reals, width_offset = reals, flux_fraction_offset = reals,
+  central_width_offset = reals, total_flux_offset = reals,
+  mode_offset = cartpow(reals, 6), standard_log_gains = cartpow(reals, 7))

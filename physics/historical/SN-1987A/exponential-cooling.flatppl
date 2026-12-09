@@ -16,13 +16,12 @@ Loredo and Lamb (2002). [Bayesian Analysis of Neutrinos Observed from Supernova 
 
 ## Model
 
-Use the 29 events from Kamiokande II, IMB and Baksan. Fit the extended time–energy likelihood with energy resolution and event-specific backgrounds. Correct IMB exposure for dead time. Use the paper's exponential cooling law, zero detector offsets and negligible neutrino mass. The fitted normalization absorbs the leading fifth-power temperature dependence of the event rate. The radius and binding energy assume a distance of 50 kpc as in the paper.
+Use the 29 events from Kamiokande II, IMB and Baksan. Fit the extended time–energy likelihood with event-specific backgrounds and the analytic detector response of [Vissani (2015)](https://arxiv.org/abs/1409.4710). Correct IMB exposure for dead time. Use the paper's exponential cooling law, zero detector offsets and negligible neutrino mass. The fitted normalization absorbs the leading fifth-power temperature dependence of the event rate. The radius and binding energy assume a distance of 50 kpc as in the paper.
 
 Sample `Pi_post` with NUTS. Enable radius and binding energy under **Generated**.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
-data = observations.data
 
 temperature_mev ~ LogNormal(log(4), 0.45)
 cooling_time_s ~ LogNormal(log(4), 0.7)
@@ -30,7 +29,7 @@ relative_strength ~ LogNormal(0, 1.1)
 burst_amplitude_squared(temperature, strength) = 16.0 * strength * (4.0 / temperature)^5
 alpha_squared = burst_amplitude_squared(temperature_mev, relative_strength)
 
-time_inverse_temperature = exp.(data.time_s ./ (4.0 * cooling_time_s)) ./ temperature_mev
+time_inverse_temperature = exp.(observations.time_s ./ (4.0 * cooling_time_s)) ./ temperature_mev
 event_inverse_temperature = exp.(observations.event_time ./ (4.0 * cooling_time_s)) ./ temperature_mev
 time_exponent = aggregate(sum, [.i, .j], -time_inverse_temperature[.i] * observations.energy[.j])
 event_exponent = aggregate(sum, [.i, .j], -event_inverse_temperature[.i] * observations.energy[.j])
@@ -45,7 +44,7 @@ Pi_prior = lawof(record(temperature_mev = temperature_mev, cooling_time_s = cool
 L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, relative_strength), 0)
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(temperature_mev = posreals, cooling_time_s = posreals, relative_strength = posreals)
-Pi_post_input = record(temperature_mev = 3.81, cooling_time_s = 4.37, relative_strength = 0.8)
+Pi_post_input = record(temperature_mev = 4.0, cooling_time_s = 4.0, relative_strength = 1.0)
 
 neutrinosphere_radius_km = 10.0 * sqrt(burst_amplitude_squared(temperature_mev, relative_strength))
 binding_energy_1e53_erg = 3.39e-4 * burst_amplitude_squared(temperature_mev, relative_strength) * temperature_mev^4 * cooling_time_s

@@ -18,13 +18,12 @@ Loredo and Lamb (2002). [Bayesian Analysis of Neutrinos Observed from Supernova 
 
 ## Model
 
-Share the detector likelihood and 29 events with the exponential cooling example. Use the paper's displaced power law with exponent one and its truncated accretion response. Fix the accreted mass factor to 0.5 as in Table V. Fit positive temperatures, timescales and cooling normalization. Use zero time offsets and negligible neutrino mass.
+Share the 29 events and the analytic detector response of [Vissani (2015)](https://arxiv.org/abs/1409.4710) with the exponential cooling example. Use the paper's displaced power law with exponent one and its truncated accretion response. Fix the accreted mass factor to 0.5 as in Table V. Fit positive temperatures, timescales and cooling normalization. Use zero time offsets and negligible neutrino mass.
 
 Sample `Pi_post` with NUTS. Enable radius and binding energy under **Generated**.
 %%%
 flatppl_compat = "0.1"
 observations = load_module("observations.flatppl")
-data = observations.data
 
 temperature_mev ~ LogNormal(log(4), 0.45)
 cooling_time_s ~ LogNormal(log(10), 0.9)
@@ -34,23 +33,25 @@ accretion_time_s ~ LogNormal(log(0.7), 0.65)
 burst_amplitude_squared(temperature, strength) = 16.0 * strength * (4.0 / temperature)^5
 alpha_squared = burst_amplitude_squared(temperature_mev, relative_strength)
 
-cooling_inverse_time = (1.0 .+ data.time_s ./ cooling_time_s) ./ temperature_mev
+cooling_inverse_time = (1.0 .+ observations.time_s ./ cooling_time_s) ./ temperature_mev
 cooling_inverse_event = (1.0 .+ observations.event_time ./ cooling_time_s) ./ temperature_mev
-cooling_time_exponent = aggregate(sum, [.i, .j], -cooling_inverse_time[.i] * observations.energy[.j])
-cooling_event_exponent = aggregate(sum, [.i, .j], -cooling_inverse_event[.i] * observations.energy[.j])
-cooling_time_spectrum = alpha_squared .* invlogit.(cooling_time_exponent)
-cooling_event_spectrum = alpha_squared .* invlogit.(cooling_event_exponent)
+cooling_time_boltzmann = exp.(aggregate(sum, [.i, .j], -cooling_inverse_time[.i] * observations.energy[.j]))
+cooling_event_boltzmann = exp.(aggregate(sum, [.i, .j], -cooling_inverse_event[.i] * observations.energy[.j]))
+cooling_time_spectrum = alpha_squared .* cooling_time_boltzmann ./ (1.0 .+ cooling_time_boltzmann)
+cooling_event_spectrum = alpha_squared .* cooling_event_boltzmann ./ (1.0 .+ cooling_event_boltzmann)
 
-accretion_shape(time, cutoff) = exp.(-1.0 .* (time ./ cutoff).^10) ./ (1.0 .+ 2.0 .* time)
-accretion_time_weight = accretion_shape(data.time_s, accretion_time_s)
+accretion_shape(time, scale) = exp.(-1.0 .* (time ./ scale).^10) ./ (1.0 .+ 2.0 .* time)
+accretion_time_weight = accretion_shape(observations.time_s, accretion_time_s)
 accretion_event_weight = accretion_shape(observations.event_time, accretion_time_s)
 # Eq. (4.17) divided by the fixed part of Eq. (4.16) in the detector weights.
 accretion_energy = (0.5 * 2.14e-4 / 1.22e-5) .* observations.energy.^2 .*
   invlogit.(-1.0 .* observations.energy ./ accretion_temperature_mev)
-accretion_time_spectrum = aggregate(sum, [.i, .j], accretion_time_weight[.i] * accretion_energy[.j])
-accretion_event_spectrum = aggregate(sum, [.i, .j], accretion_event_weight[.i] * accretion_energy[.j])
-log_event_score = observations.burst_log_likelihood(cooling_time_spectrum .+ accretion_time_spectrum,
-  cooling_event_spectrum .+ accretion_event_spectrum)
+accretion_counts = sum(observations.time_weight .* accretion_time_weight) * sum(observations.exposure_energy .* accretion_energy)
+accretion_rates = accretion_event_weight .* (observations.event_response * accretion_energy)
+accretion_dead_time = 0.035 * sum(get(accretion_event_weight, observations.imb_rows)) * sum(observations.imb_exposure .* accretion_energy)
+log_event_score = sum(log.(observations.event_background .+ observations.event_rates(cooling_event_spectrum) .+ accretion_rates)) -
+  observations.expected_counts(cooling_time_spectrum) - accretion_counts +
+  observations.imb_dead_time(cooling_event_spectrum) + accretion_dead_time
 score_observation = logweighted(log_event_score, Dirac(0))
 Pi_prior = lawof(record(temperature_mev = temperature_mev, cooling_time_s = cooling_time_s, relative_strength = relative_strength,
   accretion_temperature_mev = accretion_temperature_mev, accretion_time_s = accretion_time_s))
@@ -58,8 +59,8 @@ L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, 
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(temperature_mev = posreals, cooling_time_s = posreals, relative_strength = posreals,
   accretion_temperature_mev = posreals, accretion_time_s = posreals)
-Pi_post_input = record(temperature_mev = 4.64, cooling_time_s = 14.7, relative_strength = 0.43,
-  accretion_temperature_mev = 2.0, accretion_time_s = 0.74)
+Pi_post_input = record(temperature_mev = 4.0, cooling_time_s = 10.0, relative_strength = 1.0,
+  accretion_temperature_mev = 2.5, accretion_time_s = 0.7)
 
 cooling_energy(temperature, strength, time_scale) =
   3.39e-4 * burst_amplitude_squared(temperature, strength) * temperature^4 * time_scale / 3.0

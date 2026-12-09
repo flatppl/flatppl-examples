@@ -18,12 +18,15 @@ Fit the six NNLO+NLLA coupling measurements in Table 5. Treat statistical errors
 
 Evolve the coupling from the Z mass with the four-loop QCD beta function for five active quark flavours. Sample `Pi_post` with NUTS and show `alpha_at_z` under **Generated** for the comparison with Eq. 5.
 
-`Pi_running` follows §5.5 by dropping theory errors and using partially correlated hadronization errors. Use the smaller of the two variances for each hadronization covariance. Its posterior for `running_strength` measures departures from constant coupling (zero) and QCD running (one). The paper reports goodness-of-fit probabilities from combining the evolved and unevolved estimates.
+`Pi_running` follows §5.5 by dropping theory errors and using partially correlated hadronization errors. The paper does not tabulate the cross-energy hadronization covariance. Use the smaller of the two variances as an approximation. Read `running_strength` for the posterior comparison with constant coupling (zero) and QCD running (one).
+
+`running_fit_probability` and `constant_fit_probability` combine the evolved and unevolved measurements with this same covariance rule. The constant-coupling probability is sensitive to the hadronization covariance.
 %%%
 flatppl_compat = "0.1"
 ode = load_module(
   "https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/src/explicit.flatppl",
 )
+special = standard_module("special-functions", "0.1")
 
 energy_gev = [14.0, 22.0, 34.6, 35.0, 38.3, 43.8]
 observed_alpha = [0.1605, 0.1456, 0.1367, 0.1412, 0.1388, 0.1297]
@@ -34,13 +37,18 @@ theory_sd = [0.0073, 0.0048, 0.0040, 0.0047, 0.0048, 0.0034]
 
 exp_variance = exp_sd.^2
 hadronization_variance = hadronization_sd.^2
-exp_covariance_row(variance) = min.(variance, exp_variance)
-hadronization_covariance_row(variance) = min.(variance, hadronization_variance)
-base_covariance = diagmat(stat_sd.^2) + rowstack(exp_covariance_row.(exp_variance))
+energy_count = lengthof(energy_gev)
+matrix_index = indicesof(zeros(energy_count * energy_count)) .- 1
+matrix_row = integer.(floor.(matrix_index ./ energy_count)) .+ 1
+matrix_col = mod.(matrix_index, energy_count) .+ 1
+minimum_variance_covariance(variance) = array(
+  min.(get(variance, matrix_row), get(variance, matrix_col)), [energy_count, energy_count], [1, 2],
+)
+base_covariance = diagmat(stat_sd.^2) + minimum_variance_covariance(exp_variance)
 covariance = base_covariance + self_outer(hadronization_sd) + self_outer(theory_sd)
 whitening = inv(lower_cholesky(covariance))
 whitened_data = whitening * observed_alpha
-running_covariance = base_covariance + rowstack(hadronization_covariance_row.(hadronization_variance))
+running_covariance = base_covariance + minimum_variance_covariance(hadronization_variance)
 running_whitening = inv(lower_cholesky(running_covariance))
 running_data = running_whitening * observed_alpha
 
@@ -48,10 +56,37 @@ z_mass_gev = 91.1876
 four_pi = 12.566370614359172
 # Evolve u = 4π/α with respect to log(Q²). Its derivative varies slowly.
 inverse_beta(t, u, p) = 7.666666666666667 + (38.66666666666667 + (180.9074074074074 + 4826.156328790895 / u) / u) / u
-run_coupling(energy, alpha_z, strength) = four_pi / ode.rk4_step(
-  inverse_beta, 0.0, four_pi / alpha_z, 2.0 * strength * log(energy / z_mass_gev), 0.0,
+evolve_coupling(alpha, log_scale) = four_pi / ode.rk4_step(
+  inverse_beta, 0.0, four_pi / alpha, log_scale, 0.0,
 )
+run_coupling(energy, alpha_z, strength) = evolve_coupling(alpha_z, 2.0 * strength * log(energy / z_mass_gev))
 prediction(alpha_z, strength) = run_coupling.(energy_gev, alpha_z, strength)
+
+# Apply the same covariance rule to the errors propagated to the Z mass.
+evolve_to_z(alpha, energy) = real(evolve_coupling(alpha, 2.0 * log(z_mass_gev / energy)))
+# Explicit scalar calls let the playground evaluate the imported RK4 call.
+evolved_alpha = [
+  evolve_to_z(observed_alpha[1], energy_gev[1]),
+  evolve_to_z(observed_alpha[2], energy_gev[2]),
+  evolve_to_z(observed_alpha[3], energy_gev[3]),
+  evolve_to_z(observed_alpha[4], energy_gev[4]),
+  evolve_to_z(observed_alpha[5], energy_gev[5]),
+  evolve_to_z(observed_alpha[6], energy_gev[6]),
+]
+evolution_derivative(alpha, evolved) = (evolved / alpha)^2 *
+  inverse_beta(0.0, four_pi / evolved, 0.0) / inverse_beta(0.0, four_pi / alpha, 0.0)
+evolved_error_scale = evolution_derivative.(observed_alpha, evolved_alpha)
+evolved_covariance = diagmat((stat_sd .* evolved_error_scale).^2) +
+  minimum_variance_covariance(exp_variance .* evolved_error_scale.^2) +
+  minimum_variance_covariance(hadronization_variance .* evolved_error_scale.^2)
+
+average_chi_square(values, white) = average_residual_chi_square(white * values, white * ones(lengthof(values)))
+average_residual_chi_square(y, unit) = sum((y .- (sum(unit .* y) / sum(unit.^2)) .* unit).^2)
+degrees_of_freedom = lengthof(observed_alpha) - 1
+running_fit_probability = special.gammaincc(degrees_of_freedom / 2.0,
+  average_chi_square(evolved_alpha, inv(lower_cholesky(evolved_covariance))) / 2.0)
+constant_fit_probability = special.gammaincc(degrees_of_freedom / 2.0,
+  average_chi_square(observed_alpha, running_whitening) / 2.0)
 
 unit_interval = interval(0.0, 1.0)
 alpha_fraction ~ Beta(3.0, 3.0)

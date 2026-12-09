@@ -57,7 +57,5 @@ Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(cold_beta_asymmetry = reals, gamma_shift = cartpow(reals, 2),
   beta_base = cartpow(reals, 2), gamma_base = cartpow(reals, 2), relaxation_minutes = posreals,
   beta_scatter = posreals, gamma_scatter = posreals)
-Pi_post_input = record(cold_beta_asymmetry = -0.2, gamma_shift = [0.12, -0.25], beta_base = [1.0, 1.0],
-  gamma_base = [1.0, 1.0], relaxation_minutes = 3.5, beta_scatter = 0.03, gamma_scatter = 0.03)
 
 minutes_until_90_percent_faded = relaxation_minutes * log(10)^(2.0 / 3.0)

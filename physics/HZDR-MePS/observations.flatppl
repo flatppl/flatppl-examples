@@ -7,26 +7,23 @@ of `PALS/PALS`. Their file identifiers are UB06B1, UB06C1 and UB06R1.
 Each spectrum is aligned to its largest raw bin. Counts from eight
 consecutive 3 ps bins are summed between −480 ps and 3,576 ps.
 
-The shared timing response fits the unirradiated reference with the
-Fig. 4 lifetime mixture fixed at 190.8 ps, 387 ps and 75.4% short.
-The early baseline and late exponential tail come from disjoint
-sidebands. The archive and `prepare-data.py` reproduce the calibration
-and binned counts.
+The early baseline and late exponential tail use disjoint bins outside
+that window. The affine NUTS chart uses the local curvature from a pilot
+fit to the numerical spectra. The chart preserves the physical priors.
+The archive and `prepare-data.py` reproduce these inputs.
 %%%
 flatppl_compat = "0.1"
-bin_count = 169
 spectrum_schema = cartprod(
-  counts = cartpow(nonnegintegers, bin_count),
+  counts = cartpow(nonnegintegers, 169),
   baseline_per_bin = nonnegreals,
   tail_lifetime_ns = posreals,
   tail_fraction = unitinterval,
-  center = cartpow(reals, 4),
-  factor = cartpow(cartpow(reals, 4), 4),
 )
+chart_vector = cartpow(reals, 16)
+chart_matrix = cartpow(chart_vector, 16)
 data = load_data("data.json", cartprod(
+  reference = spectrum_schema,
   before = spectrum_schema,
   after = spectrum_schema,
-  lower_indices = cartpow(posintegers, bin_count),
-  upper_indices = cartpow(posintegers, bin_count),
-  resolution = cartprod(core_width = posreals, wide_width = posreals, offset = reals, fraction = unitinterval),
+  chart = cartprod(center = chart_vector, factor = chart_matrix, prior_mean = chart_vector, prior_cov = chart_matrix),
 ))

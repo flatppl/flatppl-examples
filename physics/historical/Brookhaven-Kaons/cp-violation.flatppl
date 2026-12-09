@@ -14,7 +14,7 @@ Christenson, Cronin, Fitch and Turlay (1964). [Evidence for the 2π Decay of the
 
 ## Model
 
-Use the integer bin heights from the three mass panels of Fig. 3. The lower and upper mass panels constrain a smooth angular background. The central panel adds a forward peak. A circular Gaussian in small-angle deflections gives an exponential density in $1-\cos\theta$. Divide the fitted peak yield by the paper's efficiency-corrected 22,700 charged decays.
+Digitize the integer bin heights from the three mass panels of Fig. 3. The lower and upper mass panels constrain a smooth angular background. The central panel adds a forward peak. A circular Gaussian in small-angle deflections gives an exponential density in $1-\cos\theta$. Divide the fitted peak yield by the paper's efficiency-corrected 22,700 charged decays. Compare the inferred yield with the paper's background-subtracted result.
 
 Sample `Pi_post` with NUTS and enable the branching ratio under **Generated**.
 %%%
@@ -34,7 +34,7 @@ high_mass_data = [
 # A bin spans 10^-5 in 1 − cos(theta), or 10 in units of milliradians squared.
 angular_index = linspace(39.0, 0.0, 40)
 
-signal_events ~ Exponential(0.02)
+signal_events ~ Exponential(0.005)
 angular_width_mrad ~ LogNormal(log(4), 0.4)
 log_mass_background ~ iid(Normal(log(2.5), 1), 2)
 central_background_offset ~ Normal(0, 0.35)
@@ -56,7 +56,5 @@ L = likelihoodof(K_model, record(low_mass = low_mass_data, central_mass = centra
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(signal_events = posreals, angular_width_mrad = posreals,
   log_mass_background = cartpow(reals, 2), central_background_offset = reals, background_slope = reals)
-Pi_post_input = record(signal_events = 45.0, angular_width_mrad = 4.0,
-  log_mass_background = [1.0, 1.0], central_background_offset = 0.0, background_slope = 0.0)
 
 charged_branching_ratio = signal_events / 22700.0

@@ -1,16 +1,12 @@
-"""Prepare the wide-window count likelihood from Zenodo record 13644900.
+"""Prepare the near-endpoint count likelihood from Zenodo record 13644900.
 
-Pass the count JSON, the systematic-input JSON and arXiv:2406.13516v1 PDF.
-Requires NumPy, SciPy and pdftocairo. The FlatPPL model performs the inference.
+Pass the count JSON and the systematic-input JSON.
+Requires NumPy and SciPy. The FlatPPL model performs the inference.
 """
 
 import json
 from pathlib import Path
-import re
-import subprocess
 import sys
-from tempfile import TemporaryDirectory
-from xml.etree import ElementTree
 
 import numpy as np
 from numpy.polynomial.chebyshev import cheb2poly, chebvander
@@ -25,12 +21,12 @@ from scipy.special import gammainc, xlogy
 STEP = 0.025
 LOSS_GRID = np.arange(0, 95, STEP)
 ENERGY_GRID = np.arange(-4, 65, STEP)
-MASS_GRID = np.linspace(-2, 3, 101)
+MASS_GRID = np.linspace(-2, 4.5, 131)
 ENDPOINT_CENTER = -0.2
 ENDPOINT_SCALE = 1.3
-MASS_CENTER = 0.5
-MASS_SCALE = 0.9
-DEGREE = 10
+MASS_CENTER = 2.0
+MASS_SCALE = 2.4
+DEGREE = 14
 
 # Analyzing field, pinch field, voltage offset and column-density entries.
 CALIBRATIONS = [
@@ -44,25 +40,10 @@ CALIBRATIONS = [
 ]
 
 
-def molecular_states(pdf):
-    """Digitize the orange KNM5 curve in both top panels of Fig. 7."""
-    with TemporaryDirectory() as work:
-        svg = Path(work) / "figure.svg"
-        subprocess.run(["pdftocairo", "-f", "26", "-l", "26", "-svg", pdf, str(svg)], check=True)
-        figure = ElementTree.parse(svg)
-    curves = [
-        path.get("d") for path in figure.iter()
-        if path.get("stroke", "").startswith("rgb(100%, 49.803162%") and len(path.get("d", "")) > 3000
-    ]
-    fsd = np.zeros(LOSS_GRID.size)
-    axes = [(0, 4, 125.995277, 507.070340, 1.25), (18, 40, 526.126806, 907.201868, 0.125)]
-    for curve, (lo, hi, left, right, ymax) in zip(curves, axes, strict=True):
-        points = np.array([float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", curve)]).reshape(-1, 2)
-        energy = lo + (hi - lo) * (points[:, 0] - left) / (right - left)
-        density = ymax * (points[:, 1] - 238.069350) / (443.523232 - 238.069350)
-        inside = (LOSS_GRID >= lo) & (LOSS_GRID < hi)
-        fsd[inside] = STEP * np.maximum(np.interp(LOSS_GRID[inside], energy, density), 0)
-    return fsd
+def molecular_states():
+    """Approximate the electronic ground state with published moments."""
+    weight = np.exp(-0.5 * ((LOSS_GRID - 1.7) / 0.4)**2)
+    return 0.574 * weight / weight.sum()
 
 
 def losses_with_scattering(fsd, inputs):
@@ -131,7 +112,7 @@ def campaign_response(inputs, calibration, index, kernels):
 
 
 def campaign_counts(rows, inputs, offset, index, response):
-    selected = [r for r in rows if 18534 <= r["Retarding_voltage"] + offset and r["Retarding_voltage"] <= 18624]
+    selected = [r for r in rows if 18556 <= r["Retarding_voltage"] + offset and r["Retarding_voltage"] <= 18624]
     live_time = np.array([r["Live_time"] for r in selected])
     voltage = np.array([r["Retarding_voltage"] + offset - 18574 for r in selected])
     duration = np.array([
@@ -222,10 +203,10 @@ def response_coefficients(campaign):
     return coefficients
 
 
-def export(counts, inputs, pdf):
+def export(counts, inputs):
     raw = json.loads(Path(counts).read_text())["Campaigns"]
     inputs = json.loads(Path(inputs).read_text())
-    kernels = losses_with_scattering(molecular_states(pdf), inputs)
+    kernels = losses_with_scattering(molecular_states(), inputs)
     campaigns = []
     for index, (rows, calibration) in enumerate(zip(raw.values(), CALIBRATIONS, strict=True)):
         offset, response = campaign_response(inputs, calibration, index, kernels)
@@ -242,7 +223,7 @@ def export(counts, inputs, pdf):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("usage: python prepare-data.py COUNTS.json SYSTEMATICS.json 2406.13516v1.pdf")
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: python prepare-data.py COUNTS.json SYSTEMATICS.json")
     data = export(*sys.argv[1:])
     Path(__file__).with_name("data.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")

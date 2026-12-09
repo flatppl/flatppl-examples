@@ -1,5 +1,5 @@
 %%%
-# RooUnfold: Bayesian unfolding with systematic uncertainties
+# RooUnfold: Bayesian spectrum unfolding
 
 ## Paper
 
@@ -9,27 +9,22 @@ Brenner, Burgard and Croft (2025). [Systematic Uncertainties in Unfolding Consid
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| Signal spectrum `truth_counts` in 14 truth bins | Unfolded spectrum and nominal truth | Fig. 2 and archive `truth_nominal` |
-| Nominal total generated signal in the truth range | 6,276.83 | Sum of archive `truth_nominal` |
+| Signal spectrum `truth_counts` in 14 truth bins | Unfolded spectrum with statistical uncertainties | Fig. 2, left |
 
 ## Model
 
-The forward model folds positive truth yields through a detector response
-and adds backgrounds and migrations from outside the truth range.
-The paper uses a Tikhonov penalty. Normal priors smooth second differences
-of the log ratio to nominal truth in this example. The log-scale prior
-standard deviations are 0.4, 0.06 and 0.025 for the level, slope and
-second differences.
-
-Smearing, efficiency and shape vary the transfer odds and offset.
-Normalizing the odds preserves the efficiency bound. Offset normalization
-and luminosity have 10% and 5% log-scale priors. Interpolation matches
-the published templates at one standard deviation.
+Fold positive truth yields through the nominal detector response. Add the
+nominal background and migrations from outside the truth range. This
+conditions the posterior on the benchmark calibration for the
+statistical-only comparison in Fig. 2.
 [RooUnfold benchmark archive](https://doi.org/10.5281/zenodo.20140091)
 
-## Playground
+Use the paper's second-difference Tikhonov penalty as a Gaussian smoothness
+factor on the truth counts, with a standard deviation of 50 events. Give
+the bins broad lognormal priors before applying this factor. The nominal
+truth spectrum is available as `nominal_truth_counts` for comparison.
 
-Sample `Pi_post` with NUTS. Select `truth_counts` in **Intervals by index**
+Sample `Pi_post` with NUTS. Open `truth_counts` in **Intervals by index**
 to compare the unfolded spectrum with Fig. 2.
 %%%
 flatppl_compat = "0.1"
@@ -37,45 +32,25 @@ observations = load_module("observations.flatppl")
 data = observations.data
 n_bins = observations.n_bins
 
-level ~ Normal(0.0, 1.0)
-slope ~ Normal(0.0, 1.0)
-curvature ~ iid(Normal(0.0, 1.0), n_bins - 2)
-smearing ~ Normal(0.0, 1.0)
-efficiency ~ Normal(0.0, 1.0)
-signal_shape ~ Normal(0.0, 1.0)
-background_shape ~ Normal(0.0, 1.0)
-background_scale ~ Normal(0.0, 1.0)
-luminosity ~ Normal(0.0, 1.0)
+log_truth_counts ~ iid(Normal(log(200.0), 1.5), n_bins)
 
-log_morph(z, up, down) = (0.5 * z) .* (up .- down) .+ (z^2 / (1.0 + z^2)) .* (up .+ down)
-log_transfer_shift =
-  log_morph(smearing, data.smearing_transfer_up, data.smearing_transfer_down) .+
-  log_morph(efficiency, data.efficiency_transfer_up, data.efficiency_transfer_down) .+
-  log_morph(signal_shape, data.signal_shape_transfer_up, data.signal_shape_transfer_down)
-log_offset_shift =
-  log_morph(smearing, data.smearing_offset_up, data.smearing_offset_down) .+
-  log_morph(efficiency, data.efficiency_offset_up, data.efficiency_offset_down) .+
-  log_morph(signal_shape, data.signal_shape_offset_up, data.signal_shape_offset_down) .+
-  log_morph(background_shape, data.background_shape_offset_up, data.background_shape_offset_down)
-
-log_ratio = (0.4 * level) .+ cumsum(cat([0.0], (0.06 * slope) .+ cumsum(cat([0.0], 0.025 .* curvature))))
 % Unfolded signal yield in the 14 truth bins
-truth_counts = data.truth_nominal .* exp.(log_ratio)
-% Total unfolded signal yield in the truth range
-total_true_events = sum(truth_counts)
-transfer_odds = data.transfer .* exp.(log_transfer_shift)
-column_mass[.j] := transfer_odds[.i, .j]
-transfer[.i, .j] := transfer_odds[.i, .j] / (1.0 + column_mass[.j])
-offset = data.offset .* exp.(log_offset_shift .+ (0.10 * background_scale))
-expected_counts = exp(0.05 * luminosity) .* (transfer * truth_counts .+ offset)
+truth_counts = exp.(log_truth_counts)
+% Nominal truth used to generate the published benchmark
+nominal_truth_counts = data.truth_nominal
+
+# The denominator converts each column of response odds to probabilities.
+odds_normalization = 1.0 .+ (transpose(data.transfer) * ones(n_bins))
+expected_counts = data.transfer * (truth_counts ./ odds_normalization) .+ data.offset
 observed ~ Poisson.(expected_counts)
 
-Pi_prior = lawof(record(
-  level = level, slope = slope, curvature = curvature, smearing = smearing,
-  efficiency = efficiency, signal_shape = signal_shape, background_shape = background_shape,
-  background_scale = background_scale, luminosity = luminosity,
-))
-K_model = kernelof(record(observed = observed), level, slope, curvature, smearing,
-  efficiency, signal_shape, background_shape, background_scale, luminosity)
-L = likelihoodof(K_model, record(observed = data.counts))
+# Condition a Gaussian on zero to apply the second-difference penalty.
+curvature_index = indicesof(zeros(n_bins - 2))
+second_difference = get(truth_counts, curvature_index .+ 2) .-
+  2.0 .* get(truth_counts, curvature_index .+ 1) .+ get(truth_counts, curvature_index)
+curvature_constraint ~ Normal.(second_difference, 50.0)
+
+Pi_prior = lawof(record(log_truth_counts = log_truth_counts))
+K_model = kernelof(record(observed = observed, curvature_constraint = curvature_constraint), log_truth_counts)
+L = likelihoodof(K_model, record(observed = data.counts, curvature_constraint = zeros(n_bins - 2)))
 Pi_post = bayesupdate(L, Pi_prior)
