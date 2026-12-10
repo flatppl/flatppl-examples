@@ -1,0 +1,65 @@
+%%%
+# Top-quark production at DØ
+
+## Paper
+
+DØ Collaboration (1995). [Observation of the Top Quark](https://arxiv.org/abs/hep-ex/9503003).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Top-pair production cross section at 200 GeV/$c^2$, `cross_section_pb` | $6.3\pm2.2$ pb | Text following Table II |
+
+## Analysis
+
+1. Use the seven standard-selection counts, backgrounds, luminosities and
+   efficiencies at 200 GeV/$c^2$. The channels together contain 17 events.
+   [Table II](https://arxiv.org/pdf/hep-ex/9503003#page=12)
+2. Multiply luminosity, efficiency times branching fraction, and cross section
+   to predict signal counts. Add the expected background and use a Poisson
+   likelihood for each channel. [Table II](https://arxiv.org/pdf/hep-ex/9503003#page=12)
+3. Use a broad positive cross-section prior and positive lognormal nuisance
+   priors. Match the nuisance means and standard deviations to Table II.
+   Apply one common luminosity scale with 12% relative uncertainty.
+   Treat channel efficiencies and backgrounds as independent given their
+   quoted uncertainties. [Table II and the discussion of luminosity](https://arxiv.org/pdf/hep-ex/9503003#page=5)
+
+## Playground
+
+Sample `Pi_post` with NUTS and read `cross_section_pb` in **Table**.
+The benchmark uses a fixed mass hypothesis and the standard-selection counts.
+%%%
+flatppl_compat = "0.1"
+
+counts_data = [2, 0, 1, 5, 3, 3, 3]
+luminosity_pb_inv = [47.9, 55.7, 44.2, 47.9, 44.2, 47.9, 44.2]
+efficiency_data = [0.0031, 0.0020, 0.0011, 0.0170, 0.0096, 0.0074, 0.0041]
+efficiency_sd = [0.0002, 0.0003, 0.0002, 0.0020, 0.0021, 0.0011, 0.0008]
+background_data = [0.12, 0.28, 0.25, 1.22, 0.71, 0.85, 0.36]
+background_sd = [0.03, 0.14, 0.04, 0.42, 0.28, 0.14, 0.08]
+
+log_variance(mean_value, sd) = log(1.0 + (sd / mean_value) ^ 2)
+lognormal_with_moments(mean_value, sd) = LogNormal(
+  log(mean_value) - 0.5 * log_variance(mean_value, sd),
+  sqrt(log_variance(mean_value, sd)),
+)
+
+cross_section_pb ~ Exponential(0.05)
+luminosity_scale ~ lognormal_with_moments(1.0, 0.12)
+efficiency ~ lognormal_with_moments.(efficiency_data, efficiency_sd)
+background ~ lognormal_with_moments.(background_data, background_sd)
+expected_counts = background .+ cross_section_pb .* luminosity_scale .* luminosity_pb_inv .* efficiency
+counts ~ Poisson.(expected_counts)
+
+Pi_prior = lawof(record(cross_section_pb = cross_section_pb, luminosity_scale = luminosity_scale,
+  efficiency = efficiency, background = background))
+K_model = kernelof(record(counts = counts), cross_section_pb, luminosity_scale, efficiency, background)
+L = likelihoodof(K_model, record(counts = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(cross_section_pb = posreals, luminosity_scale = posreals,
+  efficiency = cartpow(posreals, 7), background = cartpow(posreals, 7))
+Pi_post_input = record(cross_section_pb = 5.0, luminosity_scale = 1.0,
+  efficiency = efficiency_data, background = background_data)
+
+signal_events = sum(expected_counts .- background)

@@ -1,0 +1,55 @@
+%%%
+# Perrin's Brownian sedimentation experiment
+
+## Paper
+
+Perrin (1909). [Mouvement brownien et réalité moléculaire](https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Avogadro constant from the full mastic series, `avogadro_1e23` | About $7.0$ in units of $10^{23}$/mol | §23, fifth series |
+
+## Analysis
+
+1. Use the four reported mastic particle counts at 6 µm spacing. They
+   are the numeric subset of the photographic series in §22.
+   [Perrin §22](https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire)
+2. Predict counts proportional to $\exp(-z/H)$. Give the lowest plane an
+   unknown expected count and use Poisson likelihoods. The exponential
+   profile is Perrin's. The count likelihood and broad priors are ours.
+   [Perrin §§22–23](https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire)
+3. Use $N_A=RT/(H m_b g)$ with buoyant particle mass $m_b$. Use the
+   mastic radius 0.52 µm and density contrast 0.063 g/cm³ from §23.
+   Fix temperature at the 20 °C documented for the separate gamboge run
+   in §24. The interval measures count uncertainty at this calibration.
+   [Perrin §§23–24](https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `scale_height_um` and `avogadro_1e23`
+under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+plane_index = [0.0, 1.0, 2.0, 3.0]
+counts_data = [1880, 940, 530, 305]
+plane_spacing_um = 6.0
+radius_m = 0.52e-6
+density_contrast_kg_m3 = 63.0
+buoyant_mass_kg = (4.0 / 3.0) * pi * radius_m ^ 3 * density_contrast_kg_m3
+avogadro_per_decay = (8.314462618 * 293.15) / (plane_spacing_um * 1.0e-6 * buoyant_mass_kg * 9.80665 * 1.0e23)
+
+log_lowest_count ~ Normal(0, 10)
+decay_per_plane ~ Exponential(0.5)
+count ~ Poisson.(exp.(log_lowest_count .- decay_per_plane .* plane_index))
+Pi_prior = lawof(record(log_lowest_count = log_lowest_count, decay_per_plane = decay_per_plane))
+K_model = kernelof(record(count = count), log_lowest_count, decay_per_plane)
+L = likelihoodof(K_model, record(count = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(log_lowest_count = reals, decay_per_plane = posreals)
+Pi_post_input = record(log_lowest_count = 7.0, decay_per_plane = 1.0)
+
+scale_height_um = plane_spacing_um / decay_per_plane
+avogadro_1e23 = avogadro_per_decay * decay_per_plane

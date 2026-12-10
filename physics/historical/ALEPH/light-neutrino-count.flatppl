@@ -1,0 +1,95 @@
+%%%
+# Counting light neutrinos at LEP
+
+## Paper
+
+ALEPH Collaboration (1989). [Determination of the Number of Light Neutrino Species](https://doi.org/10.1016/0370-2693(89)90704-1).
+[CERN report](https://cds.cern.ch/record/201511/files/198911031.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Effective number of light neutrinos, `light_neutrinos` | $3.27\pm0.30$ | Section 5, Eq. (5) |
+
+## Analysis
+
+1. Use the seven measured hadronic cross sections and their quoted
+   errors from the track selection. The two selections overlap by 95%.
+   Fit one selection and give its luminosity scale a shared 2% error.
+   [ALEPH §§3–5 and Tables 1–2](https://cds.cern.ch/record/201511/files/198911031.pdf)
+2. Set the total width to the hadronic width, three charged-lepton widths,
+   and a neutrino width times the effective neutrino count. Use the
+   Standard Model partial widths from the paper. Keep those widths fixed
+   in this fit. ALEPH quotes a separate theory uncertainty of 0.05 on
+   the count. [ALEPH §5, partial-width table and Eq. (4)](https://cds.cern.ch/record/201511/files/198911031.pdf)
+3. Use the running-width $Z$ resonance. Convolve it with the second-order
+   exponentiated initial-state radiation kernel. Substitute $u=x^\beta$
+   for radiated energy fraction $x$ and average over 64 midpoints in $u$.
+   Our convolution keeps the $Z$ term and uses the inclusive integration
+   range. ALEPH uses a fuller electroweak calculation.
+   [ALEPH §5](https://cds.cern.ch/record/201511/files/198911031.pdf)
+   [Cahn's line shape](https://doi.org/10.1103/PhysRevD.36.2666)
+   [Explicit radiator, Eqs. (3)–(4)](https://arxiv.org/html/2405.09432v2#S2)
+4. Fit the mass, count and luminosity scale with a Gaussian likelihood.
+   Our count prior is continuous and broad. Compare the posterior with
+   ALEPH's combined result in Eq. (5).
+
+## Playground
+
+Sample `Pi_post` with NUTS and read `light_neutrinos` in **Table**.
+%%%
+flatppl_compat = "0.1"
+
+energy_gev = [89.263, 90.265, 91.020, 91.266, 92.260, 92.519, 93.264]
+cross_section_data = [9.00, 18.43, 31.29, 28.16, 21.11, 15.52, 13.36]
+cross_section_sd = [0.92, 1.14, 1.72, 1.14, 1.72, 1.71, 0.82]
+
+alpha = 1.0 / 137.035999
+electron_mass_gev = 0.00051099895
+charged_lepton_width_gev = 0.0835
+neutrino_width_gev = 0.1665
+hadronic_width_gev = 1.737
+gev_inverse_squared_to_nb = 389379.3656
+nodes = linspace(0.5 / 64.0, 63.5 / 64.0, 64)
+
+beta_isr(s) = (2.0 * alpha / pi) * (log(s / electron_mass_gev ^ 2) - 1.0)
+virtual_correction(beta) = 0.75 * beta + (alpha / pi) * (pi ^ 2 / 3.0 - 0.5) +
+  beta ^ 2 * (9.0 / 32.0 - pi ^ 2 / 12.0)
+hard_radiator(x, beta) = -beta * (1.0 - x / 2.0) + (beta ^ 2 / 8.0) *
+  (-4.0 * (2.0 - x) * log(x) - (1.0 + 3.0 * (1.0 - x) ^ 2) * log1p(-x) / x - 6.0 + x)
+quadrature_weight(u, x, beta) = 1.0 + virtual_correction(beta) + hard_radiator(x, beta) * x / (beta * u)
+born_cross_section(s, mass, width) = (gev_inverse_squared_to_nb * 12.0 * pi *
+  charged_lepton_width_gev * hadronic_width_gev / mass ^ 2) .* s ./
+  ((s .- mass ^ 2) .^ 2 .+ (s .* (width / mass)) .^ 2)
+
+folded_cross_section(s, beta, x, mass, width) = mean(
+  quadrature_weight.(nodes, x, beta) .* born_cross_section(s .* (1.0 .- x), mass, width),
+)
+radiative_cross_section(s, beta, mass, width) = folded_cross_section(s, beta, nodes .^ (1.0 / beta), mass, width)
+
+mass_offset_gev ~ Normal(0, 5)
+light_neutrinos ~ Exponential(0.1)
+luminosity_scale ~ LogNormal(-0.5 * 0.02 ^ 2, 0.02)
+z_mass_gev = 90.0 + mass_offset_gev
+z_width_gev = hadronic_width_gev + 3.0 * charged_lepton_width_gev + light_neutrinos * neutrino_width_gev
+s_gev2 = energy_gev .^ 2
+predict_at(s, mass, width) = radiative_cross_section(s, beta_isr(s), mass, width)
+expected_cross_section = luminosity_scale .* [
+  predict_at(get(s_gev2, 1), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 2), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 3), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 4), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 5), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 6), z_mass_gev, z_width_gev),
+  predict_at(get(s_gev2, 7), z_mass_gev, z_width_gev),
+]
+cross_section ~ Normal.(expected_cross_section, cross_section_sd)
+
+Pi_prior = lawof(record(mass_offset_gev = mass_offset_gev, light_neutrinos = light_neutrinos,
+  luminosity_scale = luminosity_scale))
+K_model = kernelof(record(cross_section = cross_section), mass_offset_gev, light_neutrinos, luminosity_scale)
+L = likelihoodof(K_model, record(cross_section = cross_section_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_offset_gev = reals, light_neutrinos = posreals, luminosity_scale = posreals)
+Pi_post_input = record(mass_offset_gev = 1.0, light_neutrinos = 2.0, luminosity_scale = 1.0)

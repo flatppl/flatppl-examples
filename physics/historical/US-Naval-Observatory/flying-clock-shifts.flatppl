@@ -1,0 +1,58 @@
+%%%
+# Hafele–Keating flying clocks
+
+## Paper
+
+Hafele and Keating (1972). [Observed Relativistic Time Gains](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf).
+[Predicted Relativistic Time Gains](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Theory.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Eastward mean, `east_shift_ns` | $-59$ ns | Observation Table 1 |
+| Westward mean, `west_shift_ns` | $273$ ns | Observation Table 1 |
+| Eastward and westward clock scatter | $10$, $7$ ns | Observation Table 1, reported standard deviations |
+
+## Analysis
+
+1. Use the four per-clock shifts for each trip. Hafele and Keating obtained
+   these shifts by correcting each clock's rate changes and extrapolating
+   its time trace against the observatory reference.
+   [Observation Table 1 and pp. 169–170](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf)
+2. Fit one mean and one clock scatter per trip with a Gaussian likelihood.
+   Use broad priors. This fit treats the corrected clocks as conditionally
+   independent within each trip. A shared shift in the reference or an
+   environmental effect would enter the fitted trip mean.
+   [Discussion of rate changes and common errors, p. 170](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf#page=3)
+3. Compare the inferred shifts with the reported means and the separate
+   relativistic predictions. The reported standard deviations describe
+   the spread of four clocks. The posterior describes uncertainty in
+   the trip means and scatters.
+   [Observation Table 1](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Read `east_shift_ns` and `west_shift_ns` in **Table**.
+%%%
+flatppl_compat = "0.1"
+
+east_data = [-57.0, -74.0, -55.0, -51.0]
+west_data = [277.0, 284.0, 266.0, 266.0]
+
+east_shift_ns ~ Normal(0, 1000)
+west_shift_ns ~ Normal(0, 1000)
+east_scatter_ns ~ LogNormal(log(30.0), 1.0)
+west_scatter_ns ~ LogNormal(log(30.0), 1.0)
+east ~ iid(Normal(east_shift_ns, east_scatter_ns), 4)
+west ~ iid(Normal(west_shift_ns, west_scatter_ns), 4)
+Pi_prior = lawof(record(east_shift_ns = east_shift_ns, west_shift_ns = west_shift_ns,
+  east_scatter_ns = east_scatter_ns, west_scatter_ns = west_scatter_ns))
+K_model = kernelof(record(east = east, west = west),
+  east_shift_ns, west_shift_ns, east_scatter_ns, west_scatter_ns)
+L = likelihoodof(K_model, record(east = east_data, west = west_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(east_shift_ns = reals, west_shift_ns = reals,
+  east_scatter_ns = posreals, west_scatter_ns = posreals)
+Pi_post_input = record(east_shift_ns = -50.0, west_shift_ns = 250.0,
+  east_scatter_ns = 20.0, west_scatter_ns = 20.0)

@@ -1,0 +1,64 @@
+%%%
+# Weak neutral currents at Gargamelle
+
+## Paper
+
+Hasert et al. (1973). [Observation of Neutrino-Like Interactions Without Muon or Electron in the Gargamelle Neutrino Experiment](https://doi.org/10.1016/0370-2693(73)90499-1).
+[Open paper](https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Corrected neutrino NC/CC ratio | $0.21\pm0.03$ | Conclusion, p. 140 |
+| Corrected antineutrino NC/CC ratio | $0.45\pm0.09$ | Conclusion, p. 140 |
+
+## Analysis
+
+1. Use the reported neutral-current (NC), charged-current (CC) and
+   associated neutron event counts for both beams. All three samples
+   use the paper's visible energy cut. [Analysis of the signal, p. 139](https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf#page=2)
+2. Multiply the expected associated count by a shared neutron transfer.
+   Use a broad Beta prior with mean 0.7. The shielding simulation supplies
+   0.7, and the equilibrium check bounds it near one. The prior spread
+   is our choice. [Evaluation of the background, p. 140](https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf#page=3)
+3. Add that neutron background to the NC signal, modeled as a ratio
+   times the expected CC count. Use Poisson likelihoods for the three
+   count samples. Our ratios refer to the selected beam samples. The
+   reported ratios include beam-contamination corrections and their
+   quoted errors count statistical uncertainty only.
+   [Conclusion, p. 140](https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf#page=3)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Read `neutrino_nc_to_cc` and
+`antineutrino_nc_to_cc` in **Table**.
+%%%
+flatppl_compat = "0.1"
+
+neutral_data = [102, 64]
+charged_data = [428, 148]
+associated_data = [15, 12]
+
+charged_mean ~ iid(Exponential(0.001), 2)
+associated_mean ~ iid(Exponential(0.02), 2)
+neutrino_nc_to_cc ~ Exponential(1)
+antineutrino_nc_to_cc ~ Exponential(1)
+neutron_transfer ~ Beta(2.8, 1.2)
+nc_to_cc = [neutrino_nc_to_cc, antineutrino_nc_to_cc]
+neutral_mean = charged_mean .* nc_to_cc .+ neutron_transfer .* associated_mean
+neutral ~ Poisson.(neutral_mean)
+charged ~ Poisson.(charged_mean)
+associated ~ Poisson.(associated_mean)
+
+Pi_prior = lawof(record(charged_mean = charged_mean, associated_mean = associated_mean,
+  neutrino_nc_to_cc = neutrino_nc_to_cc, antineutrino_nc_to_cc = antineutrino_nc_to_cc,
+  neutron_transfer = neutron_transfer))
+K_model = kernelof(record(neutral = neutral, charged = charged, associated = associated),
+  charged_mean, associated_mean, neutrino_nc_to_cc, antineutrino_nc_to_cc, neutron_transfer)
+L = likelihoodof(K_model, record(neutral = neutral_data, charged = charged_data, associated = associated_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(charged_mean = cartpow(posreals, 2), associated_mean = cartpow(posreals, 2),
+  neutrino_nc_to_cc = posreals, antineutrino_nc_to_cc = posreals, neutron_transfer = interval(0, 1))
+Pi_post_input = record(charged_mean = [400.0, 150.0], associated_mean = [15.0, 12.0],
+  neutrino_nc_to_cc = 0.2, antineutrino_nc_to_cc = 0.4, neutron_transfer = 0.7)

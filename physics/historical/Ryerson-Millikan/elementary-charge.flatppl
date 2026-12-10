@@ -1,0 +1,75 @@
+%%%
+# Millikan's oil-drop measurement
+
+## Paper
+
+Millikan (1913). [On the Elementary Electrical Charge and the Avogadro Constant](https://doi.org/10.1103/PhysRev.2.109).
+[1923 Nobel lecture](https://www.nobelprize.org/uploads/2018/06/millikan-lecture.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Elementary charge, `charge_1e10_esu` | $4.774\pm0.009$ in units of $10^{-10}$ esu | §10, preferred 23-drop estimate |
+| Slip coefficient, `slip_coefficient_1e4` | 6.254 in the paper's scaled units | §10, Fig. 2 and Eq. (14) |
+
+## Analysis
+
+1. Use the 51 drops shown in Fig. 2. Read the uncorrected transformed
+   charge $10^8 e_1^{2/3}$ and inverse pressure-radius product $1/(pa)$
+   from Table XX. The input charge column precedes the air-drag correction.
+   The final corrected-charge column serves as a historical cross-check.
+   [Table XX and Fig. 2](https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=26)
+2. Fit $e_1^{2/3}$ against $1/(pa)$. The fitted intercept is the limit
+   at zero inverse pressure-radius product. Estimate the slope and
+   intercept jointly with a Gaussian scatter and broad priors.
+   [Millikan §10 and Eq. (14)](https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=31)
+3. Adjust the intercept for the independently measured air viscosity
+   of 0.0001824 in place of the table's 0.0001825. Use 0.1% as the
+   standard deviation of this shared viscosity scale. Raise the
+   adjusted intercept to power $3/2$ to recover charge.
+   [Viscosity measurements, Table I](https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=6)
+   [Charge calculation, §10](https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=32)
+4. Divide the slope by the intercept for the drag coefficient. The
+   radius in Table XX uses a provisional charge of $4.78\times10^{-10}$
+   esu in Eq. (7). Its cube-root dependence scales the slope uniformly.
+   Correct the drag coefficient by that scale. The fitted charge comes
+   from the intercept and is invariant to this predictor scale.
+   [Millikan §4, Eq. (7)](https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=9)
+
+## Playground
+
+Sample `Pi_post` with NUTS. Enable `charge_1e10_esu` and
+`slip_coefficient_1e4` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  inverse_pressure_radius = cartpow(posreals, 51),
+  stokes_charge_power = cartpow(posreals, 51),
+))
+inverse_pressure_radius_scaled = data.inverse_pressure_radius ./ 100.0
+provisional_charge_1e10_esu = 4.78
+
+intercept ~ LogNormal(log(50), 1)
+slope_per_100 ~ Normal(0, 20)
+scatter ~ Exponential(1)
+viscosity_scale ~ LogNormal(0, 0.1)
+air_viscosity_calibration ~ Normal(viscosity_scale, 0.001)
+stokes_charge_power ~ Normal.(intercept .+ slope_per_100 .* inverse_pressure_radius_scaled, scatter)
+
+Pi_prior = lawof(record(intercept = intercept, slope_per_100 = slope_per_100,
+  scatter = scatter, viscosity_scale = viscosity_scale))
+K_model = kernelof(record(stokes_charge_power = stokes_charge_power, air_viscosity_calibration = air_viscosity_calibration),
+  intercept, slope_per_100, scatter, viscosity_scale)
+L = likelihoodof(K_model, record(stokes_charge_power = data.stokes_charge_power, air_viscosity_calibration = 1.0))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(intercept = posreals, slope_per_100 = reals, scatter = posreals,
+  viscosity_scale = posreals)
+Pi_post_input = record(intercept = 60.0, slope_per_100 = 3.0, scatter = 0.5, viscosity_scale = 1.0)
+
+adjusted_charge_power(uncorrected, viscosity_scale) = (0.0001824 / 0.0001825) * viscosity_scale * uncorrected
+charge_1e10_esu = adjusted_charge_power(intercept, viscosity_scale) ^ 1.5 / 100.0
+radius_scale(intercept, viscosity_scale) =
+  sqrt(adjusted_charge_power(intercept, viscosity_scale)) / (100.0 * provisional_charge_1e10_esu) ^ (1.0 / 3.0)
+slip_coefficient_1e4 = 100.0 * slope_per_100 * radius_scale(intercept, viscosity_scale) / intercept
