@@ -1,0 +1,73 @@
+%%%
+# Freedman–Clauser coincidence rates by angle
+
+## Paper
+
+Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938).
+[Figure 3](https://journals.aps.org/prl/pdf/10.1103/PhysRevLett.28.938#page=4).
+[Freedman's dissertation](https://escholarship.org/content/qt2f18n5nk/qt2f18n5nk.pdf?t=p2au19).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Predicted offset of $R(\phi)/R_0$ | $0.251\pm0.004$ | Dissertation, Eq. (IV.1) |
+| Predicted cosine amplitude | $0.213\pm0.004$ | Dissertation, Eq. (IV.1) |
+
+## Analysis
+
+1. Use the nine measured ratios and their errors from 0° to 90°.
+   The experiment estimates $R_0$ from adjacent periods with both
+   polarizers removed and subtracts accidental coincidences.
+   [Dissertation §§III.D–IV.A and Table II](https://escholarship.org/content/qt2f18n5nk/qt2f18n5nk.pdf?t=p2au19)
+2. Fit $A+B\cos(2\phi)$ to the measured ratios. Parameterize it by
+   the rates at 0° and 90°, each with a broad Beta prior.
+   Use the quoted standard deviations in the Gaussian likelihood.
+   The fit assumes independent errors. The experiment shares some
+   normalization data across ratios.
+   [Dissertation Table II and normalization procedure, pp. 80–84](https://escholarship.org/content/qt2f18n5nk/qt2f18n5nk.pdf?t=p2au19)
+3. Calculate the solid line in Figure 3 from the two polarizers'
+   measured transmissions and the finite-aperture factor 0.988.
+   These settings enter the prediction only. The angular fit uses
+   the nine coincidence measurements in step 1.
+   [Dissertation Eqs. (II.12)–(II.13), Table I and Eq. (IV.1)](https://escholarship.org/content/qt2f18n5nk/qt2f18n5nk.pdf?t=p2au19)
+
+## Playground
+
+Sample `Pi_post` with NUTS. In **Intervals by index**, open **Curves**
+and select `fitted_curve` and `quantum_prediction` to compare them.
+Index 1 is 0° and each step is 1°.
+%%%
+flatppl_compat = "0.1"
+
+observed_angles_deg = [0.0, 11.25, 22.5, 33.75, 45.0, 56.25, 67.5, 78.75, 90.0]
+coincidence_rate_data = [0.457, 0.451, 0.400, 0.340, 0.249, 0.164, 0.100, 0.052, 0.041]
+coincidence_rate_sd = [0.009, 0.013, 0.007, 0.010, 0.007, 0.007, 0.003, 0.004, 0.003]
+angle_grid_deg = linspace(0.0, 90.0, 91)
+
+cosine_coefficient(parallel, perpendicular) = (parallel - perpendicular) / 2.0
+mean_coefficient(parallel, perpendicular) = (parallel + perpendicular) / 2.0
+cosine_curve(angles_deg, baseline, amplitude) = baseline .+ amplitude .* cos.(angles_deg .* (pi / 90.0))
+rate_curve(angles_deg, parallel, perpendicular) =
+  cosine_curve(angles_deg, mean_coefficient(parallel, perpendicular), cosine_coefficient(parallel, perpendicular))
+
+parallel_rate ~ Beta(2, 2)
+perpendicular_rate ~ Beta(2, 2)
+coincidence_rate ~ Normal.(rate_curve(observed_angles_deg, parallel_rate, perpendicular_rate), coincidence_rate_sd)
+Pi_prior = lawof(record(parallel_rate = parallel_rate, perpendicular_rate = perpendicular_rate))
+K_model = kernelof(record(coincidence_rate = coincidence_rate), parallel_rate, perpendicular_rate)
+L = likelihoodof(K_model, record(coincidence_rate = coincidence_rate_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(parallel_rate = interval(0, 1), perpendicular_rate = interval(0, 1))
+Pi_post_input = record(parallel_rate = 0.5, perpendicular_rate = 0.1)
+
+fitted_offset = mean_coefficient(parallel_rate, perpendicular_rate)
+fitted_amplitude = cosine_coefficient(parallel_rate, perpendicular_rate)
+fitted_curve = rate_curve(angle_grid_deg, parallel_rate, perpendicular_rate)
+
+polarizer_parallel = [0.97, 0.96]
+polarizer_perpendicular = [0.038, 0.037]
+aperture_factor = 0.988
+quantum_offset = prod(polarizer_parallel .+ polarizer_perpendicular) / 4.0
+quantum_amplitude = aperture_factor * prod(polarizer_parallel .- polarizer_perpendicular) / 4.0
+quantum_prediction = cosine_curve(angle_grid_deg, quantum_offset, quantum_amplitude)
