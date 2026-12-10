@@ -12,28 +12,63 @@ MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX p
 | 95% CL upper limit on `coupling_1` at 76.749060 µeV ($10^{-11}$ GeV$^{-1}$) | $<3.075$ | Released Fig. 4 curve, configuration 1 |
 | 95% CL upper limit on `coupling_2` at 79.493052 µeV ($10^{-11}$ GeV$^{-1}$) | $<2.576$ | Released Fig. 4 curve, configuration 2 |
 
-## Model
+## Analysis
 
-The two masses are the most sensitive in their configurations by
-expected response. A matched filter combines the observed powers
-with the axion line shape. The resulting grand-spectrum bin has unit
-Gaussian noise and an expected excess proportional to coupling squared.
-
-The prior on nominal signal excess is exponential with mean 10 noise
-standard deviations. This gives the squared coupling a proper prior on
-a scale wider than the unit-noise likelihood.
-
-The conservative posterior fixes the response at $a/(1+u)^2$, where
-$a$ is the nominal response and $u=0.10$ is the upper end of the total
-coupling uncertainty in the paper's Table I. The calibration-averaged
-posterior uses a mean-one lognormal response with log standard deviation
-$2u$. Both posteriors use the same prior on squared coupling. The released
-limits serve as reference values.
-[MADMAX Table I](https://arxiv.org/html/2409.11777#S0.T1)
-[Analysis thesis, Eq. (8.6)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
-
-See `mass-scan.flatppl` for the full scan.
-[MADMAX Fig. 4 data release](https://zenodo.org/records/15496833)
+1. **Load two windows.** `observations.flatppl` reads 235 excess-power values,
+   noise standard deviations, and axion line-shape values per configuration
+   from `data.json`. Each window has a fixed mass and reference coupling.
+   We select these windows from the collaboration's numerical release. The
+   paper's Analysis section describes how MADMAX builds the combined spectra.
+   [MADMAX paper](https://arxiv.org/html/2409.11777)
+   [Data release](https://zenodo.org/records/15496833)
+2. **Match the line shape.** Compute the reference SNR as
+   $\sqrt{\sum_i(t_i/s_i)^2}$ for line shape $t_i$ and noise standard deviation
+   $s_i$. Weight each excess $p_i$ by $t_i/s_i^2$, then divide the sum by the
+   reference SNR times $1/1.043397$. The weighted sum follows thesis Eqs.
+   (7.11)–(7.13) and HAYSTAC §VII A. The paper reports a noise width of 0.96
+   after filtering. Both HDF5 files give the inverse width as `rescale = 1.043397`.
+   [Thesis §7.3.3](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=122)
+   [HAYSTAC §VII A](https://arxiv.org/pdf/1706.08388#page=13)
+3. **Convert coupling to excess.** `limits.response` sets the nominal response
+   $a$ to $0.945417$ times the reference SNR divided by the squared reference
+   coupling. For squared coupling $x$, model the matched excess as
+   $\operatorname{Normal}(amx,1)$, with response multiplier $m$ and noise
+   standard deviation one. Rearrange thesis Eq. (7.22) to get the nominal
+   response. The HDF5 files give `SNR_efficiency = 0.945417`, which the
+   paper rounds to 0.95 in its Analysis section.
+   [Thesis Eq. (7.22)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=129)
+4. **Set the signal prior.** Give each squared coupling an independent
+   exponential prior with rate $a/10$. The nominal signal excess $ax$ then
+   has prior mean 10 noise standard deviations. This prior is our choice.
+   [Thesis §7.6 discusses Bayesian inference as future work](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=133)
+5. **Fit both response models.** `Pi_conservative` fixes $m=1/1.1^2$, so a
+   10% larger coupling gives the same predicted excess. `Pi_post` assigns
+   each configuration an independent standard normal $\eta$ and uses the
+   mean-one lognormal multiplier $m=\exp(0.20\eta-0.02)$. Both posteriors use
+   the same signal prior. We take 10% from the upper end of Table I's 5–10%
+   coupling uncertainty range. The fixed reduction and lognormal model are
+   our choices. MADMAX propagates uncertainty by run and accounts for correlations.
+   [MADMAX Table I](https://arxiv.org/html/2409.11777#S0.T1)
+6. **Compute and compare the limits.** Take the square root of each squared
+   coupling and read the 95th posterior percentile. `limit_comparison`
+   computes these quantiles by bisection on truncated-normal tails, using
+   16-point Gauss–Hermite quadrature for `Pi_post`. It also computes Gaussian
+   confidence limits with the excess floored at $-1$, with and without a
+   constant 10% coupling allowance. The confidence calculation follows the
+   thesis's Gaussian inversion, one-sigma floor, and multiplicative allowance.
+   The Bayesian quantiles and numerical method are our implementation. The
+   released excesses and limits are comparison values.
+   [Thesis §7.4 and Eq. (7.22)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=129)
+   [Thesis Eq. (8.6)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
+7. **Extend to the full scan.** `mass-scan.flatppl` uses the stored matched
+   excesses and reference SNRs at 127,134 masses. It interpolates the Bayesian
+   quantiles on an excess grid spaced by 0.05. At each mass,
+   `bayesian_limit_with_floor` takes the largest of the two Bayesian limits
+   and the confidence limit evaluated at excess $-1$ with the 10% allowance.
+   Figure 4 applies this type of floor to the confidence curve. We choose the
+   interpolation grid and apply the floor to the larger Bayesian limit.
+   [MADMAX Fig. 4](https://arxiv.org/html/2409.11777#S0.F4)
+   [Data release](https://zenodo.org/records/15496833)
 
 ## Playground
 
