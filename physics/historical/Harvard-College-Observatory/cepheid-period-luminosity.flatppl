@@ -1,0 +1,60 @@
+%%%
+# Leavitt's period–luminosity relation
+
+## Paper
+
+Leavitt (1912), communicated by Pickering. [Periods of 25 Variable Stars in the Small Magellanic Cloud](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| `slope_mag_per_decade` | About $-2.1$ magnitudes per decade of period | p. 2, reciprocal of the quoted 0.48 |
+
+## Analysis
+
+1. Use the periods and the photographic magnitudes at maximum and minimum
+   brightness for all 25 stars. [Table I](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L#page=2)
+2. Take the midpoint of the two magnitudes for each star. Fit the midpoint
+   against the base-ten logarithm of period, as in the two straight trends
+   in Fig. 2. Center the predictor at a period of ten days. The midpoint
+   gives each star one observation. [Table I and Fig. 2](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L#page=2)
+3. Fit a shared Gaussian scatter and give the slope a broad prior centered
+   at zero. These are our choices. Keep the intercept on the paper's
+   apparent magnitude scale. The distance calibration would require
+   additional observations. [Discussion, p. 3](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L#page=3)
+
+## Playground
+
+Sample `Pi_post` with NUTS and read `slope_mag_per_decade` in **Table**.
+%%%
+flatppl_compat = "0.1"
+
+period_days = [
+  1.25336, 1.6637, 1.7620, 1.87502, 2.17352, 2.913, 3.501, 4.2897, 4.547, 4.9866,
+  5.311, 5.323, 6.2926, 6.650, 7.483, 8.397, 10.336, 11.645, 12.417, 13.08,
+  13.47, 16.75, 31.94, 65.8, 127.0,
+]
+bright_magnitude = [
+  14.8, 14.8, 14.8, 15.1, 14.7, 14.4, 14.7, 14.6, 14.3, 14.3, 14.4, 14.3,
+  13.8, 14.1, 14.0, 13.9, 13.6, 13.4, 13.8, 13.4, 13.4, 13.0, 12.2, 11.4, 11.2,
+]
+faint_magnitude = [
+  16.1, 16.4, 16.4, 16.3, 15.6, 15.7, 15.9, 16.1, 15.3, 15.5, 15.4, 15.2,
+  14.8, 14.8, 14.8, 15.2, 14.7, 14.6, 14.8, 14.4, 14.3, 14.6, 14.1, 12.8, 12.1,
+]
+midpoint_data = 0.5 .* (bright_magnitude .+ faint_magnitude)
+log_period = log.(period_days ./ 10.0) ./ log(10.0)
+
+magnitude_at_10_days ~ Normal(15, 5)
+slope_mag_per_decade ~ Normal(0, 5)
+scatter_mag ~ Exponential(1)
+midpoint ~ Normal.(magnitude_at_10_days .+ slope_mag_per_decade .* log_period, scatter_mag)
+
+Pi_prior = lawof(record(magnitude_at_10_days = magnitude_at_10_days,
+  slope_mag_per_decade = slope_mag_per_decade, scatter_mag = scatter_mag))
+K_model = kernelof(record(midpoint = midpoint), magnitude_at_10_days, slope_mag_per_decade, scatter_mag)
+L = likelihoodof(K_model, record(midpoint = midpoint_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(magnitude_at_10_days = reals, slope_mag_per_decade = reals, scatter_mag = posreals)
+Pi_post_input = record(magnitude_at_10_days = 14.0, slope_mag_per_decade = 0.0, scatter_mag = 0.5)

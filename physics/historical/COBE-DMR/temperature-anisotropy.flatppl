@@ -1,0 +1,86 @@
+%%%
+# Large-angle CMB anisotropy from COBE DMR
+
+## Paper
+
+Smoot et al. (1992). [Structure in the COBE DMR First-Year Maps](https://articles.adsabs.harvard.edu/pdf/1992ApJ...396L...1S).
+Banday et al. (1996). [RMS Anisotropy in the COBE DMR Four-Year Sky Maps](https://arxiv.org/abs/astro-ph/9601065).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| 53 × 90 GHz cross-RMS at native resolution | $32.1^{+2.3}_{-2.0}$ µK | Banday et al., Table 2, Galactic extended cut, quadrupole removed |
+| 53 × 90 GHz cross-RMS at 10° | $28.0^{+1.2}_{-0.9}$ µK | Same row |
+| Quadrupole normalization at spectral index one, `quadrupole_microk` | $18.1^{+2.1}_{-1.8}$ µK | Same row |
+
+## Analysis
+
+1. Use the four-year Galactic 53A/B and 90A/B maps and NASA's extended
+   Galactic cut. Convert the map temperatures and noise to thermodynamic
+   µK with the FITS header factors. Average the two channels at each
+   frequency equally. Independently measured noise variances add.
+   [NASA maps](https://lambda.gsfc.nasa.gov/product/cobe/dmr_skymap_data_get.html)
+   [NASA cut](https://lambda.gsfc.nasa.gov/product/cobe/dmr_cgcg_get.html)
+   [Banday et al., §§2–3](https://arxiv.org/pdf/astro-ph/9601065)
+2. Project out the monopole, dipole and observed quadrupole on the
+   retained pixels. Average the 53 × 90 GHz pixel products before and
+   after a normalized 7° FWHM smoothing kernel. The second product is
+   at about 10° effective resolution.
+   [Banday et al., §§2–3 and Table 2](https://arxiv.org/pdf/astro-ph/9601065)
+3. Use a Gaussian sky with $\ell(\ell+1)C_\ell$ constant and add independent
+   pixel noise from the FITS errors. Apply the measured 53 GHz beam to
+   both bands as an approximation. Use a Gaussian continuation beyond
+   its tabulation and an equal-area circular pixel window.
+   [Banday et al., §4](https://arxiv.org/pdf/astro-ph/9601065)
+   [Wright et al., Table 1](https://articles.adsabs.harvard.edu/pdf/1994ApJ...420....1W#page=2)
+4. Compute the joint mean and covariance of the two signed cross-powers
+   from Gaussian second and fourth moments. `prepare-data.py` derives
+   those coefficients from the mask, beam and noise. We fit a bivariate
+   Gaussian to the signed powers with a broad positive amplitude prior.
+   Banday et al. fit the RMS statistics using simulated skies.
+   [Banday et al., §§3–4](https://arxiv.org/pdf/astro-ph/9601065)
+
+## Playground
+
+Sample `Pi_post` with NUTS and read `quadrupole_microk` in **Table**.
+The deterministic `observed_rms_microk` gives the two map statistics.
+%%%
+flatppl_compat = "0.1"
+
+covariance_rows = cartpow(cartpow(reals, 2), 2)
+data = load_data("data.json", cartprod(
+  cross_power = cartpow(reals, 2),
+  mean_per_amplitude_squared = cartpow(posreals, 2),
+  noise_covariance = covariance_rows,
+  mixed_covariance = covariance_rows,
+  sky_covariance = covariance_rows,
+))
+matrix_entry(rows, row, column) = get(get(rows, row), column)
+covariance_entry(amplitude_squared, row, column) =
+  matrix_entry(data.noise_covariance, row, column) +
+  amplitude_squared * (matrix_entry(data.mixed_covariance, row, column) +
+    amplitude_squared * matrix_entry(data.sky_covariance, row, column))
+
+quadrupole_microk ~ Exponential(0.02)
+amplitude_squared = quadrupole_microk ^ 2
+power_mean = amplitude_squared .* data.mean_per_amplitude_squared
+native_variance = covariance_entry(amplitude_squared, 1, 1)
+smoothed_variance = covariance_entry(amplitude_squared, 2, 2)
+cross_covariance = covariance_entry(amplitude_squared, 1, 2)
+conditional_weight = cross_covariance / native_variance
+
+native_power ~ Normal(get(power_mean, 1), sqrt(native_variance))
+smoothed_power ~ Normal(
+  get(power_mean, 2) + conditional_weight * (native_power - get(power_mean, 1)),
+  sqrt(smoothed_variance - conditional_weight * cross_covariance),
+)
+
+Pi_prior = lawof(record(quadrupole_microk = quadrupole_microk))
+K_model = kernelof(record(native_power = native_power, smoothed_power = smoothed_power), quadrupole_microk)
+L = likelihoodof(K_model, record(native_power = get(data.cross_power, 1), smoothed_power = get(data.cross_power, 2)))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(quadrupole_microk = posreals)
+Pi_post_input = record(quadrupole_microk = 20.0)
+
+observed_rms_microk = sqrt.(data.cross_power)

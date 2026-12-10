@@ -1,0 +1,57 @@
+%%%
+# The Rutherford scattering law
+
+## Paper
+
+Geiger and Marsden (1913). [The Laws of Deflexion of α Particles Through Large Angles](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Angular exponent, `scattering_exponent` | About 4 | Table II and p. 611 |
+
+## Analysis
+
+1. Use angles of 45° and above from the first silver and gold series in
+   columns I, III and V. This puts the fitted angles at least three times
+   the stated wide-beam radius. The paper describes additional geometric
+   corrections and systematic deviations at smaller angles.
+   [pp. 609–611](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=6)
+2. Model the reported corrected rates on the log scale. Give each foil its
+   own normalization, and share the exponent of $1/\sin(\theta/2)$.
+   Use the angles to calculate the predictor. Columns II, IV and VI show
+   comparisons with the fixed exponent and serve as benchmarks.
+   [Table II](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=7)
+3. Fit a common residual scatter under a Gaussian log-rate likelihood.
+   This is our model for the corrected rates, whose original counting
+   exposures and joint errors are unavailable in Table II.
+
+## Playground
+
+Sample `Pi_post` with NUTS and read `scattering_exponent` in **Table**.
+%%%
+flatppl_compat = "0.1"
+
+angle_deg = [150.0, 135.0, 120.0, 105.0, 75.0, 60.0, 45.0]
+log_silver_data = log.([22.2, 27.4, 33.0, 47.3, 136.0, 320.0, 989.0])
+log_gold_data = log.([33.1, 43.0, 51.9, 69.5, 211.0, 477.0, 1435.0])
+log_inverse_sine = -log.(sin.(angle_deg .* (pi / 360.0)))
+
+scattering_exponent ~ Normal(0, 8)
+silver_log_rate ~ Normal(0, 6)
+gold_log_rate ~ Normal(0, 6)
+log_rate_scatter ~ Exponential(2)
+log_silver ~ Normal.(silver_log_rate .+ scattering_exponent .* log_inverse_sine, log_rate_scatter)
+log_gold ~ Normal.(gold_log_rate .+ scattering_exponent .* log_inverse_sine, log_rate_scatter)
+
+Pi_prior = lawof(record(scattering_exponent = scattering_exponent, silver_log_rate = silver_log_rate,
+  gold_log_rate = gold_log_rate, log_rate_scatter = log_rate_scatter))
+K_model = kernelof(record(log_silver = log_silver, log_gold = log_gold),
+  scattering_exponent, silver_log_rate, gold_log_rate, log_rate_scatter)
+L = likelihoodof(K_model, record(log_silver = log_silver_data, log_gold = log_gold_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(scattering_exponent = reals, silver_log_rate = reals,
+  gold_log_rate = reals, log_rate_scatter = posreals)
+Pi_post_input = record(scattering_exponent = 3.0, silver_log_rate = 3.0,
+  gold_log_rate = 3.0, log_rate_scatter = 0.3)

@@ -1,0 +1,77 @@
+%%%
+# Joule's water paddle-wheel experiment
+
+## Paper
+
+Joule (1850). [On the Mechanical Equivalent of Heat](https://doi.org/10.1098/rstl.1850.0004).
+[Open scan](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf).
+
+## Published results
+
+| Quantity | Published result | Source |
+| --- | ---: | --- |
+| Mechanical equivalent in air, `equivalent_ft_lb_per_lb_f` | 773.640 ft·lbf per lb of water per °F | p. 70 and Table IX |
+| Mechanical equivalent after vacuum correction | 772.692 ft·lbf per lb of water per °F | Table IX |
+
+## Analysis
+
+1. Use the 40 stirring trials and 40 rest controls. Take the fall from
+   column 2, the negative of column 4 for air minus apparatus temperature,
+   and the signed temperature gain from column 7.
+   [Table I, pp. 66–68](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=8)
+2. Subtract 0.002184 °F from the stirring trials' air-minus-apparatus
+   difference to account for the within-trial temperature curve.
+   Convert each fall to work using the corrected weight of 403315 grains,
+   the 0.152-inch kinetic correction, and the 16.928 ft·lbf string term.
+   Rest trials have zero applied work.
+   [Corrections, pp. 69–70](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=11)
+3. Fit the temperature gain as the sum of heat from work, linear heat
+   exchange with air, and a common offset. Fit the heat-exchange
+   coefficient from the trials and controls. The Gaussian scatter and
+   broad priors are our choices.
+   [Joule's heat-exchange calculation, p. 69](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=11)
+4. Divide work by the fitted temperature rise from that work and by the
+   apparatus heat capacity of 97470.2 grains of water equivalent. This
+   gives the in-air estimate. The vacuum value is a separate comparison
+   from Joule's summary table.
+   [Heat capacity, p. 70](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=12)
+   [Table IX, p. 82](https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=24)
+
+## Playground
+
+Sample `Pi_post` with NUTS and enable `equivalent_ft_lb_per_lb_f` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+data = load_data("data.json", cartprod(
+  fall_in = cartpow(posreals, 40),
+  friction_air_minus_apparatus_f = cartpow(reals, 40),
+  friction_gain_f = cartpow(reals, 40),
+  rest_air_minus_apparatus_f = cartpow(reals, 40),
+  rest_gain_f = cartpow(reals, 40),
+))
+reference_work_ft_lb = 6000.0
+work_ft_lb = (data.fall_in .- 0.152) .* (403315.0 / (7000.0 * 12.0)) .+ 16.928
+heat_capacity_lb_water = 97470.2 / 7000.0
+friction_air_minus_apparatus_f = data.friction_air_minus_apparatus_f .- 0.002184
+
+work_heating_f ~ LogNormal(log(0.5), 1)
+exchange_per_trial ~ Normal(0, 0.2)
+offset_f ~ Normal(0, 0.1)
+scatter_f ~ Exponential(20)
+friction_mean = offset_f .+ exchange_per_trial .* friction_air_minus_apparatus_f .+
+  work_heating_f .* (work_ft_lb ./ reference_work_ft_lb)
+rest_mean = offset_f .+ exchange_per_trial .* data.rest_air_minus_apparatus_f
+friction_gain ~ Normal.(friction_mean, scatter_f)
+rest_gain ~ Normal.(rest_mean, scatter_f)
+
+Pi_prior = lawof(record(work_heating_f = work_heating_f, exchange_per_trial = exchange_per_trial,
+  offset_f = offset_f, scatter_f = scatter_f))
+K_model = kernelof(record(friction_gain = friction_gain, rest_gain = rest_gain),
+  work_heating_f, exchange_per_trial, offset_f, scatter_f)
+L = likelihoodof(K_model, record(friction_gain = data.friction_gain_f, rest_gain = data.rest_gain_f))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(work_heating_f = posreals, exchange_per_trial = reals, offset_f = reals, scatter_f = posreals)
+Pi_post_input = record(work_heating_f = 0.5, exchange_per_trial = 0.05, offset_f = 0.0, scatter_f = 0.02)
+
+equivalent_ft_lb_per_lb_f = reference_work_ft_lb / (heat_capacity_lb_water * work_heating_f)
