@@ -6,7 +6,10 @@ The bins cover 30.1 eV to 16 keV and contain all 441 events from the
 10 eV wide below 0.30 keV, except for the first bin, and wider at higher energy.
 
 The signal column gives expected accepted counts per pb at a dark-matter
-mass of 1 GeV/c². It uses 5.594 kg days from Table I of the data release.
+mass of 1 GeV/c². It uses the 5.594 kg d exposure in
+[Table I](https://arxiv.org/pdf/1905.07335#page=3). The text also quotes
+5.689 kg d. Using that exposure would lower the cross section for a given
+signal count by 1.7%.
 The standard halo has a density of 0.3 GeV/cm³, a speed scale of 220 km/s,
 an escape speed of 544 km/s, and a lab speed of 232 km/s.
 
