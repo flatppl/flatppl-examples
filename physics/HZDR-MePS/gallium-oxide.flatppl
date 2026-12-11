@@ -1,37 +1,62 @@
 %%%
 # MePS positron lifetimes in implanted gallium oxide
 
-## Paper
+At 6 keV, the long lifetime increases by **7.9 ± 2.9 ps** in this fit.
+[Bektas et al., Fig. 4(a)](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9)
+show an increase of about **15 ps**. The fit captures about half of that change.
 
-Bektas et al. (2026). [Defect Analysis of the $\beta$– to $\gamma$–Ga$_2$O$_3$ Phase Transition](https://doi.org/10.1002/adfm.202509688).
+## Change across the phase transition
 
-## Published results
+Compare the two irradiated samples at **3.5 × 10¹⁵** (before) and
+**3.5 × 10¹⁶** (after) Ne⁺ ions/cm². Each difference is after minus
+before, evaluated within a single posterior draw.
 
-| Quantity | Published result | Source |
-| --- | ---: | --- |
-| Short lifetime at 3.5 × 10¹⁵ cm⁻² | ≈192 ps | Fig. 4(a), 6 keV |
-| Long lifetime at 3.5 × 10¹⁵ cm⁻² | ≈388 ps | Fig. 4(a), 6 keV |
-| Short fraction at 3.5 × 10¹⁵ cm⁻² | ≈0.74 | Fig. 4(b), 6 keV |
-| Short lifetime at 3.5 × 10¹⁶ cm⁻² | ≈196 ps | Fig. 4(a), 6 keV |
-| Long lifetime at 3.5 × 10¹⁶ cm⁻² | ≈402 ps | Fig. 4(a), 6 keV |
-| Short fraction at 3.5 × 10¹⁶ cm⁻² | ≈0.79 | Fig. 4(b), 6 keV |
+| Generated quantity | Fig. 4 | Posterior mean ± SD |
+| --- | ---: | ---: |
+| `delta_tau1_ps` | +5.0 ps | +3.7 ± 0.8 ps |
+| `delta_tau2_ps` | +14.8 ps | +7.9 ± 2.9 ps |
+| `delta_I1_pp` | +4.5 pp | +3.4 ± 0.6 pp |
+| `delta_I2_pp` | −4.0 pp | −2.9 ± 0.6 pp |
+
+Sample `Pi_post` with **NUTS**. In **Table**, select the four
+`delta_` quantities under **Generated**. The lifetimes τ₁ and τ₂
+refer to the short and long components. Changes in their intensities
+I₁ and I₂ use percentage points (pp).
+
+## Measurements at 6 keV
+
+The paper values below are approximate readings of the markers in
+[Figure 4](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9).
+Panel (a) gives lifetimes in ps. Panel (b) gives intensities in percent.
+The two intensities sum to less than 100% because the spectrum also has a late tail.
+
+| Generated quantity | Fig. 4 | Posterior mean ± SD |
+| --- | ---: | ---: |
+| `short_before_ps` | 191.5 | 193.4 ± 0.9 |
+| `short_after_ps` | 196.5 | 197.1 ± 0.8 |
+| `long_before_ps` | 387.4 | 390.6 ± 2.2 |
+| `long_after_ps` | 402.2 | 398.5 ± 2.2 |
+| `short_before_pct` | 74.3 | 74.6 ± 0.5 |
+| `short_after_pct` | 78.8 | 78.0 ± 0.4 |
+| `long_before_pct` | 24.8 | 24.5 ± 0.5 |
+| `long_after_pct` | 20.8 | 21.6 ± 0.4 |
+| `short_reference_ps` | 190.9 | 194.5 ± 0.9 |
+| `long_reference_ps` | 387.0 | 394.4 ± 2.4 |
+| `short_reference_pct` | 75.3 | 76.5 ± 0.5 |
+| `long_reference_pct` | 23.8 | 22.6 ± 0.5 |
 
 ## Bayesian reinterpretation
 
-Fit the released reference and both irradiated 6 keV spectra jointly. Each
-spectrum has its own two lifetimes, mixing fraction and time origin. The
-three spectra share a two-Gaussian timing response. The paper describes a
-separate zirconia calibration in Experimental Section, which the data
-archive omits. The values in Fig. 4 serve only as benchmarks.
+[Bektas et al. (2026)](https://doi.org/10.1002/adfm.202509688) calibrated
+the timing response on zirconia and fitted the spectra by least squares.
+The [released spectra](https://rodare.hzdr.de/record/3706) omit that calibration.
+Here the two irradiated samples and the unirradiated reference jointly
+constrain a shared two-Gaussian response. Each has its own lifetimes,
+mixing fraction and time origin. The Poisson likelihood uses fixed estimates
+of the baseline and late tail from separate time bins.
 
-The early baseline and late exponential tail come from disjoint bins. The
-lifetime fit conditions on their estimates. The priors put the core timing
-width near 85 ps, consistent with the paper's stated timing resolution of
-better than 250 ps. They allow both lifetimes to vary in each spectrum.
-
-Sample `Pi_post` with NUTS. Open `short_lifetimes_ps`, `long_lifetimes_ps`
-and `short_fractions` in **Intervals by index**. Entries are before, after
-and reference, in that order.
+The estimates above use four NUTS chains with 1,000 warmup and 1,000
+retained draws each, target acceptance 0.9 and seed 20261211.
 %%%
 flatppl_compat = "0.1"
 # The 6 keV MePS lifetime spectra UB06B1, UB06C1 and UB06R1 are in PALS/PALS. https://rodare.hzdr.de/record/3706
@@ -105,3 +130,19 @@ Pi_post_input = record(coordinates = zeros(16))
 short_lifetimes_ps = 200.0 .* exp.(0.5 .* get(z, [9, 13, 5]))
 long_lifetimes_ps = short_lifetimes_ps .+ 200.0 .* exp.(0.9 .* get(z, [10, 14, 6]))
 short_fractions = invlogit.(1.0 .+ get(z, [11, 15, 7]))
+
+# Figure 4(b) reports intensities as percentages of the full spectrum.
+# The two fitted components share the intensity left after the tail.
+intensity_pct(fraction, tail) = 100.0 * (1.0 - tail) * fraction
+short_reference_pct = intensity_pct(short_fraction_reference, data.reference.tail_fraction)
+long_reference_pct = intensity_pct(1.0 - short_fraction_reference, data.reference.tail_fraction)
+short_before_pct = intensity_pct(short_fraction_before, data.before.tail_fraction)
+long_before_pct = intensity_pct(1.0 - short_fraction_before, data.before.tail_fraction)
+short_after_pct = intensity_pct(short_fraction_after, data.after.tail_fraction)
+long_after_pct = intensity_pct(1.0 - short_fraction_after, data.after.tail_fraction)
+
+# High fluence minus low fluence, computed within each posterior draw.
+delta_tau1_ps = short_after_ps - short_before_ps
+delta_tau2_ps = long_after_ps - long_before_ps
+delta_I1_pp = short_after_pct - short_before_pct
+delta_I2_pp = long_after_pct - long_before_pct
