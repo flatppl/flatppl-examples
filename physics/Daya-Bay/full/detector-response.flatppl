@@ -33,7 +33,7 @@ column_sum = scale -> data.iav_diagonal + scale .* data.iav_offdiagonal_sum
 nonzero_or_one = x -> ifelse.(iszero.(x), 1.0, x)
 iav_mix = (weighted, scale) -> scale .* (data.iav * weighted) + (1.0 - scale) .* data.iav_diagonal .* weighted
 iav_response = (spectrum, scale) -> iav_mix(spectrum ./ nonzero_or_one(column_sum(scale)), scale)
-bin = indicesof(zeros(240))
+bin = indicesof(data.iav_diagonal)
 edge_left = data.edges[bin]
 edge_right = data.edges[bin .+ 1]
 bin_width = edge_right - edge_left
@@ -44,10 +44,32 @@ bin uniformly between its two visible-energy endpoints. A flat segment
 deposits its entire mass in the visible-energy bin containing that value.
 %%%
 segment = indicesof(data.segment_bin)
-lower_edges = addaxes(edge_left, 0, 1)
-upper_edges = addaxes(edge_right, 0, 1)
-overlap = (lo, hi) -> ifelse.(iszero.(hi - lo), ifelse.(lower_edges .<= lo .&& lo .< upper_edges, 1.0, 0.0), max.(0.0, min.(upper_edges, hi) - max.(lower_edges, lo)) ./ nonzero_or_one(hi - lo))
-redistribute = (mass, lo, hi) -> overlap(addaxes(lo, 1, 0), addaxes(hi, 1, 0)) * mass
+clamp_bin(i) = integer.(min.(max.(i, 1), lengthof(bin)))
+containing_bin(x) = integer.(max.(1, aggregate(sum, [.s], edge_left[.b] <= x[.s])))
+overlap(left, right, lo, hi) = ifelse.(
+  iszero.(hi - lo),
+  ifelse.(left .<= lo .&& lo .< right, 1.0, 0.0),
+  max.(0.0, min.(right, hi) - max.(left, lo)) ./ nonzero_or_one(hi - lo),
+)
+
+# Compute the overlap in each end bin and its left neighbour once. Counting touching bins
+# preserves the derivative when a calibration endpoint lies on a bin edge.
+end_bins(first, last) = clamp_bin(cat(first .- 1, first, last .- 1, last))
+distinct_ends(first, last) = cat(first .> 1, fill(true, lengthof(first)), last .- 1 .> first, last .> first)
+end_mass(mass, lo, hi, i, keep) = scatter(
+  ifelse.(keep, tile(mass, 4) .* overlap(edge_left[i], edge_right[i], tile(lo, 4), tile(hi, 4)), 0.0),
+  lengthof(bin), i,
+)
+
+# Every bin strictly between the end groups receives density times bin width.
+# Add and remove that density at its limits, then sum along the energy axis.
+interior_mass(density, first, last) = bin_width .* cumsum(
+  scatter(cat(density, .-density), lengthof(bin), clamp_bin(cat(first .+ 1, last .- 1))),
+)
+binned_mass(mass, lo, hi, first, last) =
+  end_mass(mass, lo, hi, end_bins(first, last), distinct_ends(first, last)) +
+  interior_mass(ifelse.(last .- first .> 2, mass ./ nonzero_or_one(hi - lo), 0.0), first, last)
+redistribute(mass, lo, hi) = binned_mass(mass, lo, hi, containing_bin(lo), containing_bin(hi))
 calibrate = (mass, left, right) -> redistribute(mass, min.(left, right), max.(left, right))
 visible_spectrum = (scintillation, curve) -> calibrate(data.segment_fraction .* scintillation[data.segment_bin], curve[segment], curve[segment .+ 1])
 %%%
@@ -59,7 +81,8 @@ resolution_matrix = sigma -> aggregate(sum, [.i, .j], bin_width[.i] / (sqrt(2.0 
 truncate_response = response -> ifelse.(response .< 0.0000000001, 0.0, response)
 resolution = theta -> spectra.rebin * truncate_response(resolution_matrix(resolution_width(theta)))
 detector_signal = (d, theta, spectra, light_curve, smearing) -> theta[37 + 2 * d] .* (smearing * visible_spectrum(iav_response(spectra[d, :], theta[30 + d]), theta[38 + 2 * d] .* light_curve))
-signal = (theta, raw, light_curve, smearing) -> cat(detector_signal(1, theta, raw, light_curve, smearing), detector_signal(2, theta, raw, light_curve, smearing), detector_signal(3, theta, raw, light_curve, smearing), detector_signal(4, theta, raw, light_curve, smearing), detector_signal(5, theta, raw, light_curve, smearing), detector_signal(6, theta, raw, light_curve, smearing), detector_signal(7, theta, raw, light_curve, smearing), detector_signal(8, theta, raw, light_curve, smearing))
+signal(theta, raw, light_curve, smearing) =
+  joinblocks(detector_signal.(indicesof(raw)[1], [theta], [raw], [light_curve], [smearing]))
 light_output = theta -> data.scintillator_curves[1, :] + theta[27] .* data.scintillator_curves[2, :] + theta[28] .* data.scintillator_curves[3, :] + theta[29] .* data.scintillator_curves[4, :] + theta[30] .* data.scintillator_curves[5, :]
 background_index = indicesof(zeros(61)) .+ 112
 background_pulls = theta -> (theta[background_index] - data.nominal[background_index]) ./ data.pull_scale[background_index .- 21]
