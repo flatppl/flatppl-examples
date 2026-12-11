@@ -1,87 +1,98 @@
 %%%
 # SN 1987A with cooling and accretion
 
-## Paper
+## Displaced power-law cooling and truncated accretion
 
-Loredo and Lamb (2002). [Bayesian Analysis of Neutrinos Observed from Supernova SN 1987A](https://arxiv.org/abs/astro-ph/0107260). The Kamiokande detections formed part of the work honored by the [2002 Nobel Prize](https://www.nobelprize.org/prizes/physics/2002/summary/).
+| Model name | Quantity | Table V | Best fit here | Posterior mean ± SD |
+| --- | --- | ---: | ---: | ---: |
+| `temperature_mev` | Initial temperature (MeV) | 4.64 | 4.50 | 3.90 ± 0.64 |
+| `cooling_time_s` | Cooling timescale (s) | 14.7 | 15.1 | 18.2 ± 6.9 |
+| `accretion_temperature_mev` | Accretion temperature (MeV) | 2.00 | 2.01 | 1.37 ± 0.57 |
+| `accretion_time_s` | Accretion timescale (s) | 0.74 | 0.74 | 4.05 ± 2.76 |
+| `neutrinosphere_radius_km` | Radius (km) | 18.0 | 19.5 | 38.5 ± 19.7 |
+| `binding_energy_1e53_erg` | Binding energy (10⁵³ erg) | 3.08 | 3.26 | 5.92 ± 2.72 |
 
-## Published results
+[Loredo and Lamb, Table V](https://arxiv.org/pdf/astro-ph/0107260#page=44)
+reports the **joint best fit**. Both fits set the accreted mass factor
+to 0.5 and reach their maximum at zero detector offsets.
 
-| Quantity | Published result | Source |
-| --- | ---: | --- |
-| Initial cooling `temperature_mev` | 4.64 MeV | Table V, three-detector displaced power-law cooling and truncated accretion fit |
-| Cooling parameter `cooling_time_s` | 14.7 s | Table V |
-| `accretion_temperature_mev` | 2.00 MeV | Table V |
-| `accretion_time_s` | 0.74 s | Table V |
-| `neutrinosphere_radius_km` | 18.0 km | Table V |
-| `binding_energy_1e53_erg` | 3.08 | Table V |
+The authors fixed the accretion temperature and duration at their best
+fit for the [posterior in §VIII](https://arxiv.org/pdf/astro-ph/0107260#page=25).
+Here both vary. A cool accretion component can contribute few events
+over a wide range of durations. The posterior mean duration therefore
+exceeds the duration at the peak.
 
-## Bayesian reinterpretation
+The last column uses four NUTS chains of 1,000 draws each after 1,000
+warmup steps per chain (target acceptance 0.9, seed 20261211).
+Radius and energy appear under **Generated** in the posterior table.
 
-Share the 29 events and the analytic detector response of [Vissani (2015)](https://arxiv.org/abs/1409.4710) with the exponential cooling example. Use the paper's displaced power law with exponent one and its truncated accretion response. Fix the accreted mass factor to 0.5 as in Table V. Fit positive temperatures, timescales and cooling normalization. Use zero time offsets and negligible neutrino mass.
+## Model
 
-Sample `Pi_post` with NUTS. Enable radius and binding energy under **Generated**.
+The cooling temperature follows Eq. (5.17) with exponent one.
+The additional pulse follows Eq. (5.14). Both components contribute to
+the expected event count, the observed rates and the binding energy.
+The model uses the same 29 events, detector responses, clock offsets
+and 50 kpc distance as the exponential cooling example.
+
+The temperature, timescale and offset priors are uniform over the
+ranges in [note 85](https://arxiv.org/pdf/astro-ph/0107260#page=38). Here α ranges from 0 to 15 (radius 0 to 150 km).
 %%%
 flatppl_compat = "0.1"
 # Shared Kamiokande II, IMB and Baksan events and detector calibration. See the sources beside the load in observations.flatppl.
 observations = load_module("observations.flatppl")
 
-temperature_mev ~ LogNormal(log(4), 0.45)
-cooling_time_s ~ LogNormal(log(10), 0.9)
-relative_strength ~ LogNormal(0, 1.4)
-accretion_temperature_mev ~ LogNormal(log(2.5), 0.4)
-accretion_time_s ~ LogNormal(log(0.7), 0.65)
-burst_amplitude_squared(temperature, strength) = 16.0 * strength * (4.0 / temperature)^5
-alpha_squared = burst_amplitude_squared(temperature_mev, relative_strength)
+# Uniform priors in the paper's coordinates. The amplitude range here
+# covers radii up to 150 km at 50 kpc. Offsets follow Table III order.
+temperature_mev ~ Uniform(interval(0.1, 15.0))
+cooling_time_s ~ Uniform(interval(0.3, 50.0))
+alpha ~ Uniform(interval(0.0, 15.0))
+accretion_temperature_mev ~ Uniform(interval(0.1, 10.0))
+accretion_time_s ~ Uniform(interval(0.03, 10.0))
+offset_s ~ iid(Uniform(interval(0.0, 3.0)), 3)
 
+event_time = observations.emission_times(offset_s)
+alpha_squared = alpha^2
 cooling_inverse_time = (1.0 .+ observations.time_s ./ cooling_time_s) ./ temperature_mev
-cooling_inverse_event = (1.0 .+ observations.event_time ./ cooling_time_s) ./ temperature_mev
+cooling_inverse_event = (1.0 .+ event_time ./ cooling_time_s) ./ temperature_mev
 cooling_time_boltzmann = exp.(aggregate(sum, [.i, .j], -cooling_inverse_time[.i] * observations.energy[.j]))
 cooling_event_boltzmann = exp.(aggregate(sum, [.i, .j], -cooling_inverse_event[.i] * observations.energy[.j]))
 cooling_time_spectrum = alpha_squared .* cooling_time_boltzmann ./ (1.0 .+ cooling_time_boltzmann)
 cooling_event_spectrum = alpha_squared .* cooling_event_boltzmann ./ (1.0 .+ cooling_event_boltzmann)
 
 accretion_shape(time, scale) = exp.(-1.0 .* (time ./ scale).^10) ./ (1.0 .+ 2.0 .* time)
-accretion_time_weight = accretion_shape(observations.time_s, accretion_time_s)
-accretion_event_weight = accretion_shape(observations.event_time, accretion_time_s)
+# Integrate the narrow accretion pulse in units of its own timescale.
+# Beyond 1.5 timescales the numerator in Eq. (5.14) is below 1e-25.
+pulse_nodes = joinblocks(observations.energy_panel.([0.0, 0.8], [0.8, 1.5]))
+pulse_weights = joinblocks(observations.energy_panel_weight.([0.0, 0.8], [0.8, 1.5]))
+pulse_duration = accretion_time_s * sum(pulse_weights .* exp.(-1.0 .* pulse_nodes.^10) ./
+  (1.0 .+ (2.0 * accretion_time_s) .* pulse_nodes))
+accretion_event_weight = accretion_shape(event_time, accretion_time_s)
 # Eq. (4.17) divided by the fixed part of Eq. (4.16) in the detector weights.
 accretion_energy = (0.5 * 2.14e-4 / 1.22e-5) .* observations.energy.^2 .*
   invlogit.(-1.0 .* observations.energy ./ accretion_temperature_mev)
-accretion_counts = sum(observations.time_weight .* accretion_time_weight) * sum(observations.exposure_energy .* accretion_energy)
+accretion_counts = pulse_duration * sum(observations.exposure_energy .* accretion_energy)
 accretion_rates = accretion_event_weight .* (observations.event_response * accretion_energy)
 accretion_dead_time = 0.035 * sum(get(accretion_event_weight, observations.imb_rows)) * sum(observations.imb_exposure .* accretion_energy)
 log_event_score = sum(log.(observations.event_background .+ observations.event_rates(cooling_event_spectrum) .+ accretion_rates)) -
   observations.expected_counts(cooling_time_spectrum) - accretion_counts +
   observations.imb_dead_time(cooling_event_spectrum) + accretion_dead_time
 score_observation = logweighted(log_event_score, Dirac(0))
-Pi_prior = lawof(record(temperature_mev = temperature_mev, cooling_time_s = cooling_time_s, relative_strength = relative_strength,
-  accretion_temperature_mev = accretion_temperature_mev, accretion_time_s = accretion_time_s))
-L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, relative_strength, accretion_temperature_mev, accretion_time_s), 0)
+Pi_prior = lawof(record(temperature_mev = temperature_mev, cooling_time_s = cooling_time_s,
+  alpha = alpha,
+  accretion_temperature_mev = accretion_temperature_mev, accretion_time_s = accretion_time_s, offset_s = offset_s))
+L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, alpha,
+  accretion_temperature_mev, accretion_time_s, offset_s), 0)
 Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(temperature_mev = posreals, cooling_time_s = posreals, relative_strength = posreals,
-  accretion_temperature_mev = posreals, accretion_time_s = posreals)
-Pi_post_input = record(temperature_mev = 4.0, cooling_time_s = 10.0, relative_strength = 1.0,
-  accretion_temperature_mev = 2.5, accretion_time_s = 0.7)
+Pi_post_domain = cartprod(temperature_mev = interval(0.1, 15.0),
+  cooling_time_s = interval(0.3, 50.0), alpha = interval(0.0, 15.0),
+  accretion_temperature_mev = interval(0.1, 10.0), accretion_time_s = interval(0.03, 10.0),
+  offset_s = cartpow(interval(0.0, 3.0), 3))
+Pi_post_input = record(temperature_mev = 4.5, cooling_time_s = 14.0, alpha = 2.0,
+  accretion_temperature_mev = 2.0, accretion_time_s = 0.7, offset_s = fill(0.1, 3))
 
-cooling_energy(temperature, strength, time_scale) =
-  3.39e-4 * burst_amplitude_squared(temperature, strength) * temperature^4 * time_scale / 3.0
-# Integrate in units of the accretion timescale. These are 16-point
-# Gauss-Legendre weights on [0, 1.5], multiplied by exp(-node^10).
-# The last three adjusted weights are below 3e-14.
-accretion_duration(time_scale) = time_scale * (
-  0.0203643445588 / (1.0 + 0.0158985975125 * time_scale) +
-  0.046690142954 / (1.0 + 0.0831374653902 * time_scale) +
-  0.0713688837542 / (1.0 + 0.201553196418 * time_scale) +
-  0.0934717244072 / (1.0 + 0.366893387467 * time_scale) +
-  0.112196572208 / (1.0 + 0.573185633396 * time_scale) +
-  0.126851765471 / (1.0 + 0.812974833514 * time_scale) +
-  0.136670478281 / (1.0 + 1.07759467383 * time_scale) +
-  0.139169876178 / (1.0 + 1.35748123524 * time_scale) +
-  0.123578012338 / (1.0 + 1.64251876476 * time_scale) +
-  0.0698553028285 / (1.0 + 1.92240532617 * time_scale) +
-  0.0110052590823 / (1.0 + 2.18702516649 * time_scale) +
-  0.000110903051068 / (1.0 + 2.4268143666 * time_scale) +
-  1.49969746419e-8 / (1.0 + 2.63310661253 * time_scale))
-neutrinosphere_radius_km = 10.0 * sqrt(burst_amplitude_squared(temperature_mev, relative_strength))
-binding_energy_1e53_erg = cooling_energy(temperature_mev, relative_strength, cooling_time_s) +
-  4.14e-2 * 0.5 * accretion_temperature_mev^6 * accretion_duration(accretion_time_s)
+cooling_energy(temperature, amplitude, time_scale) =
+  3.39e-4 * amplitude^2 * temperature^4 * time_scale / 3.0
+# At 50 kpc, Eq. (4.15) gives R = 10 α km.
+neutrinosphere_radius_km = 10.0 * alpha
+binding_energy_1e53_erg = cooling_energy(temperature_mev, alpha, cooling_time_s) +
+  4.14e-2 * 0.5 * accretion_temperature_mev^6 * pulse_duration
