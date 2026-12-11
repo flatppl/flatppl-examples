@@ -1,0 +1,87 @@
+%%%
+# Run 2 diphoton spectra
+
+ATLAS divides the events by photon conversion, detector region and
+transverse momentum. The columns follow auxiliary figures 2a–n.
+U denotes two unconverted photons, C at least one conversion.
+The barrel splits into central (c) and outer (o) regions.
+The last two columns contain endcap events.
+
+Each bin spans 1 GeV. Integrate the double-sided Crystal Ball response
+between the bin edges. Integrate the smooth continuum with a two-point
+Gauss–Legendre rule in each bin.
+%%%
+flatppl_compat = "0.1"
+
+# The black data markers in ATLAS HIGG-2019-16, auxiliary figures 2a–n.
+# prepare-counts.py reads the unweighted counts from the upper panels.
+# https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php
+spectra = load_data("counts.wsv", cartpow(cartprod(
+  center_gev = reals,
+  U_c_high = nonnegintegers, U_c_med = nonnegintegers, U_c_low = nonnegintegers,
+  U_o_high = nonnegintegers, U_o_med = nonnegintegers, U_o_low = nonnegintegers,
+  C_c_high = nonnegintegers, C_c_med = nonnegintegers, C_c_low = nonnegintegers,
+  C_o_high = nonnegintegers, C_o_med = nonnegintegers, C_o_low = nonnegintegers,
+  U_end = nonnegintegers, C_end = nonnegintegers), 55))
+counts = cat(
+  spectra.U_c_high, spectra.U_c_med, spectra.U_c_low,
+  spectra.U_o_high, spectra.U_o_med, spectra.U_o_low,
+  spectra.C_c_high, spectra.C_c_med, spectra.C_c_low,
+  spectra.C_o_high, spectra.C_o_med, spectra.C_o_low,
+  spectra.U_end, spectra.C_end)
+
+# Nasella (2026), Table 7.14 (peak, width and tails), Fig. 7.14 (fractional
+# width errors) and Tables 7.18–20 (mass biases in MeV), in plot order.
+# https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=167
+# ATLAS Table 1 gives expected signal yields. https://arxiv.org/pdf/2308.07216#page=7
+response = load_data("response.wsv", cartpow(cartprod(
+  peak_offset = reals, peak_slope = reals, width = posreals, width_slope = reals,
+  alpha_l = posreals, n_l = posreals, alpha_r = posreals, n_r = posreals,
+  width_error = posreals, signal_bias_mev = reals, background_bias_mev = reals,
+  interference_mev = reals, signal90 = posreals), 14))
+
+# Stack the categories in the same order as the observed counts.
+n_categories = lengthof(response.width)
+n_bins = lengthof(spectra.center_gev)
+category = 1 .+ div.(indicesof(counts) .- 1, n_bins)
+centers = tile(spectra.center_gev, n_categories)
+per_bin(x) = get(x, category)
+
+# Counts per category set the numerical scale of the background coefficients.
+totals = [
+  sum(spectra.U_c_high), sum(spectra.U_c_med), sum(spectra.U_c_low),
+  sum(spectra.U_o_high), sum(spectra.U_o_med), sum(spectra.U_o_low),
+  sum(spectra.C_c_high), sum(spectra.C_c_med), sum(spectra.C_c_low),
+  sum(spectra.C_o_high), sum(spectra.C_o_med), sum(spectra.C_o_low),
+  sum(spectra.U_end), sum(spectra.C_end)]
+
+# Integrate each power-law tail outwards from its join with the Gaussian.
+# The large exponents in Table 7.14 reach 7600, so use log1p and expm1.
+tail_area(a, n) = exp.(-0.5 .* a.^2) .* n ./ (a .* (n .- 1.0))
+tail(z, a, n) = tail_area(a, n) .*
+  (-expm1.((1.0 .- n) .* log1p.((a ./ n) .* max.(0.0, z .- a))))
+left = response.alpha_l
+right = response.alpha_r
+core_area = sqrt(2.0 * 3.141592653589793)
+area = core_area .* (invprobit.(right) .- invprobit.(-left)) .+
+  tail_area(left, response.n_l) .+ tail_area(right, response.n_r)
+primitive(z) =
+  core_area .* invprobit.(min.(per_bin(right), max.(-per_bin(left), z))) .+
+  tail(z, per_bin(right), per_bin(response.n_r)) .-
+  tail(-z, per_bin(left), per_bin(response.n_l))
+signal(peak, width, strength) = per_bin(strength .* response.signal90 ./ (0.9 .* area)) .* (
+  primitive((centers .+ 0.5 .- per_bin(peak)) ./ per_bin(width)) .-
+  primitive((centers .- 0.5 .- per_bin(peak)) ./ per_bin(width)))
+
+# The background families follow the caption of auxiliary Fig. 2.
+# Exponential in a, b, h and j, power law in d and g, log-quadratic elsewhere.
+# Rescale the mass so the slopes have comparable units in all categories.
+power_law = per_bin([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]) .== 1
+linear_axis(m) = ifelse.(power_law, (125.0 / 27.5) .* log.(m ./ 125.0), (m .- 125.0) ./ 27.5)
+quadratic_axis(m) = ((m .- 125.0) ./ 27.5).^2 .- 1.0 / 3.0
+bend(q) = [0.0, 0.0, q[1], 0.0, q[2], q[3], 0.0, 0.0, q[4], 0.0, q[5], q[6], q[7], q[8]]
+continuum(m, slope, curvature) =
+  exp.(per_bin(slope) .* linear_axis(m) .+ per_bin(bend(curvature)) .* quadratic_axis(m))
+half_step = 0.5 / sqrt(3.0)
+background(log_rate, slope, curvature) = 0.5 .* per_bin(exp.(log_rate)) .*
+  (continuum(centers .- half_step, slope, curvature) .+ continuum(centers .+ half_step, slope, curvature))

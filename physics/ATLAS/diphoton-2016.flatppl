@@ -1,0 +1,76 @@
+%%%
+# Diphoton peak in the 2016 ATLAS open data
+
+This inclusive fit uses 10 fb⁻¹ from 2016. It gives a posterior mean
+and standard deviation of **124.5 ± 1.2 GeV** for `mass_gev`. Its central
+90% interval spans 122.6–126.6 GeV.
+
+The [Run 2 example](https://live.flatppl.org/#/files/physics/ATLAS/diphoton-higgs-discovery.flatppl)
+uses 140 fb⁻¹, 14 separate spectra and a calibrated response in each category.
+
+## Fit to the open data
+
+The [2016 sample](https://opendata.cern.ch/record/15006) contains **76,394**
+selected photon pairs in one inclusive spectrum. The signal is a Gaussian
+with a free peak, width and yield. A positive fourth-degree Bernstein
+polynomial describes the continuum. Each Poisson mean integrates both
+components across one mass bin.
+
+The 2016 result gives the posterior mean ± SD from four NUTS chains of
+1,000 draws each after 1,000 warmup steps (target acceptance 0.9, seed
+20261211). The uncertainty covers the fitted spectrum. It excludes the
+photon energy calibration uncertainty.
+
+`prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html)
+to periods A–D and counts events in 30 bins from 105 to 160 GeV.
+%%%
+flatppl_compat = "0.1"
+
+# prepare-diphoton-counts.C selects diphoton candidates from data_A.GamGam.root through
+# data_D.GamGam.root and counts them in 30 mass bins from 105 to 160 GeV. https://opendata.cern.ch/record/15006
+observed_counts_data = [
+  5391, 4944, 4715, 4287, 4123, 3864, 3586, 3382, 3181, 3076,
+  2970, 2730, 2596, 2371, 2227, 2136, 2075, 1886, 1769, 1795,
+  1719, 1623, 1505, 1407, 1288, 1317, 1216, 1148, 1064, 1003,
+]
+bin_width = 55.0 / 30.0
+left_edge = linspace(105.0, 160.0 - bin_width, 30)
+right_edge = left_edge .+ bin_width
+u_left = (left_edge .- 105.0) ./ 55.0
+u_right = (right_edge .- 105.0) ./ 55.0
+
+# Cumulative integrals of the five normalized Bernstein basis densities.
+basis_0(x) = 1.0 - (1.0 - x)^5
+basis_1(x) = x^2 * (10.0 + x * (-20.0 + x * (15.0 - 4.0 * x)))
+basis_2(x) = x^3 * (10.0 + x * (-15.0 + 6.0 * x))
+basis_3(x) = x^4 * (5.0 - 4.0 * x)
+basis_4(x) = x^5
+bin_0 = basis_0.(u_right) .- basis_0.(u_left)
+bin_1 = basis_1.(u_right) .- basis_1.(u_left)
+bin_2 = basis_2.(u_right) .- basis_2.(u_left)
+bin_3 = basis_3.(u_right) .- basis_3.(u_left)
+bin_4 = basis_4.(u_right) .- basis_4.(u_left)
+
+mass_domain = interval(120.0, 132.0)
+mass_gev ~ Uniform(mass_domain)
+resolution_gev ~ LogNormal(log(1.8), 0.30)
+signal_yield ~ LogNormal(log(300.0), 1.0)
+log_background_offset ~ iid(Normal(0.0, 0.8), 5)
+
+signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
+  invprobit.((left_edge .- mass_gev) ./ resolution_gev)
+background_scale = 15000.0
+bkg = background_scale .* exp.(log_background_offset)
+background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
+observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
+
+Pi_prior = lawof(record(mass_gev = mass_gev, resolution_gev = resolution_gev,
+  signal_yield = signal_yield, log_background_offset = log_background_offset))
+K_model = kernelof(record(observed_counts = observed_counts), mass_gev, resolution_gev, signal_yield, log_background_offset)
+L = likelihoodof(K_model, record(observed_counts = observed_counts_data))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mass_gev = mass_domain, resolution_gev = posreals, signal_yield = posreals,
+  log_background_offset = cartpow(reals, 5))
+# Initial continuum yields from a background-only least-squares fit with inverse-count weights.
+Pi_post_input = record(mass_gev = 126.0, resolution_gev = 1.8, signal_yield = 300.0,
+  log_background_offset = log.([33000.0, 16700.0, 12000.0, 8800.0, 5800.0] ./ background_scale))

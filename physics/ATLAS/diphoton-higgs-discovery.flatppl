@@ -1,78 +1,102 @@
 %%%
-# Diphoton peak in the 2016 ATLAS open data
+# The Higgs boson mass in the ATLAS Run 2 diphoton spectrum
 
-| Model name | ATLAS quantity | Run 2 (140 fb⁻¹) | 2016 fit (10 fb⁻¹) |
+| Model name | ATLAS quantity | [Published fit](https://arxiv.org/pdf/2308.07216#page=12) | Posterior mean ± SD |
 | --- | --- | ---: | ---: |
-| `mass_gev` | Higgs mass from two photons | 125.17 ± 0.14 GeV | 124.5 ± 1.2 GeV |
+| `mass_gev` | Higgs boson mass from two photons | 125.17 ± 0.14 GeV | 125.11 ± 0.15 GeV |
 
-The [ATLAS measurement](https://arxiv.org/pdf/2308.07216#page=12) lies
-inside the **122.6–126.6 GeV** central 90% interval for the fitted peak.
-ATLAS used all of Run 2, calibrated the photon energies and split the
-events into [14 categories](https://arxiv.org/pdf/2308.07216#page=6).
+Sample `Pi_post` with NUTS and inspect `mass_gev`. The central 90% interval
+is **124.86–125.35 GeV**. The table uses four chains with 1,000 warmup
+iterations and 2,000 retained draws each (target acceptance 0.9, seed 20261211).
 
-## Fit to the open data
+## What enters the fit
 
-The [2016 sample](https://opendata.cern.ch/record/15006) contains **76,394**
-selected photon pairs in one inclusive spectrum. The signal is a Gaussian
-with a free peak, width and yield. A positive fourth-degree Bernstein
-polynomial describes the continuum. Each Poisson mean integrates both
-components across one mass bin.
+ATLAS recorded 1,180,893 candidate photon pairs in the 105–160 GeV mass
+window at 13 TeV (140 fb⁻¹). The [14 public spectra, auxiliary figures 2a–n](https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php)
+separate events by photon conversion, detector region and transverse momentum.
+`prepare-counts.py` reads the unweighted data markers in the upper panels.
+Neither the fitted curves nor the published mass enter the likelihood.
 
-The 2016 result gives the posterior mean ± SD from four NUTS chains of
-1,000 draws each after 1,000 warmup steps (target acceptance 0.9, seed
-20261211). The uncertainty covers the fitted spectrum. It excludes the
-photon energy calibration uncertainty.
+Each category has a smooth continuum and a peak with a Gaussian core and
+two power-law tails. The categories share a mass. The fit integrates both
+components across each bin and uses independent Poisson counts.
+The [signal calibration](https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=167)
+relates the peak in each category to the Higgs mass.
 
-`prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html)
-to periods A–D and counts events in 30 bins from 105 to 160 GeV.
+The mass prior is uniform from 120 to 130 GeV. Each signal yield ranges
+uniformly from zero to five times its expected value. The log background
+rate, slope and curvature have Normal priors with means 5.5, 0 and 0 and
+standard deviations 4, 2 and 1 on the scaled mass axis.
+
+## Why the central values differ
+
+The public plots group events in 1 GeV bins. [ATLAS fitted 25 MeV bins](https://arxiv.org/abs/2308.07216).
+The plots cannot recover the positions of events within each bin. This
+reconstruction also replaces 67 energy-scale terms and five resolution terms
+with one common shift and one width factor. It retains separate peak biases
+for each category. Finally, ATLAS profiled nuisance parameters, while the
+posterior averages over them. These differences preclude attributing the
+0.06 GeV shift to any one source.
 %%%
 flatppl_compat = "0.1"
 
-# prepare-diphoton-counts.C selects diphoton candidates from data_A.GamGam.root through
-# data_D.GamGam.root and counts them in 30 mass bins from 105 to 160 GeV. https://opendata.cern.ch/record/15006
-observed_counts_data = [
-  5391, 4944, 4715, 4287, 4123, 3864, 3586, 3382, 3181, 3076,
-  2970, 2730, 2596, 2371, 2227, 2136, 2075, 1886, 1769, 1795,
-  1719, 1623, 1505, 1407, 1288, 1317, 1216, 1148, 1064, 1003,
-]
-bin_width = 55.0 / 30.0
-left_edge = linspace(105.0, 160.0 - bin_width, 30)
-right_edge = left_edge .+ bin_width
-u_left = (left_edge .- 105.0) ./ 55.0
-u_right = (right_edge .- 105.0) ./ 55.0
+# Unweighted diphoton spectra in ATLAS HIGG-2019-16, auxiliary figures 2a–n.
+# https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php
+run2 = load_module("diphoton-run2/spectra.flatppl")
+r = run2.response
+categories = 14
 
-# Cumulative integrals of the five normalized Bernstein basis densities.
-basis_0(x) = 1.0 - (1.0 - x)^5
-basis_1(x) = x^2 * (10.0 + x * (-20.0 + x * (15.0 - 4.0 * x)))
-basis_2(x) = x^3 * (10.0 + x * (-15.0 + 6.0 * x))
-basis_3(x) = x^4 * (5.0 - 4.0 * x)
-basis_4(x) = x^5
-bin_0 = basis_0.(u_right) .- basis_0.(u_left)
-bin_1 = basis_1.(u_right) .- basis_1.(u_left)
-bin_2 = basis_2.(u_right) .- basis_2.(u_left)
-bin_3 = basis_3.(u_right) .- basis_3.(u_left)
-bin_4 = basis_4.(u_right) .- basis_4.(u_left)
-
-mass_domain = interval(120.0, 132.0)
+# The mass is common to all categories. Each signal and background yield varies freely.
+mass_domain = interval(120.0, 130.0)
+strength_domain = interval(0.0, 5.0)
 mass_gev ~ Uniform(mass_domain)
-resolution_gev ~ LogNormal(log(1.8), 0.30)
-signal_yield ~ LogNormal(log(300.0), 1.0)
-log_background_offset ~ iid(Normal(0.0, 0.8), 5)
+signal_strength ~ iid(Uniform(strength_domain), categories)
+# The smallest sample has 634 events and the largest has 319,913.
+# Express continuum coefficients in units proportional to their Poisson errors.
+# The origin for the slope is -0.75. Its prior mean remains zero.
+# Transform the priors too, so no event contributes to the fit twice.
+origin = log.(run2.totals ./ run2.n_bins)
+unit = 1.0 ./ sqrt.(run2.totals)
+bend_unit = 4.0 .* get(unit, [3, 5, 6, 9, 11, 12, 13, 14])
+offset ~ Normal.((5.5 .- origin) ./ unit, 4.0 ./ unit)
+tilt_coef ~ Normal.(0.375 ./ unit, 1.0 ./ unit)
+bend_coef ~ Normal.(0.0, 1.0 ./ bend_unit)
+log_rate = origin .+ unit .* offset
+slope = -0.75 .+ 2.0 .* unit .* tilt_coef
+curvature = bend_unit .* bend_coef
 
-signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
-  invprobit.((left_edge .- mass_gev) ./ resolution_gev)
-background_scale = 15000.0
-bkg = background_scale .* exp.(log_background_offset)
-background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
-observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
+# Common energy scale and vertex uncertainty in MeV. Nasella, Table 7.25,
+# expected impacts after the linearity constraint. The mass fit does not enter.
+# https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=192
+scale_sd_mev = sqrt(43.0^2 + 60.0^2 + 30.0^2 + 23.0^2 + 5.0^2)
+scale_pull ~ Normal(0.0, 1.0)
+scale_shift_mev = scale_sd_mev * scale_pull
+resolution_pull ~ Normal(0.0, 1.0)
+interference_pull ~ Normal(0.0, 1.0)
+model_pull ~ iid(Normal(0.0, 1.0), categories)
 
-Pi_prior = lawof(record(mass_gev = mass_gev, resolution_gev = resolution_gev,
-  signal_yield = signal_yield, log_background_offset = log_background_offset))
-K_model = kernelof(record(observed_counts = observed_counts), mass_gev, resolution_gev, signal_yield, log_background_offset)
-L = likelihoodof(K_model, record(observed_counts = observed_counts_data))
+# Nasella, Eq. (7.8). Calibrate each peak at 125 GeV and propagate the mass dependence.
+model_sd_mev = sqrt.(r.signal_bias_mev.^2 .+ r.background_bias_mev.^2)
+shift_mev = scale_shift_mev .+ interference_pull .* r.interference_mev .+ model_pull .* model_sd_mev
+peak = mass_gev .+ r.peak_offset .+ (mass_gev - 125.0) .* r.peak_slope .+ shift_mev ./ 1000.0
+width = (r.width .+ (mass_gev - 125.0) .* r.width_slope) .* exp.(resolution_pull .* log1p.(r.width_error))
+
+signal = run2.signal(peak, width, signal_strength)
+background = run2.background(log_rate, slope, curvature)
+counts ~ Poisson.(signal .+ background)
+
+Pi_prior = lawof((mass_gev = mass_gev, signal_strength = signal_strength,
+  offset = offset, tilt_coef = tilt_coef, bend_coef = bend_coef,
+  scale_pull = scale_pull, resolution_pull = resolution_pull,
+  interference_pull = interference_pull, model_pull = model_pull))
+K_model = kernelof((counts = counts), mass_gev, signal_strength, offset, tilt_coef,
+  bend_coef, scale_pull, resolution_pull, interference_pull, model_pull)
+L = likelihoodof(K_model, (counts = run2.counts))
 Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(mass_gev = mass_domain, resolution_gev = posreals, signal_yield = posreals,
-  log_background_offset = cartpow(reals, 5))
-# Initial continuum yields from a background-only least-squares fit with inverse-count weights.
-Pi_post_input = record(mass_gev = 126.0, resolution_gev = 1.8, signal_yield = 300.0,
-  log_background_offset = log.([33000.0, 16700.0, 12000.0, 8800.0, 5800.0] ./ background_scale))
+
+Pi_post_domain = cartprod(mass_gev = mass_domain, signal_strength = cartpow(strength_domain, categories),
+  offset = cartpow(reals, categories), tilt_coef = cartpow(reals, categories), bend_coef = cartpow(reals, 8),
+  scale_pull = reals, resolution_pull = reals, interference_pull = reals, model_pull = cartpow(reals, categories))
+Pi_post_input = (mass_gev = 125.0, signal_strength = ones(categories),
+  offset = zeros(categories), tilt_coef = zeros(categories), bend_coef = zeros(8),
+  scale_pull = 0.0, resolution_pull = 0.0, interference_pull = 0.0, model_pull = zeros(categories))
