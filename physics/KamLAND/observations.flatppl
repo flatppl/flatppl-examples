@@ -1,45 +1,34 @@
 %%%
 # KamLAND prompt energy spectra
 
-The columns come from the [2022 KamLAND data release](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html),
-Fig. 1(b–d). Each period contributes 17 bins of width 0.1 MeV. The fit
-uses the paper's 0.9–2.6 MeV window.
+The [2022 KamLAND data release](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html)
+gives 18 prompt-energy bins per period. The first 17 cover the paper's
+0.9–2.6 MeV fit window. The files retain the original headers and values.
 
 The templates already include the energy-dependent selection efficiency.
 Normalize each geoneutrino template across all three periods so its
 amplitude is the total expected yield in the fit window.
 %%%
 flatppl_compat = "0.1"
-n_bins = 17
-spectrum = cartpow(nonnegreals, n_bins)
-period_schema = cartprod(
-  counts = cartpow(nonnegintegers, n_bins),
-  reactor = spectrum,
-  spallation = spectrum,
-  accidental = spectrum,
-  alpha_n = spectrum,
-  uranium = spectrum,
-  thorium = spectrum,
-)
-# Fig1_b.dat, Fig1_c.dat and Fig1_d.dat each supply 17 bins in the 0.9–2.6 MeV window.
-# Normalize uranium and thorium templates across all three periods. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html
-data = load_data(
-  "data.json",
+fit_spectrum = cartpow(
   cartprod(
-    bin_edges_mev = cartpow(posreals, n_bins + 1),
-    period_1 = period_schema,
-    period_2 = period_schema,
-    period_3 = period_schema,
-  ),
+    KamLAND_data = nonnegintegers, Reactor = nonnegreals,
+    Spallation = nonnegreals, Accidental = nonnegreals, AlphaN = nonnegreals,
+    Geo_U = nonnegreals, Geo_Th = nonnegreals,
+  ), 17,
 )
 
-period_1 = data.period_1
-period_2 = data.period_2
-period_3 = data.period_3
-background(period) = period.reactor .+ period.spallation .+ period.accidental .+ period.alpha_n
+# KamLAND (2022), Fig. 1(b), period 1. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_b.dat
+period_1 = load_data("Fig1_b.wsv", fit_spectrum)
+# KamLAND (2022), Fig. 1(c), period 2. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_c.dat
+period_2 = load_data("Fig1_c.wsv", fit_spectrum)
+# KamLAND (2022), Fig. 1(d), period 3. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_d.dat
+period_3 = load_data("Fig1_d.wsv", fit_spectrum)
+
+background(period) = period.Reactor .+ period.Spallation .+ period.Accidental .+ period.AlphaN
 normalize_bins(bins) = bins ./ sum(bins)
 
-counts = cat(period_1.counts, period_2.counts, period_3.counts)
+counts = cat(period_1.KamLAND_data, period_2.KamLAND_data, period_3.KamLAND_data)
 background_counts = cat(background(period_1), background(period_2), background(period_3))
-uranium_bin_mass = normalize_bins(cat(period_1.uranium, period_2.uranium, period_3.uranium))
-thorium_bin_mass = normalize_bins(cat(period_1.thorium, period_2.thorium, period_3.thorium))
+uranium_bin_mass = normalize_bins(cat(period_1.Geo_U, period_2.Geo_U, period_3.Geo_U))
+thorium_bin_mass = normalize_bins(cat(period_1.Geo_Th, period_2.Geo_Th, period_3.Geo_Th))
