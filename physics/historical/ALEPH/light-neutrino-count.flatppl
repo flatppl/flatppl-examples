@@ -41,12 +41,16 @@ Sample `Pi_post` with NUTS and read `light_neutrinos` in **Table**.
 %%%
 flatppl_compat = "0.1"
 
+# ALEPH (1989), Table 2, TPC-track selection. Scan energies, hadronic cross sections and their errors.
+# https://ricerca.sns.it/retrieve/e3aacdfe-297d-4c98-e053-3705fe0acb7e/Determination-light-neutrino.pdf#page=9
 energy_gev = [89.263, 90.265, 91.020, 91.266, 92.260, 92.519, 93.264]
 cross_section_data = [9.00, 18.43, 31.29, 28.16, 21.11, 15.52, 13.36]
 cross_section_sd = [0.92, 1.14, 1.72, 1.14, 1.72, 1.71, 0.82]
 
 alpha = 1.0 / 137.035999
 electron_mass_gev = 0.00051099895
+# The fixed Standard Model partial widths are the central values in ALEPH (1989), Table 4.
+# https://ricerca.sns.it/retrieve/e3aacdfe-297d-4c98-e053-3705fe0acb7e/Determination-light-neutrino.pdf#page=10
 charged_lepton_width_gev = 0.0835
 neutrino_width_gev = 0.1665
 hadronic_width_gev = 1.737

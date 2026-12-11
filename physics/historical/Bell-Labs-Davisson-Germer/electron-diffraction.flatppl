@@ -22,6 +22,8 @@ Sample `Pi_post` with NUTS and enable the wavelength and grazing voltages under 
 %%%
 flatppl_compat = "0.1"
 
+# Davisson and Germer (1927), Table II. 16 voltage and angle pairs for the first-order plane-grating beams.
+# https://doi.org/10.1103/PhysRev.30.705
 angle_deg = [85.0, 80.0, 75.0, 70.0, 65.0, 60.0, 85.0, 80.0, 75.0, 70.0, 65.0, 85.0, 80.0, 75.0, 70.0, 65.0]
 voltage_data = [32.0, 33.0, 35.0, 36.0, 38.5, 42.5, 32.5, 34.0, 35.0, 36.5, 35.0, 97.5, 100.0, 103.5, 108.0, 112.5]
 spacing_110 = 2.48 / 2.0

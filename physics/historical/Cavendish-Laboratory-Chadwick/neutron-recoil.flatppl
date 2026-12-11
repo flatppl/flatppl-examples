@@ -30,6 +30,8 @@ nitrogen_speed ~ Normal(recoil_speed(mass_ratio, neutron_speed_1e9_cms, 14.0), 0
 
 Pi_prior = lawof(record(mass_ratio = mass_ratio, neutron_speed_1e9_cms = neutron_speed_1e9_cms))
 K_model = kernelof(record(proton_speed = proton_speed, nitrogen_speed = nitrogen_speed), mass_ratio, neutron_speed_1e9_cms)
+# Chadwick (1932), §3, pp. 698–699. Maximum proton recoil from paraffin and nitrogen recoil inferred from Feather's tracks.
+# https://doi.org/10.1098/rspa.1932.0112
 L = likelihoodof(K_model, record(proton_speed = 3.3, nitrogen_speed = 0.47))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(mass_ratio = posreals, neutron_speed_1e9_cms = posreals)

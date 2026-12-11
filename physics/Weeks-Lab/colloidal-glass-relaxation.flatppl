@@ -22,6 +22,9 @@ Use the bootstrap covariance in a Gaussian likelihood for the two summaries per 
 %%%
 flatppl_compat = "0.1"
 
+# Weeks lab tracks t20156q.txt.gz, t19603q.txt.gz and t19615i.txt.gz. Match particle IDs at
+# 1,000, 1,008 and 960 s and block-bootstrap the horizontal displacement summaries.
+# https://faculty.college.emory.edu/sites/weeks/data/mono.html
 data = load_data("data.json", cartprod(
   log_moments = cartpow(reals, 6),
   covariance = cartpow(cartpow(reals, 6), 6),

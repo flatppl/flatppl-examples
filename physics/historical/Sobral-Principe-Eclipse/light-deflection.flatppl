@@ -21,6 +21,8 @@ Sample `Pi_post` with NUTS and read the limb deflections directly from the summa
 %%%
 flatppl_compat = "0.1"
 
+# Sobral positions and eclipse–comparison differences were reconstructed from Dyson et al. (1920), Table II.
+# The deflection factors are on p. 304. https://w.astro.berkeley.edu/~kalas/labs/documents/dyson1920.pdf
 sobral_star_x = [-1.261, -0.160, 0.334, 0.348, 0.587, 0.860, 1.079]
 sobral_star_y = [-0.160, -1.107, 0.472, 0.360, 1.099, 1.321, -0.328]
 sobral_deflection_x = [-0.587, -0.557, -0.186, -0.222, 0.080, 0.158, 1.540]
@@ -29,6 +31,8 @@ sobral_deflection_y = [0.036, -0.789, 1.336, 1.574, 0.726, 0.589, -0.156]
 sobral_x_data = [-0.75714286, -0.53357143, -0.44128571, -0.44957143, -0.39714286, -0.34271429, -0.10485714]
 sobral_y_data = [0.16285714, 0.04257143, 0.42257143, 0.43914286, 0.45357143, 0.45457143, 0.21714286]
 # Subtract a fixed position origin from each plate's average comparison.
+# Príncipe plate X and W declination differences and factors use the final reductions in Dyson et al. (1920), pp. 323–325.
+# https://w.astro.berkeley.edu/~kalas/labs/documents/dyson1920.pdf
 principe_x_data = [0.3495, -0.0555, 0.3240, -0.1845, -0.0135]
 principe_w_data = [-0.0270, -0.3840, 0.1050, -0.3435, 0.1035]
 principe_x_factors = [0.03, -0.69, 1.27, 1.48, 0.74]

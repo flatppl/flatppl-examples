@@ -25,6 +25,8 @@ Condition on the total count to infer the spectral shape. The published response
 %%%
 flatppl_compat = "0.1"
 
+# Pierre Auger (2020), Tables V and VI. The response matrix maps true energies to the
+# reconstructed bins containing the 215,030 observed events. https://arxiv.org/abs/2008.06486v2
 data = load_data("data.json", cartprod(
   true_edges_eev = cartpow(posreals, 26),
   response = cartpow(cartpow(nonnegreals, 25), 20),

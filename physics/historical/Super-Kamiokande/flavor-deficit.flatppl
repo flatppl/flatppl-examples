@@ -19,6 +19,8 @@ Condition on each sample's total count. Use a binomial likelihood with muon-like
 Sample `Pi_post` with NUTS and enable the double ratios under **Generated**.
 %%%
 flatppl_compat = "0.1"
+# Fukuda et al. (1998), Table I. Observed flavor counts, Monte Carlo counts and double-ratio errors.
+# The multi-GeV muon-like sample includes partially contained events. https://arxiv.org/abs/hep-ex/9807003
 electron_data = [1231, 290]
 muon_data = [1158, 230 + 301]
 mc_odds = [1573.6 / 1049.1, (295.7 + 371.6) / 236.0]

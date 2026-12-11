@@ -22,6 +22,8 @@ Sample `Pi_post` with NUTS and enable the two peak-to-peak fringe shifts under *
 %%%
 flatppl_compat = "0.1"
 
+# Michelson and Morley (1887), Noon and P.M. Observations tables. The six dated rows, including the repeated azimuth.
+# https://ether-wind.narod.ru/Michelson_Morley_1887_London/457.html
 micrometer_reading_data = [
   44.7, 44.0, 43.5, 39.7, 35.2, 34.7, 34.3, 32.5, 28.2, 26.2, 23.8, 23.2, 20.3, 18.7, 17.5, 16.8, 13.7,
   57.4, 57.3, 58.2, 59.2, 58.7, 60.2, 60.8, 62.0, 61.5, 63.3, 65.8, 67.3, 69.7, 70.7, 73.0, 70.2, 72.2,

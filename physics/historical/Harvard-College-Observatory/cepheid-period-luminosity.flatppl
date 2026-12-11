@@ -30,6 +30,8 @@ Sample `Pi_post` with NUTS and read `slope_mag_per_decade` in **Table**.
 %%%
 flatppl_compat = "0.1"
 
+# Leavitt (1912), Table I. Periods and photographic magnitudes at maximum and minimum for 25 Cepheids.
+# https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L#page=2
 period_days = [
   1.25336, 1.6637, 1.7620, 1.87502, 2.17352, 2.913, 3.501, 4.2897, 4.547, 4.9866,
   5.311, 5.323, 6.2926, 6.650, 7.483, 8.397, 10.336, 11.645, 12.417, 13.08,

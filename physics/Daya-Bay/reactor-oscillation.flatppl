@@ -30,6 +30,8 @@ Sample `Pi_post` with NUTS. Enable `delta_m2_32` under **Generated**.
 Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
+# The Daya Bay v1.0.0 release supplies observed counts in 546 prompt-energy bins across 21
+# detector-period combinations. The helper loads their 12-component projection. https://doi.org/10.5281/zenodo.17587229
 observations = load_module("observations.flatppl")
 
 % Three-flavour solar amplitude factor cos^4(theta_13).

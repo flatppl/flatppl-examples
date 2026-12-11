@@ -8,6 +8,8 @@ golden and silver data sets. The fit excludes two gamma-line windows.
 flatppl_compat = "0.1"
 n_partitions = 316
 n_events = 11
+# Match the 11 candidates in l200-event-list.csv by detector and timestamp to the 316
+# rows of l200-partition-parameters.csv. https://doi.org/10.5281/zenodo.15411219
 data = load_data(
   "data.json",
   cartprod(
@@ -23,6 +25,7 @@ data = load_data(
     event_partition = cartpow(posintegers, n_events),
   ),
 )
+# LEGEND-200 fit range with two 10 keV gamma-line windows removed. https://arxiv.org/abs/2505.10440
 fit_width_kev = 2190 - 1930 - 2 * 10
 fwhm_per_sigma = sqrt(8 * log(2))
 event_bias_kev = data.bias_kev[data.event_partition]

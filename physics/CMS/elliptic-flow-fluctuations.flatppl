@@ -22,6 +22,8 @@ Sample `Pi_post` with NUTS for the elliptic power model. Show `k2`, `epsilon0` a
 %%%
 flatppl_compat = "0.1"
 
+# CMS Fig. 1 and HEPData Table 2, unfolded p(v₂) for 30–35% centrality. The fit uses bin centers and combines
+# statistical and systematic errors in quadrature. https://doi.org/10.17182/hepdata.80151.v1/t2
 data = load_data("flow-data.json", cartprod(
   flow = cartpow(posreals, 59),
   density = cartpow(posreals, 59),

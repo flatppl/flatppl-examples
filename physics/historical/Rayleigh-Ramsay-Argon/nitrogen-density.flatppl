@@ -23,8 +23,12 @@ Sample `Pi_post` with NUTS and enable the published quantities under **Generated
 %%%
 flatppl_compat = "0.1"
 
+# Rayleigh and Ramsay (1895), §1. Five preparation means for chemical nitrogen and three atmospheric nitrogen means.
+# https://doi.org/10.1098/rsta.1895.0006
 chemical_globe_g = [2.3001, 2.2990, 2.2987, 2.2985, 2.2987]
 atmospheric_globe_g = [2.3103, 2.3100, 2.3102]
+# Rayleigh and Ramsay (1895), §10(e–g). The three finished argon density determinations.
+# https://doi.org/10.1098/rsta.1895.0006
 argon_data_g_l = [1.7784, 1.7713, 1.7707]
 globe_to_liter = 1.2572 / 2.3108
 reference_mg_l = 1250.0

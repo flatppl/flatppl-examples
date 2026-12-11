@@ -32,6 +32,8 @@ Sample `Pi_post` with NUTS. Enable `branching_fraction_1e3` under **Generated**.
 Open **Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
+# Belle II likelihood.json contains 5,842 candidates in 60 bins across four tau decay
+# categories. Conversion omits the content binning metadata. https://doi.org/10.17182/hepdata.159541.v1/r1
 workspace = load_module("likelihood.flatppl")
 mu_domain = interval(0, 10)
 shape_domain = interval(-5, 5)

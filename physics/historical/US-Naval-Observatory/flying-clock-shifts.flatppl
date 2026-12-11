@@ -37,6 +37,8 @@ Sample `Pi_post` with NUTS. Read `east_shift_ns` and `west_shift_ns` in **Table*
 %%%
 flatppl_compat = "0.1"
 
+# Hafele and Keating (1972), Observation Table 1. Four corrected clock shifts in each direction.
+# https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf
 east_data = [-57.0, -74.0, -55.0, -51.0]
 west_data = [277.0, 284.0, 266.0, 266.0]
 

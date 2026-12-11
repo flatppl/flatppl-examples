@@ -21,8 +21,11 @@ window_schema = cartprod(
   combined_sd = cartpow(posreals, window_size),
   lineshape = cartpow(nonnegreals, window_size),
 )
+# CB200_config1.hdf5 and CB200_config2.hdf5 supply the 235-bin combined-spectrum windows,
+# noise, axion line shapes and corresponding grand-spectrum and Fig. 4 values. https://zenodo.org/records/15496833
 data = load_data("data.json", cartprod(config_1 = window_schema, config_2 = window_schema))
 
+# Both CB200 HDF5 files give the inverse grand-spectrum width as rescale. https://zenodo.org/records/15496833
 grand_spectrum_width = 1.0 / 1.043397
 reference_snr(shape, sd) = sqrt(sum((shape ./ sd) .^ 2))
 matched_excess(excess, sd, shape, snr) =

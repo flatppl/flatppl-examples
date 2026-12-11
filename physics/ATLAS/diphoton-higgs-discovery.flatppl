@@ -21,6 +21,8 @@ Sample `Pi_post` with NUTS. Read `mass_gev` in the summary table.
 %%%
 flatppl_compat = "0.1"
 
+# prepare-diphoton-counts.C selects diphoton candidates from data_A.GamGam.root through
+# data_D.GamGam.root and counts them in 30 mass bins from 105 to 160 GeV. https://opendata.cern.ch/record/15006
 observed_counts_data = [
   5391, 4944, 4715, 4287, 4123, 3864, 3586, 3382, 3181, 3076,
   2970, 2730, 2596, 2371, 2227, 2136, 2075, 1886, 1769, 1795,

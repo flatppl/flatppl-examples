@@ -23,6 +23,9 @@ quadrature on each axis after setting $y=(1-x)u$. It has unit modulus at
 flatppl_compat = "0.1"
 n_bins = 25
 mass_vector = cartpow(posreals, n_bins)
+# COMPASS HEPData Tables 1 (amplitudes and covariances) and 2 (phase-space volumes).
+# In the lowest t′ bin, divide amplitudes by 100 and covariances by 10⁴ before whitening.
+# https://doi.org/10.17182/hepdata.82958.v1
 data = load_data("data.json", cartprod(
   mass = mass_vector,
   amplitudes = cartpow(reals, [n_bins, 5]),

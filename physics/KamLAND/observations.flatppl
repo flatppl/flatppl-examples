@@ -21,6 +21,8 @@ period_schema = cartprod(
   uranium = spectrum,
   thorium = spectrum,
 )
+# Fig1_b.dat, Fig1_c.dat and Fig1_d.dat each supply 17 bins in the 0.9–2.6 MeV window.
+# Normalize uranium and thorium templates across all three periods. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html
 data = load_data(
   "data.json",
   cartprod(

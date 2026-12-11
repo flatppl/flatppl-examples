@@ -21,6 +21,8 @@ to compare the fitted ratios across the 13 measurements.
 %%%
 flatppl_compat = "0.1"
 
+# DESI DR2 files desi_gaussian_bao_ALL_GCcomb_mean.txt and desi_gaussian_bao_ALL_GCcomb_cov.txt
+# give the 13 distance ratios and matching covariance. https://github.com/CobayaSampler/bao_data/tree/master/desi_bao_dr2
 data = load_data("data.json", cartprod(
   redshift = cartpow(posreals, 13),
   kind = cartpow(nonnegintegers, 13),

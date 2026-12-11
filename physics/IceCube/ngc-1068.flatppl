@@ -40,6 +40,8 @@ Sample `Pi_post` with NUTS. Open **Table** and set **Show → Quantiles**
 to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
+# SkyLLH reduces public IceCube tracks from five detector periods to event PDF ratios and detector yields.
+# https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/
 observations = load_module("observations.flatppl")
 data = observations.data
 
@@ -85,8 +87,11 @@ Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(signal_events = events_domain, spectral_index = index_domain)
 Pi_post_input = record(signal_events = 50.0, spectral_index = 3.2)
 
+# IceCube (2020), Table 3, best fit for NGC 1068. https://arxiv.org/abs/1910.08488
 published_point = record(signal_events = 50.4, spectral_index = 3.2)
 published_point_log_likelihood_ratio = log_likelihood(published_point)
 
+# Public-data reference fit to NGC 1068 with SkyLLH.
+# https://github.com/icecube/skyllh/blob/bb24a761aec6cdd5825d837c395e2663c1b40dcc/tests/publicdata_ps/test_time_integrated_ps_dr1.py
 public_data_fit = record(signal_events = 54.7527586, spectral_index = 3.1622577)
 public_data_log_likelihood_ratio = log_likelihood(public_data_fit)

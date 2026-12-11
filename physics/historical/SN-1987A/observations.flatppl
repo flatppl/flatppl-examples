@@ -6,6 +6,9 @@
 flatppl_compat = "0.1"
 energy_nodes = 96
 event_count = 29
+# Loredo and Lamb (2002), Table III. 29 event times, energies, resolutions and background rates.
+# Detector target masses, live fractions and dead time are from Table II.
+# https://arxiv.org/pdf/astro-ph/0107260#page=41
 events = load_data("data.json", cartpow(cartpow(reals, 5), event_count))
 event_detector = integer.(get.(events, 1))
 event_time = get.(events, 2)
@@ -36,6 +39,8 @@ time_weight = joinblocks(time_panel_weight.(time_left, time_right))
 energy = positron .+ 1.29
 capture_weight = 1.22e-5 .* positron_weight .* positron .* sqrt.(positron.^2 .- 0.511^2) .* energy.^2
 
+# Detector efficiencies, thresholds and resolutions use Vissani (2015), Eqs. (8), (11), (14), (16) and Table 2.
+# https://arxiv.org/abs/1409.4710
 kamiokande_efficiency(e) = max(0.0, 0.93 * (1.0 - 0.2 / e - (2.5 / e)^2))
 imb_efficiency_at(x) = min(1.0, 0.369 * x - 0.0006 * x^4 + 0.0001 * x^5)
 imb_efficiency(e) = imb_efficiency_at(min(max(e, 15.0), 70.0) / 15.0 - 1.0)

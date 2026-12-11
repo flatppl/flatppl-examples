@@ -24,6 +24,10 @@ flatppl_compat = "0.1"
 
 frequency_array = cartpow(reals, 581)
 cubic_coefficients = cartpow(cartpow(reals, 880), 4)
+# prepare-data.py reduces the GWOSC 32 s, 4096 Hz Hanford and Livingston strain to weighted spectra.
+# Files H-H1_LOSC_4_V2-1126259446-32.txt.gz and L-L1_LOSC_4_V2-1126259446-32.txt.gz.
+# The template spline uses the released SXS:BBH:0305 trace in GW150914_4_NR_waveform.txt.
+# https://gwosc.org/events/GW150914/
 data = load_data("data.json", cartprod(
   frequency_hz = frequency_array,
   hanford_real = frequency_array, hanford_imag = frequency_array, hanford_weight = frequency_array,
