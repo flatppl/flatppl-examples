@@ -20,6 +20,8 @@ Sample `Pi_post` with NUTS and show `lambda_scale_mev` under **Generated**.
 %%%
 flatppl_compat = "0.1"
 
+# H1 (2001), Table 2, rows with Q² ≥ 3.5 GeV². Use the fitted λ and its total uncertainty
+# at each Q² as independent measurements. https://arxiv.org/abs/hep-ex/0108035
 q2_gev2 = [3.5, 5.0, 6.5, 8.5, 12.0, 15.0, 20.0, 25.0, 35.0, 45.0, 60.0, 90.0, 120.0, 150.0]
 lambda_data = [0.179, 0.196, 0.202, 0.223, 0.240, 0.250, 0.260, 0.274, 0.286, 0.302, 0.332, 0.304, 0.408, 0.360]
 lambda_error = [0.007, 0.008, 0.009, 0.010, 0.011, 0.010, 0.011, 0.014, 0.016, 0.017, 0.024, 0.040, 0.089, 0.110]

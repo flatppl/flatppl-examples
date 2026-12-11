@@ -29,6 +29,8 @@ Sample `Pi_post` with NUTS. Enable `total_geoneutrinos` under **Generated**.
 Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
+# KamLAND 2022 release, Fig. 1(b–d), prompt-energy counts and templates for the three periods.
+# https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html
 observations = load_module("observations.flatppl")
 
 yield_domain = interval(0, 1000)

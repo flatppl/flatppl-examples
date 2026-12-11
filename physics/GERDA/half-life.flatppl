@@ -25,6 +25,8 @@ Sample `Pi_phase_i` for Phase I or `Pi_post` for the joint fit. Use NUTS and sho
 %%%
 flatppl_compat = "0.1"
 
+# The GERDA Phase II supplement supplies all 13 event energies and the partition file. Match each
+# event by detector and time to its efficiency and FWHM. https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.125.252502
 data = load_data("data.json", cartprod(
   energy_kev = cartpow(reals, 13),
   efficiency = cartpow(posreals, 13),
@@ -41,13 +43,14 @@ background_1e4 ~ Uniform(background_domain)
 phase_i_background_domain = cartpow(background_domain, 3)
 phase_i_background_1e3 ~ iid(Uniform(background_domain), 3)
 
+# Germanium-76 double-beta decay Q value measured by Mount et al. https://doi.org/10.1103/PhysRevC.81.032501
 decay_energy_kev = 2039.061
 decay_events_per_kg_yr = data.events_per_kg_yr_at_reference_rate * decay_rate_1e26
 sigma_from_fwhm(fwhm) = fwhm / sqrt(8.0 * log(2.0))
 line_density(energy, sd) = exp(-0.5 * ((energy - decay_energy_kev) / sd)^2) / (sqrt(2.0 * 3.141592653589793) * sd)
 
-# Phase I post-PSD exposures and sidebands from Table I. Table II supplies
-# two Golden events, one Silver event and zero BEGe events in the peak window.
+# Post-PSD exposures, efficiencies and sideband counts for Golden, Silver and BEGe,
+# GERDA (2013), Table I. https://arxiv.org/abs/1307.4720
 phase_i_exposure = [17.9, 1.3, 2.4]
 phase_i_efficiency = [0.619, 0.619, 0.663]
 phase_i_sd = sigma_from_fwhm.([4.8, 4.8, 3.2])
@@ -56,6 +59,7 @@ phase_i_signal = decay_events_per_kg_yr .* phase_i_exposure .* phase_i_efficienc
 phase_i_background = 0.001 .* phase_i_background_1e3 .* phase_i_exposure
 phase_i_peak_fraction = 1.0 .- 2.0 .* invprobit.(-5.0 ./ phase_i_sd)
 phase_i_sideband_mean = 230.0 .* phase_i_background .+ (1.0 .- phase_i_peak_fraction) .* phase_i_signal
+# GERDA (2013), Table II, post-PSD energies within 5 keV of the decay energy. https://arxiv.org/abs/1307.4720
 phase_i_peaks = [
   phase_i_background[1] + phase_i_signal[1] * line_density(2041.3, phase_i_sd[1]),
   phase_i_background[1] + phase_i_signal[1] * line_density(2035.5, phase_i_sd[1]),

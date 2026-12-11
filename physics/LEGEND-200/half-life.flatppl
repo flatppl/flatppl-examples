@@ -34,6 +34,7 @@ Open **Table** and set **Show → Quantiles** to `0.1, 0.16, 0.5, 0.84, 0.9`.
 Read 0.1 for the half-life lower limit and 0.9 for the rate upper limit.
 %%%
 flatppl_compat = "0.1"
+# LEGEND-200 event list and detector calibration partitions. https://doi.org/10.5281/zenodo.15411219
 observations = load_module("observations.flatppl")
 data = observations.data
 % Inverse half-life in units of 10⁻²⁷ yr⁻¹
@@ -48,6 +49,7 @@ acceptance_shift ~ normalize(truncate(Normal(0, 1), acceptance_shift_domain))
 bias_kev ~ Normal.(observations.event_bias_kev, observations.event_bias_sd_kev)
 positive_normal(mu, sd) = normalize(truncate(Normal(mu, sd), interval(0, inf)))
 sigma_kev ~ positive_normal.(observations.event_sigma_kev, observations.event_sigma_sd_kev)
+# LEGEND-200 signal energy for germanium-76. https://arxiv.org/abs/2505.10440
 q_kev = 2039.06
 signal_conversion = log(2) * 0.0006022 / 0.07592
 background = [golden_background, silver_background]

@@ -28,6 +28,8 @@ Sample `Pi_post` with NUTS. Open `truth_counts` in **Intervals by index**
 to compare the unfolded spectrum with Fig. 2.
 %%%
 flatppl_compat = "0.1"
+# Simulated RooUnfold benchmark for Fig. 2 (left), including reconstructed counts and
+# nominal detector response. https://doi.org/10.5281/zenodo.20140091
 observations = load_module("observations.flatppl")
 data = observations.data
 n_bins = observations.n_bins

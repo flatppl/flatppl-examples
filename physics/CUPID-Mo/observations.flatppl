@@ -14,6 +14,8 @@ relative uncertainty in the model.
 %%%
 flatppl_compat = "0.1"
 fraction_domain = interval(0, 1)
+# Section 15 reports zero candidates and 1.47 kg yr of molybdenum-100. Section 14.3 and
+# Table 3 supply the containment and efficiency factors used below. https://arxiv.org/abs/2202.08716
 data = load_data(
   "data.json",
   cartprod(
@@ -29,6 +31,7 @@ data = load_data(
 )
 
 avogadro_per_mol = 6.02214076e23
+# Rounded isotope mass for the conversion to nucleus-years. https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Mo
 molybdenum100_kg_per_mol = 0.0999075
 accepted_exposure =
   data.isotope_exposure_kgyr * avogadro_per_mol * data.containment_efficiency /

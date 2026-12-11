@@ -80,7 +80,9 @@ and `coupling_2` under **Generated**. In **Table**, select quantile `0.95`.
 computed with the constant 10% allowance.
 %%%
 flatppl_compat = "0.1"
+# Two 235-bin CB200 spectrum windows, one per configuration. https://zenodo.org/records/15496833
 observations = load_module("observations.flatppl")
+# Signal attenuation uses the released CB200 calibration. https://zenodo.org/records/15496833
 limits = load_module("limits.flatppl")
 data = observations.data
 

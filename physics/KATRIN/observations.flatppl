@@ -40,6 +40,8 @@ chart_schema = cartprod(
   prior_cov = chart_matrix,
   mass_direction = chart_vector,
 )
+# Sum KATRIN_data_KNM1-5.json counts over detector patches at 104 corrected voltage
+# settings above 18,556 eV. KATRIN_inputs_KNM1-5.json supplies response inputs. https://zenodo.org/records/13644900
 data = load_data("data.json", cartprod(
   campaign = cartpow(posintegers, bin_count),
   exposure_s = cartpow(posreals, bin_count),

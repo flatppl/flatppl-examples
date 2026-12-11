@@ -18,6 +18,8 @@ linear interpolation. Integrate the sum over each bin on a 0.025 eV grid.
 %%%
 flatppl_compat = "0.1"
 n_bins = 44
+# Bin the 441 recoil energies in C3P1_DetA_AR.dat from 30.1 eV to 16 keV. The signal
+# uses the released cut efficiency, nuclear-recoil acceptance and Table I exposure. https://arxiv.org/abs/1905.07335
 data = load_data(
   "data.json",
   cartprod(

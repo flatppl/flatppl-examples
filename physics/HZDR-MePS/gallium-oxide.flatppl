@@ -34,6 +34,7 @@ and `short_fractions` in **Intervals by index**. Entries are before, after
 and reference, in that order.
 %%%
 flatppl_compat = "0.1"
+# The 6 keV MePS lifetime spectra UB06B1, UB06C1 and UB06R1 are in PALS/PALS. https://rodare.hzdr.de/record/3706
 observations = load_module("observations.flatppl")
 special = standard_module("special-functions", "0.1")
 data = observations.data

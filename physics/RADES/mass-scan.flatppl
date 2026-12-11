@@ -31,6 +31,8 @@ flatppl_compat = "0.1"
 
 spectrum_values = cartpow(reals, 190)
 scan_values = cartpow(reals, 175)
+# prepare-data.py digitizes 190 spectrum bins from Fig. 6 and 175 fitted amplitudes and
+# standard errors from Fig. 7. Fig. 8 supplies comparison limits. https://arxiv.org/abs/2104.13798v2
 data = load_data("data.json", cartprod(
   spectrum_frequency_ghz = spectrum_values,
   spectrum_excess_1e4 = spectrum_values,

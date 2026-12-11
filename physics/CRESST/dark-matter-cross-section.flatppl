@@ -34,6 +34,7 @@ Sample `Pi_post` with NUTS. Enable `cross_section_pb` under **Generated**.
 Open **Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
+# CRESST-III Phase 1 Detector A recoil energies, acceptance and efficiency. https://arxiv.org/abs/1905.07335
 observations = load_module("observations.flatppl")
 data = observations.data
 

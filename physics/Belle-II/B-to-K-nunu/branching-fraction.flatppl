@@ -36,6 +36,8 @@ Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 The full model has 232 parameters.
 %%%
 flatppl_compat = "0.1"
+# Belle II combined_likelihood.json supplies 30 inclusive/hadronic event counts and
+# 231 auxiliary constraints. https://doi.org/10.17182/hepdata.166082.v1/r1
 workspace = load_module("likelihood.flatppl")
 mu_domain = interval(0, 10)
 shape_domain = interval(-5, 5)
@@ -297,5 +299,6 @@ Pi_post_input = record(
   uncorr_siguncrt_signal_zoomSR_Y4S = [1,1,1,1,1,1,1,1,1],
 )
 
+# Section X defines μ relative to the reference branching fraction 4.97 × 10⁻⁶. https://arxiv.org/abs/2311.14647
 % Branching fraction in units of 10⁻⁵
 branching_fraction_1e5 = 0.497 * mu
