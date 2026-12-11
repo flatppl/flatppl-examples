@@ -9,9 +9,10 @@ ATLAS Collaboration (2020). [Search for squarks and gluinos in final states with
 
 | Quantity in Rpc3LSS1b | Result | Source |
 |---|---:|---|
-| Observed events | 4 | Table 5 |
-| Expected background | 3.5 (+1.4, −1.5) events | Table 5 |
-| Model-independent observed 95% CL upper bound on the signal yield | 6.2 events | Table 6 |
+| Observed events | 4 | [Table 5](https://arxiv.org/pdf/1909.08457#page=14) |
+| Expected background | 3.5 (+1.4, −1.5) events | [Table 5](https://arxiv.org/pdf/1909.08457#page=14) |
+| Observed 95% CL upper bound on the signal yield | 6.2 events | [Table 6](https://arxiv.org/pdf/1909.08457#page=16) |
+| Observed 95% CL upper bound on the visible cross section | 0.04 fb | [Table 6](https://arxiv.org/pdf/1909.08457#page=16) |
 | Nominal signal at stop/neutralino masses of 750/475 GeV | 6.656 events | Signal patch 377098 |
 
 ## Model
@@ -27,7 +28,9 @@ flatppl convert --from pyhf signal.json likelihood.flatppl
 
 ## Playground
 
-Sample `Pi_post` with NUTS. Read `mu_Rpc3LSS1b` for the signal strength relative to the 750/475 GeV prediction. Set the table quantile to 0.95 for the Bayesian upper limit. Enable `nominal_signal_events` under **Generated** for the selected signal yield at nominal calibration.
+Sample `Pi_post` with NUTS. In **Table**, enable `background_events` under **Generated** to compare the posterior background yield with Table 5. The fit includes the four observed events.
+
+Enable `signal_events` and `visible_cross_section_fb` and set the table quantile to 0.95. Compare these Bayesian upper limits for the 750/475 GeV model with the model-independent CLs limits in Table 6. Both yields include the nuisance shifts in each draw. For the signal at nominal calibration, select `nominal_signal_events`.
 %%%
 flatppl_compat = "0.1"
 # The four observed events and auxiliary data come from Rpc3LSS1b_BkgOnly.json.
@@ -192,3 +195,12 @@ Pi_post_input = record(
 # ATLAS signal patch 377098 gives the nominal yield in the single selected bin.
 # https://doi.org/10.17182/hepdata.91214.v4/r6
 nominal_signal_events = 6.6562018394470215 * mu_Rpc3LSS1b
+
+# Table 5. The first pair of rows holds Multitop and signal, the second MisCharge and Fakes.
+# https://arxiv.org/pdf/1909.08457#page=14 · https://doi.org/10.17182/hepdata.91214.v4/r6
+background_events = workspace.Rpc3LSS1b_cuts_yields[1, 1] + sum(workspace.Rpc3LSS1b_cuts_yields_2)
+signal_events = workspace.Rpc3LSS1b_cuts_yields[2, 1]
+
+# Table 6 divides the selected signal yield by the integrated luminosity of 139 fb⁻¹.
+# https://arxiv.org/pdf/1909.08457#page=16
+visible_cross_section_fb = signal_events / 139.0

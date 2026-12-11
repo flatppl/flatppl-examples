@@ -11,6 +11,8 @@ ATLAS Collaboration (2024). [Search for heavy right-handed Majorana neutrinos in
 |---|---:|---|
 | Events in the two control regions | 48, 188 | Released observed workspace |
 | Events in the four high-mass classifier bins | 22, 20, 3, 6 | Fig. 4(b) and released observed workspace |
+| Observed signal-region events | 51 | [Table 2](https://arxiv.org/pdf/2408.05000#page=20) |
+| Expected background in the separate dimuon fit | 56 ± 4 events | [Table 2](https://arxiv.org/pdf/2408.05000#page=20) |
 | Observed 95% CL upper bound on the dimuon signal cross section | 3.1 fb | Table 3 |
 
 ## Model
@@ -26,7 +28,9 @@ flatppl convert --from hs3 observed.hs3.json likelihood.flatppl
 
 ## Playground
 
-Sample `Pi_post` with NUTS. Set the table quantile to 0.95 for the Bayesian upper limit on `signal_strength`. Enable `nominal_signal_events` under **Generated** to express the same draw in signal-region events at nominal calibration.
+Sample `Pi_post` with NUTS. In **Table**, enable `background_events` under **Generated**. Compare its posterior mean and standard deviation with the 56 ± 4 events in Table 2. ATLAS fitted the background alone. Here each draw retains the nuisance parameters from the signal-plus-background fit.
+
+Set the table quantile to 0.95 for the Bayesian upper limit on `signal_strength`. Enable `nominal_signal_events` for the signal yield at nominal calibration.
 %%%
 flatppl_compat = "0.1"
 # likelihood_mm_HNL50.json, simPdf_obsData, contains the two control counts and four signal bins.
@@ -47,7 +51,7 @@ shape_shift ~ iid(Uniform(interval(-5, 5)), 95)
 stat_fraction ~ iid(Uniform(unitinterval), 6)
 
 # The HS3 default parameter point fixes Lumi at one.
-parameters = record(
+workspace_parameters(signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction) = record(
   Lumi = 1.0,
   SigXsecOverSM_50_N2 = signal_strength,
   k_ttW = ttw_scale,
@@ -149,6 +153,7 @@ parameters = record(
   alpha_ttbar_hdamp = shape_shift[94],
   alpha_ttbar_pThard1 = shape_shift[95],
 )
+parameters = workspace_parameters(signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction)
 score_observation = logweighted(logdensityof(workspace.likelihood, parameters), Dirac(0))
 L = likelihoodof(functionof(score_observation, signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction), 0)
 Pi_prior = lawof(record(signal_strength = signal_strength, ttw_scale = ttw_scale,
@@ -162,3 +167,9 @@ Pi_post_input = record(signal_strength = 0.02, ttw_scale = 1.0, heavy_flavor_sca
 # Sum of the four HNL50_N2 nominal signal yields in the released dimuon model.
 # https://doi.org/10.17182/hepdata.155342.v1/r3
 nominal_signal_events = 124.7645277883475 * signal_strength
+
+# Table 2, separate dimuon fit. Use only the four signal bins from likelihood_mm_HNL50.json.
+# https://arxiv.org/pdf/2408.05000#page=20 · https://doi.org/10.17182/hepdata.155342.v1/r3
+# At zero signal strength the negative log density of four zero counts is the sum of the background rates.
+background_parameters = workspace_parameters(0.0, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction)
+background_events = -logdensityof(workspace.model_SR1_2L_mu_model(background_parameters), zeros(4))
