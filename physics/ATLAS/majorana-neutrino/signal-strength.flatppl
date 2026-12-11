@@ -1,19 +1,29 @@
 %%%
 # A 50 GeV Majorana neutrino in top-quark decays
 
-## Paper
+## Same-sign dimuon channel
 
-ATLAS Collaboration (2024). [Search for heavy right-handed Majorana neutrinos in top-quark decays](https://arxiv.org/abs/2408.05000).
+| Model name | ATLAS quantity | Published | Posterior |
+| --- | --- | ---: | ---: |
+| `ttw_scale` | tt̄W scale | 1.05 ± 0.41 | 1.26 ± 0.49 |
+| `heavy_flavor_scale` | Heavy-flavour fake scale | 0.75 ± 0.32 | 0.93 ± 0.41 |
+| `background_events` | Total background (events) | 56 ± 4 | 54.5 ± 4.6 |
 
-## Published results
+ATLAS (2024) reports the two normalisations on [p. 18](https://arxiv.org/pdf/2408.05000#page=18)
+and the total in [Table 2](https://arxiv.org/pdf/2408.05000#page=20)
+(separate μμ fit). ATLAS fitted the background alone. The posterior column
+gives the mean ± SD with the signal strength free.
 
-| Quantity in the same-sign dimuon channel | Result | Source |
-|---|---:|---|
-| Events in the two control regions | 48, 188 | Released observed workspace |
-| Events in the four high-mass classifier bins | 22, 20, 3, 6 | Fig. 4(b) and released observed workspace |
-| Observed signal-region events | 51 | [Table 2](https://arxiv.org/pdf/2408.05000#page=20) |
-| Expected background in the separate dimuon fit | 56 ± 4 events | [Table 2](https://arxiv.org/pdf/2408.05000#page=20) |
-| Observed 95% CL upper bound on the dimuon signal cross section | 3.1 fb | Table 3 |
+ATLAS observed **51 events** in four signal bins (22, 20, 3, 6) and
+48 and 188 events in the control regions.
+
+[Table 3](https://arxiv.org/pdf/2408.05000#page=21) gives a 95% upper limit
+of **3.1 fb** on the dimuon cross section. `signal_strength` is a dimensionless
+template multiplier. Its posterior 95th percentile is **0.068**.
+The two limits have different units.
+
+The posterior uses four NUTS chains of 1,000 draws each after 1,000 warmup
+steps per chain (target acceptance 0.9, seed 20261211).
 
 ## Model
 
@@ -25,12 +35,6 @@ To reproduce the conversion, unpack [the ATLAS signal-plus-background likelihood
 jq '(.analyses, .likelihoods) |= map(select(.name == "simPdf_obsData"))' likelihood_mm_HNL50.json > observed.hs3.json
 flatppl convert --from hs3 observed.hs3.json likelihood.flatppl
 ```
-
-## Playground
-
-Sample `Pi_post` with NUTS. In **Table**, enable `background_events` under **Generated**. Compare its posterior mean and standard deviation with the 56 ± 4 events in Table 2. ATLAS fitted the background alone. Here each draw retains the nuisance parameters from the signal-plus-background fit.
-
-Set the table quantile to 0.95 for the Bayesian upper limit on `signal_strength`. Enable `nominal_signal_events` for the signal yield at nominal calibration.
 %%%
 flatppl_compat = "0.1"
 # likelihood_mm_HNL50.json, simPdf_obsData, contains the two control counts and four signal bins.
