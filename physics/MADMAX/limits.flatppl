@@ -10,8 +10,10 @@ one-standard-deviation downward fluctuation with the same allowance.
 %%%
 flatppl_compat = "0.1"
 special = standard_module("special-functions", "0.1")
+# SNR_efficiency in both CB200 HDF5 files. https://zenodo.org/records/15496833
 signal_attenuation = 0.945417
 critical_excess = probit(0.95)
+# Upper end of the total 5–10% coupling uncertainty in MADMAX Table I. https://arxiv.org/html/2409.11777#S0.T1
 coupling_allowance = 0.10
 nominal_excess_rate = 1.0 / 10.0
 

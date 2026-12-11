@@ -42,6 +42,7 @@ and coupling curves. Read `smallest_bayesian_limit_with_floor` in
 Compare `smallest_confidence_limit_with_allowance` with the table.
 %%%
 flatppl_compat = "0.1"
+# Signal attenuation uses the released CB200 calibration. https://zenodo.org/records/15496833
 limits = load_module("limits.flatppl")
 uncertainty = limits.coupling_allowance
 
@@ -61,6 +62,8 @@ config_2_schema = cartprod(
   reference_snr = cartpow(posreals, 58567),
   released_limit = cartpow(posreals, 58567),
 )
+# CB200_config1.hdf5 and CB200_config2.hdf5 supply the grand-spectrum excesses, reference
+# SNRs and Fig. 4 limits at all 127,134 masses. https://zenodo.org/records/15496833
 data = load_data("scan-data.json", cartprod(config_1 = config_1_schema, config_2 = config_2_schema))
 
 mass_limits(config, mass, signal_response, bayesian_limit, reduced_response_limit) = record(

@@ -36,6 +36,8 @@ Sample `Pi_post` with NUTS. Read `neutrino_nc_to_cc` and
 %%%
 flatppl_compat = "0.1"
 
+# Hasert et al. (1973), Analysis of the signal, p. 139. Neutral, charged and neutron-associated counts after the visible-energy cut.
+# https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf#page=2
 neutral_data = [102, 64]
 charged_data = [428, 148]
 associated_data = [15, 12]
@@ -44,6 +46,8 @@ charged_mean ~ iid(Exponential(0.001), 2)
 associated_mean ~ iid(Exponential(0.02), 2)
 neutrino_nc_to_cc ~ Exponential(1)
 antineutrino_nc_to_cc ~ Exponential(1)
+# The prior mean 0.7 uses the shielding simulation in Evaluation of the background, p. 140.
+# https://cours.ip2i.in2p3.fr/verdier/SymetriesEtParticules2015/Papiers/PhysLettB.46.140._1973.pdf#page=3
 neutron_transfer ~ Beta(2.8, 1.2)
 nc_to_cc = [neutrino_nc_to_cc, antineutrino_nc_to_cc]
 neutral_mean = charged_mean .* nc_to_cc .+ neutron_transfer .* associated_mean

@@ -21,6 +21,8 @@ Sample `Pi_post` with NUTS for the band center, height and width. Evaluate `log_
 %%%
 flatppl_compat = "0.1"
 
+# FIREFLY_REDUCTION.txt supplies depths and errors. ScCHIMERA_MODEL_noCO2.txt supplies
+# depths at the same wavelengths. Convert all three depth columns to ppm. https://doi.org/10.5281/zenodo.6959427
 data = load_data("data.json", cartprod(
   wavelength_um = cartpow(posreals, 95),
   depth_ppm = cartpow(posreals, 95),

@@ -43,6 +43,8 @@ Sample `Pi_post` with NUTS and enable `equivalent_ft_lb_per_lb_f` under **Genera
 %%%
 flatppl_compat = "0.1"
 
+# Joule (1850), Table I, pp. 66–68. 40 stirring trials and 40 rest controls, columns 2, 4 (sign reversed for air minus apparatus) and 7.
+# https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=8
 data = load_data("data.json", cartprod(
   fall_in = cartpow(posreals, 40),
   friction_air_minus_apparatus_f = cartpow(reals, 40),
@@ -50,6 +52,8 @@ data = load_data("data.json", cartprod(
   rest_air_minus_apparatus_f = cartpow(reals, 40),
   rest_gain_f = cartpow(reals, 40),
 ))
+# Joule (1850), pp. 69–70 gives the work and temperature corrections and the apparatus heat capacity.
+# https://www2.lawrence.edu/fast/STONEKIM/COURSES/Joule_1850.pdf#page=11
 reference_work_ft_lb = 6000.0
 work_ft_lb = (data.fall_in .- 0.152) .* (403315.0 / (7000.0 * 12.0)) .+ 16.928
 heat_capacity_lb_water = 97470.2 / 7000.0

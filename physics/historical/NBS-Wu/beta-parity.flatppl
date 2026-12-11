@@ -19,7 +19,8 @@ Digitize the beta counting-rate ratios for both field directions and the polar a
 Sample `Pi_post` with NUTS and enable `minutes_until_90_percent_faded` under **Generated**.
 %%%
 flatppl_compat = "0.1"
-# Fig. 2 points, converted from plot coordinates to minutes and rate ratios.
+# Wu et al. (1957), Fig. 2. Beta and gamma points digitized as minutes and normalized count rates.
+# https://doi.org/10.1103/PhysRev.105.1413
 beta_time = [0.86, 2.54, 4.40, 5.96, 7.71, 9.43, 11.19, 13.00, 16.05, 17.76,
   0.81, 2.43, 4.00, 5.76, 7.43, 9.10, 10.95, 12.67, 15.71, 17.38]
 beta_data = [1.183, 1.135, 1.108, 0.986, 1.014, 1.002, 1.038, 1.002, 0.995, 0.966,

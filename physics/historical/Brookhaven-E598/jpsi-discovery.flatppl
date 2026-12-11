@@ -18,6 +18,8 @@ Digitize the integer heights of the 25 MeV histogram bins from 2.95 to 3.25 GeV 
 Sample `Pi_post` with NUTS and enable `mass_gev` under **Generated**.
 %%%
 flatppl_compat = "0.1"
+# Integer bin heights digitized from Aubert et al. (1974), Fig. 2, at the two spectrometer settings.
+# https://doi.org/10.1103/PhysRevLett.33.1404
 normal_current_data = [5, 1, 5, 7, 18, 34, 40, 18, 5, 3, 0, 0]
 reduced_current_data = [6, 5, 10, 18, 39, 63, 81, 30, 8, 3, 0, 0]
 # Center the MeV coordinates at 3100 MeV.

@@ -30,6 +30,7 @@ intensity or phase in **Intervals by index**. Intensity is in
 acceptance-corrected events and phase is in radians.
 %%%
 flatppl_compat = "0.1"
+# COMPASS three-wave transition amplitudes and covariances in the lowest t′ bin. https://www.hepdata.net/record/82958
 observations = load_module("observations.flatppl")
 data = observations.data
 

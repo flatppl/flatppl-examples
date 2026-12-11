@@ -26,6 +26,8 @@ astro_gamma = load_module(
   "https://raw.githubusercontent.com/flatppl-community/flatppl-astro-gamma/4ef7f6a001d6bf2701741653fa34a6a56019fe18/src/spectra.flatppl",
 )
 
+# Gammapy stacks ON and reflected OFF counts, exposure and dispersion from the LST-1 DL3
+# FITS runs 7253–7256 and 7274–7277 over 50 GeV–30 TeV. https://doi.org/10.5281/zenodo.11445184
 data = load_data("data.json", cartprod(
   reconstructed_energy_edges_tev = cartpow(posreals, 21),
   on = cartpow(nonnegintegers, 20),

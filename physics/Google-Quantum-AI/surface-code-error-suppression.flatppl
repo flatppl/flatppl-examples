@@ -24,6 +24,8 @@ Sample `Pi_post` with NUTS. Read the three error rates in the table and show `su
 %%%
 flatppl_compat = "0.1"
 
+# In google_105Q_surface_code_d3_d5_d7.zip, compare obs_flips_actual.b8 to the Libra decoder’s
+# obs_flips_predicted.b8 and summarize disagreements at 10–250 cycles. https://doi.org/10.5281/zenodo.13273331
 data = load_data("data.json", cartprod(
   time_ss = cartpow(posreals, 28),
   time_fidelity_sp = cartpow(reals, 28),

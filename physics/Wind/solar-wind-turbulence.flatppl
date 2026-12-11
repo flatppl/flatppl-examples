@@ -26,6 +26,9 @@ Sample `Pi_post` with NUTS. Read both spectral indices in the table and show `ou
 %%%
 flatppl_compat = "0.1"
 
+# Wind MFI wi_h0_mfi_200801DD_v05.cdf and 3DP wi_pm_3dp_200801DD_v03.cdf, DD = 13–19.
+# Form perpendicular structure functions and estimate errors by leaving out one day at a time.
+# https://wind.nasa.gov/data_sources.php
 data = load_data("data.json", cartprod(
   outer_lag_s = cartpow(posreals, 16),
   outer_log_magnetic = cartpow(reals, 16),

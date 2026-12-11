@@ -29,6 +29,8 @@ under **Generated**. Open **Table** and set **Show → Quantiles** to `0.1, 0.9`
 Read 0.1 for the half-life lower limit and 0.9 for the rate and count upper limits.
 %%%
 flatppl_compat = "0.1"
+# CUPID-Mo §15 gives the zero candidate count and exposure. §14.3 and Table 3 give the
+# containment, enrichment and efficiency inputs. https://arxiv.org/abs/2202.08716
 observations = load_module("observations.flatppl")
 data = observations.data
 

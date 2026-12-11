@@ -21,6 +21,8 @@ spectrum_schema = cartprod(
 )
 chart_vector = cartpow(reals, 16)
 chart_matrix = cartpow(chart_vector, 16)
+# Align the PALS/PALS spectra UB06B1, UB06C1 and UB06R1 at their largest raw bin, then
+# sum groups of eight 3 ps bins. Separate sidebands constrain the baseline and tail. https://rodare.hzdr.de/record/3706
 data = load_data("data.json", cartprod(
   reference = spectrum_schema,
   before = spectrum_schema,

@@ -10,6 +10,9 @@ flatppl_compat = "0.1"
 category_count = 21
 counts = cartpow(nonnegintegers, category_count)
 yields = cartpow(posreals, category_count)
+# The 21-category likelihood uses observed counts and signal/background estimates from NA62
+# Table 4 (2016–2022, first 15 categories) https://arxiv.org/abs/2412.12015 and
+# Table 3 (2023–2024, last six categories) https://arxiv.org/abs/2607.16413
 data = load_data("data.json", cartprod(
   observed = counts,
   signal_sm = yields,
@@ -18,4 +21,5 @@ data = load_data("data.json", cartprod(
   background_err_lo = yields,
   background_err_hi = yields,
 ))
+# Reference branching ratio for the expected signal in both tables above.
 sm_branching_ratio_1e11 = 8.4

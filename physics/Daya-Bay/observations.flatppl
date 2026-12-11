@@ -30,6 +30,9 @@ ratios of this fixed-covariance model.
 flatppl_compat = "0.1"
 n_bins = 546
 n_components = 12
+# outputs.data.real.concatenated.selected gives counts for 21 detector periods × 26 bins. https://doi.org/10.5281/zenodo.17587229
+# prepare-data.py subtracts the unoscillated prediction, whitens and projects onto 12
+# response templates from https://github.com/dagflow-team/dayabay-model/tree/v1.8.4
 data = load_data("data.json", cartprod(
   counts = cartpow(nonnegintegers, n_bins),
   projected_counts = cartpow(reals, n_components),

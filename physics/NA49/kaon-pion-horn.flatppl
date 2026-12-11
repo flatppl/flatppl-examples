@@ -23,14 +23,17 @@ Sample `Pi_post` with NUTS. The generated `drop_after_30a` measures the fall fro
 %%%
 flatppl_compat = "0.1"
 
-# The five entries are in order of increasing beam energy.
+# Pion and kaon yields at 20A and 30A GeV come from NA49 Table I. https://arxiv.org/abs/0710.0118
+# At 40A, 80A and 158A GeV, use the K⁺ and π⁻ yields from Table II. https://arxiv.org/abs/nucl-ex/0205002
 beam_energy_per_nucleon_gev = [20.0, 30.0, 40.0, 80.0, 158.0]
+# Rescale the three π⁻ yields by the π⁺/π⁻ ratios given below Table I. https://arxiv.org/abs/0710.0118
 pion_scale = [1.0, 1.0, 0.90, 0.91, 0.93]
 pion_yield = pion_scale .* [190.0, 241.0, 322.0, 474.0, 639.0]
 pion_stat = pion_scale .* [1.0, 1.0, 3.0, 5.0, 17.0]
 pion_syst = pion_scale .* [9.0, 12.0, 16.0, 23.0, 31.0]
 kaon_yield = [40.7, 52.9, 59.1, 76.9, 103.0]
 kaon_stat = [0.7, 0.9, 1.9, 2.0, 5.0]
+# The 30A GeV entry averages the upper and lower systematic errors in Table I. https://arxiv.org/abs/0710.0118
 kaon_syst = [2.2, 3.25, 3.0, 4.0, 5.0]
 log_ratio_data = log.(kaon_yield ./ pion_yield)
 log_ratio_sd = sqrt.((kaon_stat ./ kaon_yield).^2 .+ (kaon_syst ./ kaon_yield).^2 .+

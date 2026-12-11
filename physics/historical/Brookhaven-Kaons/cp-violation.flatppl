@@ -19,6 +19,8 @@ Digitize the integer bin heights from the three mass panels of Fig. 3. The lower
 Sample `Pi_post` with NUTS and enable the branching ratio under **Generated**.
 %%%
 flatppl_compat = "0.1"
+# Integer angular bin heights digitized from the three mass panels of Christenson et al. (1964), Fig. 3.
+# https://doi.org/10.1103/PhysRevLett.13.138
 low_mass_data = [
   1, 1, 1, 2, 1, 0, 1, 1, 3, 2, 4, 2, 3, 2, 3, 0, 2, 0, 3, 4, 5, 4, 3, 7, 1, 5, 6, 4, 3, 1, 2,
   0, 0, 2, 2, 3, 4, 4, 3, 2,
@@ -57,4 +59,6 @@ Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(signal_events = posreals, angular_width_mrad = posreals,
   log_mass_background = cartpow(reals, 2), central_background_offset = reals, background_slope = reals)
 
+# The denominator is the efficiency-corrected charged-decay total in Christenson et al. (1964), p. 140.
+# https://doi.org/10.1103/PhysRevLett.13.138
 charged_branching_ratio = signal_events / 22700.0

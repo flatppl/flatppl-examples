@@ -23,6 +23,7 @@ Share the 29 events and the analytic detector response of [Vissani (2015)](https
 Sample `Pi_post` with NUTS. Enable radius and binding energy under **Generated**.
 %%%
 flatppl_compat = "0.1"
+# Shared Kamiokande II, IMB and Baksan events and detector calibration. See the sources beside the load in observations.flatppl.
 observations = load_module("observations.flatppl")
 
 temperature_mev ~ LogNormal(log(4), 0.45)

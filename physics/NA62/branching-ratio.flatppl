@@ -26,6 +26,9 @@ Sample `Pi_post` with NUTS. Enable `branching_ratio_1e11` under **Generated**.
 Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
+# The 21-category likelihood uses observed counts and signal/background estimates from NA62
+# Table 4 (2016–2022, first 15 categories) https://arxiv.org/abs/2412.12015 and
+# Table 3 (2023–2024, last six categories) https://arxiv.org/abs/2607.16413
 observations = load_module("observations.flatppl")
 pyhf = standard_module("pyhf-helpers", "0.1")
 data = observations.data

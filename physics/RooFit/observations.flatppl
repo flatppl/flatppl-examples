@@ -17,6 +17,9 @@ flatppl_compat = "0.1"
 n_bins = 14
 vector = cartpow(reals, n_bins)
 matrix = cartpow(reals, [n_bins, n_bins])
+# distribution_detector_histograms.npz supplies the weighted data and detector response.
+# Recover the 14 integer counts from data and data_err. Truth-shape variations come from
+# distribution_theory_histograms.npz. https://doi.org/10.5281/zenodo.20140091
 data = load_data("data.json", cartprod(
   edges = cartpow(posreals, n_bins + 1),
   counts = cartpow(nonnegintegers, n_bins),

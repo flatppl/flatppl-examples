@@ -22,6 +22,9 @@ Sample `Pi_post` with NUTS and compare `q2_slope` with zero.
 %%%
 flatppl_compat = "0.1"
 
+# prepare-data.py selects the 36 E49a hydrogen cross-section rows from Whitlow's reanalysed SIGMA.H2_357 table.
+# https://www.slac.stanford.edu/exp/e140/SIGMA.H2_357
+# SLAC lists this file as the reanalysed proton cross sections (SIGMA_P). https://www.slac.stanford.edu/exp/e140/home.html
 rows = load_data("data.json", cartpow(cartpow(reals, 7), 36))
 beam_energy_gev = get.(rows, 2)
 outgoing_energy_gev = get.(rows, 3)

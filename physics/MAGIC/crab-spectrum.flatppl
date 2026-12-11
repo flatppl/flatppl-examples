@@ -40,6 +40,7 @@ flatppl_compat = "0.1"
 astro_gamma = load_module(
   "https://raw.githubusercontent.com/flatppl-community/flatppl-astro-gamma/4ef7f6a001d6bf2701741653fa34a6a56019fe18/main.flatppl",
 )
+# MAGIC public Crab DL3 runs 5029747 and 5029748, with three reflected OFF regions. https://doi.org/10.5281/zenodo.13898269
 observations = load_module("observations.flatppl")
 data = observations.data
 run_5029747 = data.run_5029747

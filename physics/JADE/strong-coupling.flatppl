@@ -28,6 +28,8 @@ ode = load_module(
 )
 special = standard_module("special-functions", "0.1")
 
+# JADE Table 5, six NNLO+NLLA event-shape determinations of αs and their statistical,
+# experimental, hadronization and theoretical uncertainties. https://arxiv.org/abs/0810.1389
 energy_gev = [14.0, 22.0, 34.6, 35.0, 38.3, 43.8]
 observed_alpha = [0.1605, 0.1456, 0.1367, 0.1412, 0.1388, 0.1297]
 stat_sd = [0.0044, 0.0036, 0.0011, 0.0009, 0.0030, 0.0019]
@@ -52,6 +54,7 @@ running_covariance = base_covariance + minimum_variance_covariance(hadronization
 running_whitening = inv(lower_cholesky(running_covariance))
 running_data = running_whitening * observed_alpha
 
+# Combined LEP Z mass used as the reference scale. https://pdg.lbl.gov/2006/listings/s044.pdf
 z_mass_gev = 91.1876
 four_pi = 12.566370614359172
 # Evolve u = 4π/α with respect to log(Q²). Its derivative varies slowly.

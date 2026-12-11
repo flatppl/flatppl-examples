@@ -21,6 +21,8 @@ run_domain = cartprod(
   area_cm2 = cartpow(nonnegreals, n_nodes),
   migration = cartpow(interval(0, 1), [n_reco, n_nodes]),
 )
+# Runs 5029747 and 5029748 from MAGIC PDR1. Bin the ON and three reflected OFF regions
+# and retain the run-specific effective area and energy migration. https://doi.org/10.5281/zenodo.13898269
 data = load_data(
   "data.json",
   cartprod(
