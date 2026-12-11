@@ -28,7 +28,15 @@ splitting, and 3–21 are free logarithmic reactor-spectrum corrections.
 The 152 constrained coordinates are the solar oscillation parameters
 (22–23), detector response and efficiency (24–54), reactor inputs
 (55–112), and background rates (113–173). `fit_target_input` holds
-their nominal values. `chi_squared(theta)` evaluates the objective.
+their nominal values. Evaluate `nominal_chi_squared` to obtain 25540.46045.
+Use `chi_squared(theta)` to score another physical parameter vector.
+
+## Playground
+
+Select `nominal_chi_squared` for a deterministic check. NUTS on the full
+173-dimensional target is computationally expensive in the browser. Start
+from `fit_target_input` for a sampling run. Use double precision to compare
+fit-statistic values with the reference implementation.
 
 The [Daya Bay Collaboration data release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
 supplies the observations and inputs under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -43,3 +51,4 @@ log_fit = theta -> -0.5 * chi_squared(theta)
 fit_target_domain = cartpow(reals, 173)
 fit_target = logweighted(log_fit, Lebesgue(fit_target_domain))
 fit_target_input = detector.data.nominal
+nominal_chi_squared = chi_squared(fit_target_input)
