@@ -12,7 +12,7 @@ DESI Collaboration (2025). [DESI DR2 Results II: Measurements of Baryon Acoustic
 | Present matter density, `omega_m` | $0.2975\pm0.0086$ | Eq. 17, DESI DR2 BAO only |
 | Scaled Hubble constant times sound horizon, `h_rd_mpc` | $101.54\pm0.73$ Mpc | Eq. 17 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the released $D_M/r_d$, $D_H/r_d$, and $D_V/r_d$ measurements with their Gaussian covariance. Compute the late-time distances in flat $\Lambda$CDM using fixed Gauss–Legendre quadrature. This approximation neglects the radiation term in the distance integrals and treats $r_d$ as part of the free distance scale.
 

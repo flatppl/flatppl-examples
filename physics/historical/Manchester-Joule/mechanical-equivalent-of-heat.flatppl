@@ -13,7 +13,7 @@ Joule (1850). [On the Mechanical Equivalent of Heat](https://doi.org/10.1098/rst
 | Mechanical equivalent in air, `equivalent_ft_lb_per_lb_f` | 773.640 ft·lbf per lb of water per °F | p. 70 and Table IX |
 | Mechanical equivalent after vacuum correction | 772.692 ft·lbf per lb of water per °F | Table IX |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the 40 stirring trials and 40 rest controls. Take the fall from
    column 2, the negative of column 4 for air minus apparatus temperature,

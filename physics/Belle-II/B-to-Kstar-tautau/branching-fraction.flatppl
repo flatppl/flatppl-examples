@@ -13,7 +13,7 @@ Belle II Collaboration (2025). [Search for $B^0\to K^{*0}\tau^+\tau^-$ decays at
 | Branching fraction ($10^{-3}$), observed 90% CL upper limit | $<1.8$ | Text accompanying Fig. 2 |
 | Branching fraction ($10^{-3}$), expected 90% CL upper limit | $<1.7$ | Sensitivity paragraph preceding Fig. 2 |
 
-## Model
+## Bayesian reinterpretation
 
 The released HistFactory workspace contains 5,842 measured candidates
 across 60 bins in four tau decay categories. The paper permits a signed

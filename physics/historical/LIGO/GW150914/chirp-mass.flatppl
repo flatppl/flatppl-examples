@@ -12,7 +12,7 @@ LIGO and Virgo Collaborations (2016). [Observation of Gravitational Waves from a
 | Detector-frame chirp mass, `chirp_mass_solar` | $30.4^{+2.1}_{-1.9}\,M_\odot$ (90% credible interval, statistical) | [Source properties](https://doi.org/10.1103/PhysRevLett.116.241102), Table I |
 | Hanford minus Livingston arrival time, `hanford_delay_ms` | $6.9^{+0.5}_{-0.4}$ ms | Discovery Fig. 1 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the public Hanford and Livingston strain from 35 to 180 Hz. Use a Gaussian frequency-domain likelihood with noise spectra estimated outside the event in the released 32-second records. Rescale the published SXS:BBH:0305 inspiral–merger–ringdown waveform in time to infer the mass. Fix its mass ratio and spins and integrate out an independent pair of Gaussian amplitude quadratures at each site. This makes the chirp-mass interval conditional on the reference waveform. [Template parameters](https://dcc.ligo.org/public/0158/P1900004/014/LVC-CQG_submit.pdf#page=43)
 

@@ -11,7 +11,7 @@ Geiger and Marsden (1913). [The Laws of Deflexion of α Particles Through Large 
 | --- | ---: | --- |
 | Angular exponent, `scattering_exponent` | About 4 | Table II and p. 611 |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use angles of 45° and above from the first silver and gold series in
    columns I, III and V. This puts the fitted angles at least three times

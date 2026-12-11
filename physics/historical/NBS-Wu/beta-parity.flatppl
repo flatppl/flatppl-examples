@@ -12,7 +12,7 @@ Wu, Ambler, Hayward, Hoppes and Hudson (1957). [Experimental Test of Parity Cons
 | `cold_beta_asymmetry` in the plotted normalized rate | About −0.2 for field up and +0.2 for field down | Fig. 2, lower panel |
 | Time for the asymmetry to fade | About six minutes | p. 1414 and Fig. 2 |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the beta counting-rate ratios for both field directions and the polar and equatorial gamma ratios in Fig. 2. Fit a shared empirical warm-up curve with opposite beta shifts under field reversal. Allow small uncertainty in each warm baseline and fit separate scatter scales for beta and gamma points. The fitted asymmetry describes the plotted rates before backscatter and polarization corrections.
 

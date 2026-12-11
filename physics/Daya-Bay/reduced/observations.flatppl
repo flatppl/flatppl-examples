@@ -1,0 +1,44 @@
+%%%
+# Daya Bay detector-period spectra
+
+The [Daya Bay analysis release, v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+provides the observed counts under CC BY 4.0. The official analysis uses
+26 reconstructed prompt-energy bins from each of 21 detector-period
+combinations. These 546 bins contain 5,546,118 candidates.
+
+The [reference model v1.8.4](https://github.com/dagflow-team/dayabay-model/tree/v1.8.4)
+provides the detector response, reactor flux, backgrounds and systematic
+covariance. The response columns are the integrated solar term followed
+by coefficients of a degree-10 polynomial for the integrated atmospheric
+term. The mass splitting coordinate runs from −1 to 1 across the prior
+support. The data preparation uses 11 Chebyshev nodes and the analytic
+three-flavour dependence on the mixing amplitude.
+
+The Gaussian covariance adds a statistical variance equal to each
+nominal bin prediction and the linearized effects of the 19 reactor
+spectrum corrections. The corrections have independent zero-mean
+Gaussian priors with log-scale standard deviation 0.15 at the
+reference model's energy knots. The other nuisance parameters use
+the released model's systematic covariance at the nominal point.
+
+Subtract the unoscillated prediction from the observed counts, whiten the residual
+and project it onto the template columns. The orthogonal complement contributes
+a constant to the log likelihood. The 12 components preserve the likelihood
+ratios of this fixed-covariance model.
+%%%
+flatppl_compat = "0.1"
+n_bins = 546
+n_components = 12
+# The collaboration's 21 published prompt-energy histograms. https://doi.org/10.5281/zenodo.17587229
+spectra = load_module("../spectra.flatppl")
+# prepare-data.py derives these fixed matrices from the predictions and calibration covariance of dayabay-model v1.8.4.
+# https://github.com/dagflow-team/dayabay-model/tree/v1.8.4
+calibration = load_data("response.json", cartprod(
+  unoscillated = cartpow(reals, n_bins),
+  projection = cartpow(reals, [n_components, n_bins]),
+  projected_response = cartpow(reals, [n_components, n_components]),
+))
+observed_counts = spectra.detector_period_counts
+total_candidates = sum(observed_counts)
+projected_counts = calibration.projection * (observed_counts - calibration.unoscillated)
+response = calibration.projected_response

@@ -15,6 +15,12 @@
   {
     "path": "physics",
     "title": "Physics",
-    "exclude": ["Belle-II/branching-fraction.flatppl"]
+    "exclude": [
+      "Belle-II/branching-fraction.flatppl",
+      "Daya-Bay/data.json",
+      "Daya-Bay/observations.flatppl",
+      "Daya-Bay/reactor-oscillation.flatppl",
+      "Daya-Bay/reactor-oscillation-pull-fit.flatppl"
+    ]
   }
 ]

@@ -1,44 +1,13 @@
 %%%
 # Daya Bay detector-period spectra
 
-The [Daya Bay analysis release, v1.0.0](https://doi.org/10.5281/zenodo.17587229)
-provides the observed counts under CC BY 4.0. The official analysis uses
-26 reconstructed prompt-energy bins from each of 21 detector-period
-combinations. These 546 bins contain 5,546,118 candidates.
-
-The [reference model v1.8.4](https://github.com/dagflow-team/dayabay-model/tree/v1.8.4)
-provides the detector response, reactor flux, backgrounds and systematic
-covariance. The response columns are the integrated solar term followed
-by coefficients of a degree-10 polynomial for the integrated atmospheric
-term. The mass splitting coordinate runs from −1 to 1 across the prior
-support. The data preparation uses 11 Chebyshev nodes and the analytic
-three-flavour dependence on the mixing amplitude.
-
-The Gaussian covariance adds a statistical variance equal to each
-nominal bin prediction and the linearized effects of the 19 reactor
-spectrum corrections. The corrections have independent zero-mean
-Gaussian priors with log-scale standard deviation 0.15 at the
-reference model's energy knots. The other nuisance parameters use
-the released model's systematic covariance at the nominal point.
-
-The data export centers the measured counts on the unoscillated
-prediction, whitens the residual and projects it onto the template
-columns. The orthogonal complement contributes a constant to the
-log likelihood. The 12 reported components preserve the likelihood
-ratios of this fixed-covariance model.
+The [reduced model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post) uses the released spectra and applies the projection in FlatPPL.
 %%%
 flatppl_compat = "0.1"
-n_bins = 546
-n_components = 12
-# outputs.data.real.concatenated.selected gives counts for 21 detector periods × 26 bins. https://doi.org/10.5281/zenodo.17587229
-# prepare-data.py subtracts the unoscillated prediction, whitens and projects onto 12
-# response templates from https://github.com/dagflow-team/dayabay-model/tree/v1.8.4
-data = load_data("data.json", cartprod(
-  counts = cartpow(nonnegintegers, n_bins),
-  projected_counts = cartpow(reals, n_components),
-  projected_response = cartpow(cartpow(reals, n_components), n_components),
-))
-observed_counts = data.counts
-total_candidates = sum(observed_counts)
-projected_counts = data.projected_counts
-response = rowstack(data.projected_response)
+m = load_module("reduced/observations.flatppl")
+n_bins = m.n_bins
+n_components = m.n_components
+observed_counts = m.observed_counts
+total_candidates = m.total_candidates
+projected_counts = m.projected_counts
+response = m.response

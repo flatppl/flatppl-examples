@@ -11,7 +11,7 @@ CRESST Collaboration (2019). [First results from the CRESST-III low-mass dark ma
 | --- | ---: | --- |
 | 90% CL spin-independent cross-section limit at 1 GeV/c², in pb | $<0.00735987$ | [Released analytic-response curve](https://arxiv.org/src/1905.07335v3/anc/C3P1_DetA_DataRelease_SI.xy) |
 
-## Model
+## Bayesian reinterpretation
 
 The fit uses 441 Detector A recoil candidates and the released efficiencies
 at a fixed dark-matter mass of 1 GeV/c². The paper's Fig. 7 uses simulated

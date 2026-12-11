@@ -11,7 +11,7 @@ Hubble (1929). [A relation between distance and radial velocity among extra-gala
 | --- | ---: | --- |
 | `expansion_kms_per_mpc`, 24 objects fitted individually | $465\pm50$ km/s/Mpc | Page 170 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit Table 1's distances and heliocentric velocities with Hubble's linear expansion and a solar-motion dipole. Use one unknown velocity scatter for peculiar motions and measurement error. Keep the 1929 distance scale fixed. J2000 sky directions come from the OpenNGC and SIMBAD positions in [this transcription](https://doi.org/10.5281/zenodo.22260280).
 

@@ -11,7 +11,7 @@ Brenner, Burgard and Croft (2025). [Systematic Uncertainties in Unfolding Consid
 | --- | ---: | --- |
 | Signal spectrum `truth_counts` in 14 truth bins | Unfolded spectrum with statistical uncertainties | Fig. 2, left |
 
-## Model
+## Bayesian reinterpretation
 
 Fold positive truth yields through the nominal detector response. Add the
 nominal background and migrations from outside the truth range. This

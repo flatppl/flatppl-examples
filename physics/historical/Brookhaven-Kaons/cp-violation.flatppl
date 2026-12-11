@@ -12,7 +12,7 @@ Christenson, Cronin, Fitch and Turlay (1964). [Evidence for the 2π Decay of the
 | Forward-peak `signal_events` | $45\pm9$ | Fig. 3 and text, pp. 139–140 |
 | `charged_branching_ratio` | $(2.0\pm0.4)\times10^{-3}$ | p. 140 |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the integer bin heights from the three mass panels of Fig. 3. The lower and upper mass panels constrain a smooth angular background. The central panel adds a forward peak. A circular Gaussian in small-angle deflections gives an exponential density in $1-\cos\theta$. Divide the fitted peak yield by the paper's efficiency-corrected 22,700 charged decays. Compare the inferred yield with the paper's background-subtracted result.
 

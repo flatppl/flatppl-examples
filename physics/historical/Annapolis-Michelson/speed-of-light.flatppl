@@ -13,7 +13,7 @@ Michelson (1880). [Experimental Determination of the Velocity of Light](https://
 | Temperature-corrected speed in air, `air_speed_offset_kms` | 299,864 km/s | 64 km/s | Final Result |
 | Speed in vacuum, `vacuum_speed_offset_kms` | 299,944 ± 51 km/s | 144 ± 51 km/s | Final Result |
 
-## Model
+## Bayesian reinterpretation
 
 Use the 100 readings in the paper's tables. Fit their common mean and measurement scatter. Apply Michelson's +12 km/s temperature correction and +80 km/s air-to-vacuum correction. Model a common calibration error with a uniform prior over the paper's ±45 km/s worst-case systematic range. The stated ±51 km/s is a historical error bound.
 

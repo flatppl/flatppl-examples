@@ -12,7 +12,7 @@ JADE Collaboration (2009). [Determination of the Strong Coupling from Hadronic E
 | Strong coupling at the Z mass, `alpha_at_z` | $0.1172 \pm 0.0051$ | Eq. 5, NNLO+NLLA |
 | Fit probabilities for QCD running and constant coupling, respectively | $0.39$ and $0.0099$ | §5.5, NNLO+NLLA |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the six NNLO+NLLA coupling measurements in Table 5. Treat statistical errors as independent, use the smaller variance for experimental covariances, and model hadronization and theory as separate fully correlated systematic errors across energies. This approximates the cross-energy covariance available to the original analysis.
 

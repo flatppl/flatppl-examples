@@ -1,0 +1,71 @@
+%%%
+# Daya Bay reactor oscillations with 173 parameters
+
+## Bayesian reinterpretation
+
+This Bayesian reinterpretation uses the Daya Bay Collaboration’s [full data release](https://doi.org/10.5281/zenodo.17587229).
+The eight detectors recorded 5,546,118 inverse-beta-decay candidates. `spectra.flatppl` groups the released fine-bin histograms into 26 prompt-energy bins and sums over operating periods.
+Given the reactor flux, oscillation parameters, detector response and backgrounds, the 208 counts follow independent Poisson distributions.
+This is the [release’s Poisson likelihood](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L3564-L3571) with the same predicted counts in every bin.
+
+## Priors
+
+The mixing amplitude has a Beta(2, 20) prior. The normal-ordering mass splitting has a rescaled Beta(2, 2) prior on $[1.5,3.5]\times10^{-3}\,\mathrm{eV}^2$.
+The 19 log reactor-spectrum corrections have independent Normal(0, 0.15) priors, as in the reduced example.
+The release fits these 21 coordinates freely. The remaining 152 use its Gaussian pull constraints with physical bounds.
+`nuisance-prior.flatppl` gives the bounds and the correlation blocks. Each constraint enters the posterior once.
+
+## Reference fit
+
+The [released detector-summed fit](https://github.com/dagflow-team/dayabay-analysis/blob/bf8ffdce7c61697b668fb0d1d948851f33506d62/scripts/fit_dayabay_iminuit_data.sh) minimizes the combined Neyman–Pearson (CNP) statistic with Gaussian pull penalties.
+`nominal_chi_squared` is 25,540.46 at its starting point. Moving only the 19 spectrum corrections from zero to their fitted values gives 251.90.
+At the archived fit, the CNP bin term is 194.167, the Poisson deviance is 194.153 and the Gaussian penalty is 4.140.
+`fitted_chi_squared` adds the CNP bin term and penalty, giving 198.31.
+The [published analysis](https://doi.org/10.1103/PhysRevLett.130.161802) fits 21 detector-period spectra and reports $\chi^2/\mathrm{ndf}=559/517$.
+
+Select `Pi_post` for Bayesian inference. `Pi_post_input` starts at the archived fit. The [two-parameter model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post) provides a faster playground fit.
+%%%
+flatppl_compat = "0.1"
+% These modules use reactor inputs, detector calibrations and measured spectra from the Daya Bay release, v1.0.0 (CC BY 4.0). https://doi.org/10.5281/zenodo.17587229
+reactor = load_module("reactor-prediction.flatppl")
+detector = load_module("detector-response.flatppl")
+nuisance = load_module("nuisance-prior.flatppl")
+# The measured histograms in dayabay_ibd_spectra_{6AD,8AD,7AD}.tsv. https://doi.org/10.5281/zenodo.17587229
+spectra = load_module("../spectra.flatppl")
+
+mass_splitting(fraction) = 0.0015 + 0.002 * fraction
+physical_parameters(amplitude, fraction, spectrum, noise) =
+  cat([amplitude, mass_splitting(fraction)], spectrum, nuisance.physical_pulls(noise))
+expected_counts(theta) = detector.expected_counts(theta, reactor.raw_spectra(theta))
+
+sin2_2theta13 ~ Beta(2, 20)
+splitting_fraction ~ Beta(2, 2)
+log_spectrum ~ iid(Normal(0.0, 0.15), 19)
+pull_noise ~ iid(Normal(0.0, 1.0), 152)
+theta = physical_parameters(sin2_2theta13, splitting_fraction, log_spectrum, pull_noise)
+counts ~ Poisson.(expected_counts(theta))
+
+Pi_prior = lawof((sin2_2theta13 = sin2_2theta13, splitting_fraction = splitting_fraction,
+                  log_spectrum = log_spectrum, pull_noise = pull_noise))
+K_model = kernelof((counts = counts), sin2_2theta13, splitting_fraction, log_spectrum, pull_noise)
+L = likelihoodof(K_model, (counts = spectra.detector_counts))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(sin2_2theta13 = unitinterval, splitting_fraction = unitinterval,
+                         log_spectrum = cartpow(reals, 19), pull_noise = cartpow(reals, 152))
+% Mass splitting in units of 10^-3 eV^2, as in the reduced model.
+delta_m2_32 = 1000.0 * mass_splitting(splitting_fraction)
+
+# The archived fit's x vector follows the names in the same file.
+# https://github.com/dagflow-team/dayabay-analysis/blob/bf8ffdce7c61697b668fb0d1d948851f33506d62/results/fits/fit-real-syst-chi2cnp-free_spectrum_shape-constrained_pull_all.yaml#L30290
+fitted_parameters = load_data("reference-fit.json", cartpow(reals, 173))
+spectrum_indices = indicesof(zeros(19)) .+ 2
+nuisance_indices = indicesof(zeros(152)) .+ 21
+Pi_post_input = (sin2_2theta13 = fitted_parameters[1],
+                 splitting_fraction = (fitted_parameters[2] - 0.0015) / 0.002,
+                 log_spectrum = fitted_parameters[spectrum_indices],
+                 pull_noise = nuisance.pull_coordinates(fitted_parameters[nuisance_indices]))
+
+chi_squared(theta_physical) = detector.cnp(expected_counts(theta_physical), spectra.detector_counts) + detector.pull_penalty(theta_physical)
+nominal_parameters = detector.data.nominal
+nominal_chi_squared = chi_squared(nominal_parameters)
+fitted_chi_squared = chi_squared(fitted_parameters)

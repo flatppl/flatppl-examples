@@ -12,7 +12,7 @@ Belle II Collaboration (2024). [Evidence for $B^+\to K^+\nu\bar\nu$ decays](http
 | Signal strength `mu` | $4.6\pm1.3$ | Sec. XII, combined fit |
 | Branching fraction `branching_fraction_1e5` ($10^{-5}$) | $2.3\pm0.7$ | Sec. XII, combined fit |
 
-## Model
+## Bayesian reinterpretation
 
 Belle II combines inclusive and hadronic tags. The released HistFactory
 workspace provides the 30 event counts and all 231 auxiliary constraints.

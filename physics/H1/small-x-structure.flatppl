@@ -12,7 +12,7 @@ H1 Collaboration (2001). [On the Rise of the Proton Structure Function F₂ Towa
 | Slope `q2_log_slope` | $0.0481 \pm 0.0013_{\rm stat} \pm 0.0037_{\rm syst}$ | Fig. 3 and text |
 | Scale `lambda_scale_mev` | $292 \pm 20_{\rm stat} \pm 51_{\rm syst}$ MeV | Fig. 3 and text |
 
-## Model
+## Bayesian reinterpretation
 
 Use the fitted low-$x$ exponents from Table 2 for $Q^2 \ge 3.5\,\mathrm{GeV}^2$. They summarize the first fit to $F_2 \propto x^{-\lambda}$. Model their rise as $\lambda(Q^2) = a\log(Q^2/\Lambda^2)$. Parameterize the intercept at $Q^2=10\,\mathrm{GeV}^2$. Approximate the second-stage covariance using the tabulated total errors. The paper's fit propagates systematic correlations.
 

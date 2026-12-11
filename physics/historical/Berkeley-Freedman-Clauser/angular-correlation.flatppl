@@ -14,7 +14,7 @@ Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theorie
 | Predicted offset of $R(\phi)/R_0$ | $0.251\pm0.004$ | Dissertation, Eq. (IV.1) |
 | Predicted cosine amplitude | $0.213\pm0.004$ | Dissertation, Eq. (IV.1) |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the nine measured ratios and their errors from 0° to 90°.
    The experiment estimates $R_0$ from adjacent periods with both

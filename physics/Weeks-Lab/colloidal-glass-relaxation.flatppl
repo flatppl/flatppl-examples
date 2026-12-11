@@ -14,7 +14,7 @@ Weeks et al. (2000). [Three-dimensional direct imaging of structural relaxation 
 | At $\phi=0.61$, `msd_glass_um2` | About $0.002$ µm² | Fig. 1A |
 | Non-Gaussian parameter $\alpha_2$ at $\phi=0.56$ | Peaks near 2.4 at 1,000 s | Fig. 1B and Fig. 3 |
 
-## Model
+## Bayesian reinterpretation
 
 Match particle IDs across displacements of 1,000 s, 1,008 s and 960 s for the three concentrations. Use the horizontal component as in Fig. 1. Estimate the covariance of the log mean squared displacement and log of $1+\alpha_2$ by resampling blocks of nearby particles and three consecutive displacement windows.
 

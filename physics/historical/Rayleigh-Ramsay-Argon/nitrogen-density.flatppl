@@ -15,7 +15,7 @@ Rayleigh and Ramsay (1895). [Argon, a new constituent of the atmosphere](https:/
 | Argon volume percentage in atmospheric nitrogen, `argon_percent_of_atmospheric_nitrogen` | About 1% | [Royal Society account](https://web.lemoyne.edu/Giunta/ea/RAYLEIGHann.html) |
 | Argon density relative to hydrogen, `argon_density_hydrogen_units` | About 19.9 | §10(e–g) |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the five preparation means for chemical nitrogen and the three atmospheric nitrogen means in §1. Apply the reported globe correction and conversion to grams per litre. Fit the three finished argon determinations in §10(e–g). Use scatter across measurements because the paper gives no standard errors for these values. The fraction follows from a two-gas volume mixture at common temperature and pressure.
 

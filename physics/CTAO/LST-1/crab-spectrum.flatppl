@@ -13,7 +13,7 @@ LST Collaboration (2023). [Observations of the Crab Nebula and Pulsar with the L
 | Photon `index` at 400 GeV | $2.25\pm0.01$ | Table 1 |
 | Log-parabola `curvature` in natural-log units | $0.114\pm0.006$ | Table 1 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the eight public runs, which span 1.9 hours of the 34-hour performance sample. Gammapy bins the observed events from 50 GeV to 30 TeV and computes the energy dispersion and effective exposure. Each run uses one reflected OFF region with the same acceptance as the ON region. Stack the ON and OFF counts and response matrices across runs. FlatPPL integrates a log-parabolic spectrum through the response and fits the stacked counts with a joint Poisson likelihood.
 

@@ -11,7 +11,7 @@ ATLAS Collaboration (2023). [Measurement of the Higgs boson mass with diphoton d
 | --- | ---: | --- |
 | Higgs boson mass, `mass_gev` | 125.17 ± 0.14 GeV | Section 6, full Run 2 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit unweighted counts from the [ATLAS 2016 open diphoton event files](https://opendata.cern.ch/record/15006), periods A through D. The ROOT macro `prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html) to the events. It outputs 30 counts over 105–160 GeV.
 

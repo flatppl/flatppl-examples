@@ -12,7 +12,7 @@ UA1 Collaboration (1983). [Experimental observation of lepton pairs of invariant
 | Z mass, `mass_gev`, electron pairs | $95.2\pm2.5$ GeV/$c^2$ | Section 2 and Table 3 of the CERN report |
 | Invariant mass, muon pair | $95.5\pm7.3$ GeV/$c^2$ | Section 3 of the CERN report |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the four corrected electron-pair masses in Table 3 and the unrounded muon-pair mass in Section 3. Condition on the five selected candidates and treat the quoted mass errors as effective Gaussian resolutions. This reproduces the mass estimate at discovery-era precision. Independent errors approximate the paper's weighting, including its treatment of the electron calorimeter calibration.
 

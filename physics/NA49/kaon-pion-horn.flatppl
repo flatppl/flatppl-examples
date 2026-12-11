@@ -15,7 +15,7 @@ NA49 Collaboration (2008). [Pion and kaon production in central Pb+Pb collisions
 | At 80 GeV per nucleon, `ratio_80a` | 0.178 | 2008 paper, Fig. 4(a) and pion yield correction |
 | At 158 GeV per nucleon, `ratio_158a` | 0.173 | 2008 paper, Fig. 4(a) and pion yield correction |
 
-## Model
+## Bayesian reinterpretation
 
 Infer the five yield ratios from the measured mean kaon and pion multiplicities. Recalculate the high-energy positive-pion yields from the negative-pion yields using the charge ratios specified in the 2008 paper. Propagate the statistical and systematic errors into Gaussian errors on the log ratios. This approximation treats the quoted yield errors as independent and symmetrizes the 30A GeV kaon systematic.
 

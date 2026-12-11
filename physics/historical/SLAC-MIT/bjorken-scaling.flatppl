@@ -12,7 +12,7 @@ Breidenbach et al. (1969). [Observed Behavior of Highly Inelastic Electron-Proto
 | Residual momentum-transfer dependence, `q2_slope` | Consistent with scaling for $\omega>4$ and $Q^2>1\ {\rm GeV}^2$ | Abstract and Fig. 2(a,b) |
 | Approximate structure-function plateau | $\nu W_2$ near 0.3 | Fig. 2(a,b) |
 
-## Model
+## Bayesian reinterpretation
 
 Use the [E49a hydrogen cross-section table](https://www.slac.stanford.edu/exp/e140/SIGMA.H2_357) from Whitlow's 1990 reanalysis. Select the original paper's six- and ten-degree settings and energies below 17.8 GeV. Require $Q^2>1\ {\rm GeV}^2$, $\omega>4$ and $W^2>4\ {\rm GeV}^2$. The numerical table contains updated radiative corrections and normalizations.
 

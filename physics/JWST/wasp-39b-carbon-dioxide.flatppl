@@ -13,7 +13,7 @@ JWST Transiting Exoplanet Community Early Release Science Team (2023). [Identifi
 | Peak residual signal-to-noise per wavelength bin | About 10 | Methods, Quantifying Feature Detection Significance |
 | Log Bayes factor for a Gaussian feature against a constant | 340.5 | Methods and Extended Data Fig. 3 |
 
-## Model
+## Bayesian reinterpretation
 
 Subtract the released spectrum without CO₂ from the measured depths. Fit the resulting residual with a Gaussian feature and a constant offset. Use the reported bin errors and condition on the reference spectrum. The aim is to measure the band, with no free atmospheric retrieval.
 

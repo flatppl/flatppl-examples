@@ -12,7 +12,7 @@ MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX p
 | Smallest 95% CL limit in configuration 1, 76.56–76.82 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.231$ | Released Fig. 4 curve, configuration 1 |
 | Smallest 95% CL limit in configuration 2, 79.31–79.53 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.294$ | Released Fig. 4 curve, configuration 2 |
 
-## Model
+## Bayesian reinterpretation
 
 The scan covers all 127,134 masses in the release. Each Bayesian limit
 conditions on its own fixed mass using the priors in `axion-coupling.flatppl`.

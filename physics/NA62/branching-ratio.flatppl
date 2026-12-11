@@ -11,7 +11,7 @@ NA62 Collaboration (2026). [Measurement of the $K^+\to\pi^+\nu\bar\nu$ branching
 | --- | ---: | --- |
 | Combined 2016–2024 `branching_ratio_1e11` ($10^{-11}$) | $9.6^{+1.9}_{-1.8}$ | Eq. (6) |
 
-## Model
+## Bayesian reinterpretation
 
 The fit uses 84 candidates in 21 independent categories. Each Poisson mean
 adds the expected signal and background. The signal-strength prior is

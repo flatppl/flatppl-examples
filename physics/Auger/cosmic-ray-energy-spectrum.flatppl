@@ -17,7 +17,7 @@ Pierre Auger Collaboration (2020). [Measurement of the Cosmic-Ray Energy Spectru
 | Index above the second break, `index_above_instep` | $3.05\pm0.05\pm0.10$ | Table III |
 | Index above the suppression break, `index_above_suppression` | $5.1\pm0.3\pm0.1$ | Table III |
 
-## Model
+## Bayesian reinterpretation
 
 Integrate the smooth broken power law of Eq. 9 over the true-energy bins. Fold it through the detector response and compare it with the reconstructed counts. Include true energies below the reconstructed threshold because events can migrate into the observed bins. Keep the transition widths at 0.05, as in the paper.
 

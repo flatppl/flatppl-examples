@@ -14,7 +14,7 @@ Davisson and Germer (1927). [Diffraction of Electrons by a Crystal of Nickel](ht
 | Grazing voltage, `grazing_voltage_v`, {100} and {111} azimuths | About 32.5 V | Table II and nearby text |
 | Grazing voltage, `grazing_voltage_110_v`, {110} azimuth | About 97.5 V | Table II and nearby text |
 
-## Model
+## Bayesian reinterpretation
 
 Use all 16 voltage and angle pairs for the first-order plane-grating beams in Table II. The grating equation gives $\lambda=d\sin\theta$ with spacings $\sqrt{3}s/2$ and $s/2$ for the two azimuth families, where $s=2.48$ Å. Fit a shared constant in $\lambda=C/\sqrt V$ and estimate the scatter in $d\sin\theta\sqrt V$. The 54 V wavelength is a prediction from that fit. The grazing voltages extrapolate each family to a 90° diffraction angle.
 

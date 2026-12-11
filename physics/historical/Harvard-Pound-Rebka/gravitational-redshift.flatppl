@@ -11,7 +11,7 @@ Pound and Rebka (1960). [Apparent Weight of Photons](https://fisica.unipv.it/per
 | --- | ---: | --- |
 | Bottom minus top fractional frequency shift, `two_way_shift_1e15` | $-4.2\pm1.1$ in units of $10^{-15}$ | Table I, first four days |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the fourteen observed fractional shifts, quoted errors and
    temperature corrections. Add each temperature correction to its

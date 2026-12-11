@@ -13,7 +13,7 @@
 | 95% upper limit on normalized power at 34.675439 µeV | $1.954\times10^{-4}$ | Fig. 8, bin 88 |
 | Smallest 95% upper limit on normalized power in the scan | $1.020\times10^{-4}$ | Fig. 8 |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the 175 fitted amplitudes and standard errors from the Fig. 7 error bars using `prepare-data.py`. These summaries specify the Gaussian likelihood at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). The Fig. 8 limits enter only the comparison. This repeats the power-limit calculation from the published fit summaries.
 

@@ -12,7 +12,7 @@ MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX p
 | 95% CL upper limit on `coupling_1` at 76.749060 µeV ($10^{-11}$ GeV$^{-1}$) | $<3.075$ | Released Fig. 4 curve, configuration 1 |
 | 95% CL upper limit on `coupling_2` at 79.493052 µeV ($10^{-11}$ GeV$^{-1}$) | $<2.576$ | Released Fig. 4 curve, configuration 2 |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. **Load two windows.** `observations.flatppl` reads 235 excess-power values,
    noise standard deviations, and axion line-shape values per configuration

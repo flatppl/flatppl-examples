@@ -14,7 +14,7 @@ Loredo and Lamb (2002). [Bayesian Analysis of Neutrinos Observed from Supernova 
 | `neutrinosphere_radius_km` | 40.2 km | Table IV |
 | `binding_energy_1e53_erg` | 5.02 | Table IV and Eq. (6.1) |
 
-## Model
+## Bayesian reinterpretation
 
 Use the 29 events from Kamiokande II, IMB and Baksan. Fit the extended time–energy likelihood with event-specific backgrounds and the analytic detector response of [Vissani (2015)](https://arxiv.org/abs/1409.4710). Correct IMB exposure for dead time. Use the paper's exponential cooling law, zero detector offsets and negligible neutrino mass. The fitted normalization absorbs the leading fifth-power temperature dependence of the event rate. The radius and binding energy assume a distance of 50 kpc as in the paper.
 

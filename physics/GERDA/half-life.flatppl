@@ -15,7 +15,7 @@ GERDA Collaboration (2020). [Final Results of GERDA on the Search for Neutrinole
 | Final combined 90% lower limit on `half_life_1e26_years` | 1.4 in units of $10^{26}$ yr | 2020 paper, Bayesian analysis |
 | Phase II background index, `background_1e4` | $5.2^{+1.6}_{-1.3}$ in units of $10^{-4}$ counts per keV kg yr | 2020 paper, frequentist fit |
 
-## Model
+## Bayesian reinterpretation
 
 The Phase I likelihood uses the three 2013 data sets after pulse shape discrimination. Use the exact energies of the three candidates within 5 keV of the decay energy and the counts in each 230 keV sideband. Give each data set its own flat background and use its published exposure, efficiency and energy resolution.
 

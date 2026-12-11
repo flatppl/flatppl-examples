@@ -13,7 +13,7 @@ Millikan (1913). [On the Elementary Electrical Charge and the Avogadro Constant]
 | Elementary charge, `charge_1e10_esu` | $4.774\pm0.009$ in units of $10^{-10}$ esu | §10, preferred 23-drop estimate |
 | Slip coefficient, `slip_coefficient_1e4` | 6.254 in the paper's scaled units | §10, Fig. 2 and Eq. (14) |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the 51 drops shown in Fig. 2. Read the uncorrected transformed
    charge $10^8 e_1^{2/3}$ and inverse pressure-radius product $1/(pa)$
