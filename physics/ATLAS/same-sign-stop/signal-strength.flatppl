@@ -1,19 +1,26 @@
 %%%
 # Top-squark pairs in the three same-sign lepton channel
 
-## Paper
+## Signal region Rpc3LSS1b
 
-ATLAS Collaboration (2020). [Search for squarks and gluinos in final states with same-sign leptons and jets using 139 fb⁻¹ of data](https://arxiv.org/abs/1909.08457).
+| Model name | ATLAS quantity | Published | Posterior |
+| --- | --- | ---: | ---: |
+| `background_events` | Total SM background (events) | 3.5 (+1.4, −1.5) | 3.16 ± 0.97 |
+| `signal_events` | 95% limit on signal events | 6.2 | 6.545 |
+| `visible_cross_section_fb` | 95% limit on visible cross section (fb) | 0.04 | 0.0471 |
 
-## Published results
+ATLAS (2020) reports **4 observed events** and the expected background in
+[Table 5](https://arxiv.org/pdf/1909.08457#page=14). The posterior background
+mean ± SD includes that count. The last two rows compare the model-independent
+observed CLs limits in [Table 6](https://arxiv.org/pdf/1909.08457#page=16)
+with posterior 95th percentiles for a 750 GeV top squark and a 475 GeV neutralino.
+The visible cross section is the signal yield divided by 139 fb⁻¹.
 
-| Quantity in Rpc3LSS1b | Result | Source |
-|---|---:|---|
-| Observed events | 4 | [Table 5](https://arxiv.org/pdf/1909.08457#page=14) |
-| Expected background | 3.5 (+1.4, −1.5) events | [Table 5](https://arxiv.org/pdf/1909.08457#page=14) |
-| Observed 95% CL upper bound on the signal yield | 6.2 events | [Table 6](https://arxiv.org/pdf/1909.08457#page=16) |
-| Observed 95% CL upper bound on the visible cross section | 0.04 fb | [Table 6](https://arxiv.org/pdf/1909.08457#page=16) |
-| Nominal signal at stop/neutralino masses of 750/475 GeV | 6.656 events | Signal patch 377098 |
+At `mu_Rpc3LSS1b = 1`, `nominal_signal_events` is **6.656 events**
+from [signal patch 377098](https://doi.org/10.17182/hepdata.91214.v4/r6).
+
+The posterior uses four NUTS chains of 1,000 draws each after 1,000 warmup
+steps per chain (target acceptance 0.9, seed 20261211).
 
 ## Model
 
@@ -25,12 +32,6 @@ To reproduce the conversion, unpack the [ATLAS likelihood archive](https://doi.o
 pyhf patchset apply Rpc3LSS1b_BkgOnly.json Rpc3LSS1b_patchset.json --name spec_Rpc3LSS1b_signal377098_750_475 > signal.json
 flatppl convert --from pyhf signal.json likelihood.flatppl
 ```
-
-## Playground
-
-Sample `Pi_post` with NUTS. In **Table**, enable `background_events` under **Generated** to compare the posterior background yield with Table 5. The fit includes the four observed events.
-
-Enable `signal_events` and `visible_cross_section_fb` and set the table quantile to 0.95. Compare these Bayesian upper limits for the 750/475 GeV model with the model-independent CLs limits in Table 6. Both yields include the nuisance shifts in each draw. For the signal at nominal calibration, select `nominal_signal_events`.
 %%%
 flatppl_compat = "0.1"
 # The four observed events and auxiliary data come from Rpc3LSS1b_BkgOnly.json.
