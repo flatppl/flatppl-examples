@@ -16,7 +16,7 @@ data = load_data("data/hudson_lynx_hare.json", cartprod(
     ts = cartpow(reals, N), y_init = cartpow(posreals, 2), y = cartpow(posreals, [N, 2])))
 measurements = table(time = data.ts, hares = data.y[:, 1], lynx = data.y[:, 2])
 
-substeps = 16   % Integration steps between successive observations
+substeps = 5   % RK4 steps per year
 knots = cat([0.0], measurements.time)
 fractions = indicesof(zeros(substeps)) ./ substeps
 subgrid(start, stop) = start .+ (stop - start) .* fractions
@@ -35,18 +35,19 @@ Pi_prior = joint(joint(theta = rate_prior), lawof(record(z_init = z_init, sigma 
 For hare abundance $H$ and lynx abundance $L$, the equations are
 $\dot H = H(\alpha - \beta L)$ and $\dot L = L(-\gamma + \delta H)$.
 The four entries of theta are $(\alpha, \beta, \gamma, \delta)$ in that
-order. Reversing the species in z[[2, 1]] pairs each population with the other.
+order. Integrate the log populations to keep both populations positive.
+Dividing each equation by its population gives the rate of change of its log.
 ###
-predator_prey(t, z, p) = z .* (p.growth .+ p.interaction .* z[[2, 1]])
-trajectory(rates, initial) = rowstack(ode.vern7(predator_prey, initial, grid,
+predator_prey(t, log_z, p) = p.growth .+ p.interaction .* exp.(log_z[[2, 1]])
+trajectory(rates, initial) = rowstack(ode.rk4(predator_prey, log.(initial), grid,
     record(growth = [rates[1], -rates[3]], interaction = [-rates[2], rates[4]])))
-z = trajectory(theta, z_init)
+log_population = trajectory(theta, z_init)
 
-# The ODE gives the median of each lognormal measurement, including the
-# noisy first observation that anchors the two latent initial populations.
+# The log populations are the means of the log measurements.
+# The first observed pair anchors the two latent initial populations.
 y_init ~ LogNormal.(log.(z_init), sigma)
-hares ~ LogNormal.(log.(z[measurement_rows, 1]), sigma[1])
-lynx ~ LogNormal.(log.(z[measurement_rows, 2]), sigma[2])
+hares ~ LogNormal.(log_population[measurement_rows, 1], sigma[1])
+lynx ~ LogNormal.(log_population[measurement_rows, 2], sigma[2])
 
 K_model = kernelof(record(y_init = y_init, hares = hares, lynx = lynx),
     theta = theta, z_init = z_init, sigma = sigma)

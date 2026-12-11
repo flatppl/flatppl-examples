@@ -69,31 +69,35 @@ Compile the query with `flatppl stablehlo query.flatppl`, or load it through
 `query.compile_transformed(logdensity=True)` supplies the unconstrained
 target and both coordinate transforms for BlackJAX, including the Jacobian
 inside StableHLO. For either ODE example, run `flatppl prepare <model.flatppl>`
-once to cache its pinned community solver. Both models subdivide each
-observation interval and use the seventh-order Verner method. Increase
-`substeps` to check the integration accuracy at other parameter values.
+once to cache its pinned community solver.
+
+Both ODE models use fourth-order Runge–Kutta. `lotka_volterra` integrates
+log populations in five steps per year. `one_comp_mm_elim_abs` takes 16
+steps concentrated near the dose and two per later observation interval.
+Over 10,000 posteriorDB draws per model, the maximum absolute log-density
+differences from a tight DOP853 solve were 0.00290 and 0.000151, respectively.
+Increase `substeps` to check accuracy elsewhere. For absorption, also
+increase `initial_steps` to refine the first interval.
+
+Use NUTS for the ODE models. Check divergences and compare chains. If the
+absorption fit diverges, try a target acceptance of 0.99. The positive rates
+in `lotka_volterra` and the four positive parameters in `one_comp_mm_elim_abs`
+retain Stan's Normal and Cauchy densities on the positive half-line.
+
 The centered eight-schools model has funnel geometry.
 The supplied starting points do not establish sampler convergence.
 
-In the playground, select RAM, slice or ESS for `kidscore_interaction`,
-`wells_dist`, `hmm_example`, `lotka_volterra` and `one_comp_mm_elim_abs`.
-The first two use Lebesgue measure for unbounded coefficient priors, joined
-with the proper scale prior for Kidscore. This leaves the posterior unchanged
-and keeps `lawof` confined to the proper priors. The means of `hmm_example` and the positive rates of
-`lotka_volterra` retain Stan's unnormalized truncated Normal densities.
-The four positive parameters of `one_comp_mm_elim_abs` retain Stan's Cauchy
-densities. These priors have no sampler, so
-prior-sampling methods such as IS, AMIS and SMC refuse them. Use NUTS for
-`logmesquite_logvolume`, `garch11`, `kilpisjarvi`, `sesame_one_pred_a`,
+`kidscore_interaction` and `wells_dist` use Lebesgue measure for unbounded
+coefficient priors, joined with a proper scale prior for Kidscore.
+Use NUTS, RAM or slice sampling for these models and `hmm_example`.
+Use NUTS for `logmesquite_logvolume`, `garch11`, `kilpisjarvi`, `sesame_one_pred_a`,
 `nes_logit_model`, `logearn_logheight_male` and `rats_model`, which also have flat prior components.
 NUTS also works well for `losscurve_sislob` and `seeds_stanified_model`, where
 default AMIS concentrated its weight on a few draws. For `surgical_model`,
 use NUTS and check the divergence count.
 
 Use NUTS for `pilots`, `diamonds`, `bones_model`, `prophet`, `multi_occupancy`
-and `accel_splines`. In four-chain tests, RAM mixed poorly on all six. On the
-five with proper priors, AMIS had about one effective sample in 9,000 proposals.
-For butterfly occupancy and motorcycle acceleration, start with target
+and `accel_splines`. For butterfly occupancy and motorcycle acceleration, start with target
 acceptance 0.90. The motorcycle spline can still produce divergences and reach
 the tree depth limit. Compare chains before interpreting the acceleration curve.
 
