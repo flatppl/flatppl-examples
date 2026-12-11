@@ -1,0 +1,51 @@
+flatppl_compat = "0.1"
+%%%
+The numerical inputs combine fixed Gauss–Legendre quadratures, IBD cross
+sections, isotope spectra and exposures from the Daya Bay Collaboration's
+[Full Data Release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+See `prepare-reactor-inputs.py` for their derivation with
+[dayabay-model 1.8.4](https://pypi.org/project/dayabay-model/1.8.4/).
+%%%
+reactor_data = load_data(
+  "reactor-inputs.json",
+  cartprod(
+    inverse_energy = cartpow(reals, [240, 15]),
+    spectrum_left = cartpow(integers, 3600),
+    spectrum_fraction = cartpow(reals, 3600),
+    main = cartpow(reals, [4, 240, 15]),
+    neq = cartpow(reals, [3, 240, 15]),
+    snf = cartpow(reals, [6, 240, 15]),
+    fission_fractions = cartpow(reals, 4),
+    baselines = cartpow(reals, [8, 6]),
+    thermal_exposure = cartpow(reals, [8, 6]),
+    snf_exposure = cartpow(reals, [8, 6]),
+  ),
+)
+% The released fit uses normal ordering, with mass splittings in eV².
+oscillation_phase = splitting -> aggregate(sum, [.detector, .reactor, .bin, .node], splitting * reactor_data.baselines[.detector, .reactor] * reactor_data.inverse_energy[.bin, .node])
+sin_squared_phase = splitting -> sin.(oscillation_phase(splitting)) .^ 2
+cos2_theta = amplitude -> (1.0 + sqrt(1.0 - amplitude)) / 2.0
+atmospheric = (dm2_32, dm2_21, cos2_theta12) -> (1.0 - cos2_theta12) .* sin_squared_phase(dm2_32) + cos2_theta12 .* sin_squared_phase(dm2_32 + dm2_21)
+survival = (theta13, dm2_32, dm2_21, theta12) -> 1.0 .- theta13 .* atmospheric(dm2_32, dm2_21, cos2_theta(theta12)) .- theta12 * cos2_theta(theta13) ^ 2 .* sin_squared_phase(dm2_21)
+% Interpolate the log spectrum correction at each integration node.
+log_spectrum_correction = (left, right) -> left + reactor_data.spectrum_fraction .* (right - left)
+spectrum_correction = theta -> array(exp.(log_spectrum_correction(theta[reactor_data.spectrum_left], theta[reactor_data.spectrum_left .+ 1])), [240, 15], [1, 2])
+%%%
+Isotope order U235, U238, Pu239, Pu241. The absolute value of each corrected
+fraction appears in the released fit's fission-fraction nuisance model.
+%%%
+fission_fractions = theta -> abs.(array(theta[[89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112]], [6, 4], [1, 2]) .* addaxes(reactor_data.fission_fractions, 1, 0))
+fission_per_mev = (fractions, energy_per_fission) -> fractions ./ addaxes(fractions * energy_per_fission, 0, 1)
+% Only U235, Pu239 and Pu241 have a non-equilibrium (NEQ) correction.
+neq_scale = theta -> array(theta[[71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]], [6, 3], [1, 2])
+isotope_flux = (fissions, template) -> aggregate(sum, [.reactor, .bin, .node], fissions[.reactor, .isotope] * template[.isotope, .bin, .node])
+reactor_flux = (theta, fissions) -> isotope_flux(fissions, reactor_data.main) .* addaxes(spectrum_correction(theta), 1, 0) + isotope_flux(fissions[:, [1, 3, 4]] .* neq_scale(theta), reactor_data.neq)
+integrated_flux = (thermal, snf, flux, survival_at_nodes) -> aggregate(sum, [.detector, .bin], survival_at_nodes[.detector, .reactor, .bin, .node] * (thermal[.detector, .reactor] * flux[.reactor, .bin, .node] + snf[.detector, .reactor] * reactor_data.snf[.reactor, .bin, .node]))
+%%%
+Period-summed ideal counts before detector effects, in deposited-energy bins.
+Rows follow AD11, AD12, AD21, AD22, AD31, AD32, AD33, AD34. The parameter
+vector follows the names list in the
+[released 173-parameter fit](https://github.com/dagflow-team/dayabay-analysis/blob/bf8ffdce7c61697b668fb0d1d948851f33506d62/results/fits/fit-real-syst-chi2cnp-free_spectrum_shape-constrained_pull_all.yaml#L30113).
+%%%
+raw_spectra = theta -> integrated_flux(reactor_data.thermal_exposure .* addaxes(theta[[55, 56, 57, 58, 59, 60]], 1, 0), reactor_data.snf_exposure .* addaxes(theta[[65, 66, 67, 68, 69, 70]], 1, 0), reactor_flux(theta, fission_per_mev(fission_fractions(theta), theta[[61, 62, 63, 64]])), survival(theta[1], theta[2], theta[22], theta[23]))
