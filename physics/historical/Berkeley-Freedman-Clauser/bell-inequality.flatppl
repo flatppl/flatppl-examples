@@ -23,10 +23,13 @@ flatppl_compat = "0.1"
 
 rate_22_5 ~ Beta(2, 2)
 rate_67_5 ~ Beta(2, 2)
+# The measurement errors use the same Table II as the observed rates in L.
 measured_22_5 ~ Normal(rate_22_5, 0.007)
 measured_67_5 ~ Normal(rate_67_5, 0.003)
 Pi_prior = lawof(record(rate_22_5 = rate_22_5, rate_67_5 = rate_67_5))
 K_model = kernelof(record(measured_22_5 = measured_22_5, measured_67_5 = measured_67_5), rate_22_5, rate_67_5)
+# The normalized rates at 22.5° and 67.5° come from Table II of Freedman's dissertation.
+# https://escholarship.org/uc/item/2f18n5nk
 L = likelihoodof(K_model, record(measured_22_5 = 0.400, measured_67_5 = 0.100))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(rate_22_5 = interval(0, 1), rate_67_5 = interval(0, 1))

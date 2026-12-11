@@ -49,6 +49,11 @@ The deterministic `observed_rms_microk` gives the two map statistics.
 flatppl_compat = "0.1"
 
 covariance_rows = cartpow(cartpow(reals, 2), 2)
+# prepare-data.py computes cross-powers from NASA's DMR_SKYMAP_GALACTIC_{53A,53B,90A,90B}_4YR.FITS.
+# https://lambda.gsfc.nasa.gov/product/cobe/dmr_skymap_data_get.html
+# The mask is DMR_CUSTOM_GALAXY_CUT_GAL.TXT. https://lambda.gsfc.nasa.gov/product/cobe/dmr_cgcg_get.html
+# Covariance uses the measured 53 GHz beam in Wright et al. (1994), Table 1.
+# https://articles.adsabs.harvard.edu/pdf/1994ApJ...420....1W#page=2
 data = load_data("data.json", cartprod(
   cross_power = cartpow(reals, 2),
   mean_per_amplitude_squared = cartpow(posreals, 2),

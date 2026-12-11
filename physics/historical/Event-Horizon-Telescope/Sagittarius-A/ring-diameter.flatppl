@@ -45,6 +45,11 @@ flatppl_compat = "0.1"
 
 baseline_values = cartpow(reals, 21)
 triangle_values = cartpow(reals, 15)
+# prepare-data.py averages ER6_SGRA_2017_097_lo_hops_netcal-LMTcal-norm_StokesI.csv over the Fig. 33 snapshot.
+# https://github.com/eventhorizontelescope/2022-D02-01/blob/main/csv_norm/ER6_SGRA_2017_097_lo_hops_netcal-LMTcal-norm_StokesI.csv
+# scattering.csv combines the Johnson et al. (2018) kernel with refractive RMS from obs_scatt_std_gauss_scaled_3599.pickle.
+# https://arxiv.org/abs/1808.08966
+# https://github.com/eventhorizontelescope/2022-D02-02/blob/a3bc493c1269598cae45e948c10db8e7d6cbb4ab/pre-imaging/obs_scatt_std_gauss_scaled_3599.pickle
 data = load_data("data.json", cartprod(
   radial_coordinate = baseline_values,
   cos1 = baseline_values, sin1 = baseline_values,

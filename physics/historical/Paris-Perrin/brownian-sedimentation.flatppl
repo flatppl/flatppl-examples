@@ -33,9 +33,13 @@ under **Generated**.
 %%%
 flatppl_compat = "0.1"
 
+# Perrin (1909), §22. Four reported counts from the mastic photographs, at 6 µm spacing.
+# https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire
 plane_index = [0.0, 1.0, 2.0, 3.0]
 counts_data = [1880, 940, 530, 305]
 plane_spacing_um = 6.0
+# Mastic radius and density contrast are from §23. Temperature below uses the separate gamboge run in §24.
+# https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire
 radius_m = 0.52e-6
 density_contrast_kg_m3 = 63.0
 buoyant_mass_kg = (4.0 / 3.0) * pi * radius_m ^ 3 * density_contrast_kg_m3

@@ -32,6 +32,8 @@ The benchmark uses a fixed mass hypothesis and the standard-selection counts.
 %%%
 flatppl_compat = "0.1"
 
+# DØ (1995), Table II. Standard-selection counts, luminosities, efficiencies and backgrounds at a 200 GeV top mass.
+# https://arxiv.org/pdf/hep-ex/9503003#page=12
 counts_data = [2, 0, 1, 5, 3, 3, 3]
 luminosity_pb_inv = [47.9, 55.7, 44.2, 47.9, 44.2, 47.9, 44.2]
 efficiency_data = [0.0031, 0.0020, 0.0011, 0.0170, 0.0096, 0.0074, 0.0041]
@@ -46,6 +48,8 @@ lognormal_with_moments(mean_value, sd) = LogNormal(
 )
 
 cross_section_pb ~ Exponential(0.05)
+# DØ (1995), luminosity discussion on p. 5 of the preprint, gives the 12% shared error.
+# https://arxiv.org/pdf/hep-ex/9503003#page=5
 luminosity_scale ~ lognormal_with_moments(1.0, 0.12)
 efficiency ~ lognormal_with_moments.(efficiency_data, efficiency_sd)
 background ~ lognormal_with_moments.(background_data, background_sd)

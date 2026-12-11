@@ -44,6 +44,8 @@ Sample `Pi_post` with NUTS. Enable `charge_1e10_esu` and
 %%%
 flatppl_compat = "0.1"
 
+# Millikan (1913), Table XX. Uncorrected 10^8 e_1^(2/3) and 1/(pa) for the 51 drops shown in Fig. 2.
+# https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=26
 data = load_data("data.json", cartprod(
   inverse_pressure_radius = cartpow(posreals, 51),
   stokes_charge_power = cartpow(posreals, 51),
@@ -55,6 +57,8 @@ intercept ~ LogNormal(log(50), 1)
 slope_per_100 ~ Normal(0, 20)
 scatter ~ Exponential(1)
 viscosity_scale ~ LogNormal(0, 0.1)
+# Millikan's independently measured viscosity, 0.0001824, is from Table I. The model adopts a 0.1% calibration error.
+# https://link.aps.org/pdf/10.1103/PhysRev.2.109#page=6
 air_viscosity_calibration ~ Normal(viscosity_scale, 0.001)
 stokes_charge_power ~ Normal.(intercept .+ slope_per_100 .* inverse_pressure_radius_scaled, scatter)
 

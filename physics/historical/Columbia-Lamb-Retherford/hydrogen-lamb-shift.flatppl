@@ -19,9 +19,13 @@ Sample `Pi_post` with NUTS and read `lamb_shift_mhz` in the summary table.
 %%%
 flatppl_compat = "0.1"
 
+# Magnetic fields and resonance frequencies digitized from the 14 measured markers in Lamb and Retherford (1947), Fig. 2.
+# https://doi.org/10.1103/PhysRev.72.241
 field_gauss = [1205.0, 1435.0, 1725.0, 1085.0, 1525.0, 2150.0, 2380.0, 2665.0, 150.0, 225.0, 315.0, 360.0, 385.0, 570.0]
 frequency_data_mhz = [11520.0, 11805.0, 12205.0, 9485.0, 9345.0, 9130.0, 9090.0, 8980.0, 9490.0, 9345.0, 9135.0, 9095.0, 9000.0, 8560.0]
 magnetic_energy_mhz = 1.3996246 .* field_gauss
+# The calculated 2P fine-structure separation, 0.365 cm⁻¹, is given on p. 241.
+# https://doi.org/10.1103/PhysRev.72.241
 fine_structure_mhz = 0.365 * 29979.2458
 spin_orbit_mhz = 2.0 * fine_structure_mhz / 3.0
 

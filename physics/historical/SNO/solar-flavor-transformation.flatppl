@@ -23,7 +23,11 @@ flatppl_compat = "0.1"
 
 # Order the flux measurements as charged current, elastic scattering and
 # neutral current. Invert the Cholesky factor of their combined covariance.
+# SNO (2002), p. 4 of the preprint. CC, ES and NC flux estimates and errors at the 5 MeV threshold.
+# https://arxiv.org/pdf/nucl-ex/0204008#page=4
 flux_data = [1.76, 2.39, 5.09]
+# Inverse Cholesky reconstructed with statistical correlations from Poon (2003), Table 1, and the symmetrized SNO errors.
+# https://arxiv.org/abs/hep-ex/0312002
 inverse_cholesky_rows = [
   [9.480909263, 0.0, 0.0],
   [0.715312006, 3.800580779, 0.0],
@@ -34,6 +38,8 @@ whitened_data = inverse_cholesky * flux_data
 
 electron_flux ~ Exponential(0.2)
 non_electron_flux ~ Exponential(0.2)
+# The model uses Heeger's 6.75 MeV ES sensitivity ratio (Eq. 2.60) as an approximation at 5 MeV.
+# https://sno.phy.queensu.ca/sno/papers/Heeger_thesis.pdf#page=93
 flux_prediction = [electron_flux, electron_flux + 0.154 * non_electron_flux, electron_flux + non_electron_flux]
 whitened_flux ~ Normal.(inverse_cholesky * flux_prediction, 1.0)
 Pi_prior = lawof(record(electron_flux = electron_flux, non_electron_flux = non_electron_flux))

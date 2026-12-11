@@ -9,12 +9,12 @@ Fixsen et al. (1996). [The Cosmic Microwave Background Spectrum from the Full CO
 
 | Quantity | Published result | Source |
 | --- | ---: | --- |
-| CMB color temperature from the shape of the dipole, `temperature_k` | 2.717 ± 0.007 K | Table 2 and §8.4 |
-| Dipole amplitude at a fixed 2.728 K, `fixed_temperature_dipole_amplitude_mk` | 3.372 ± 0.007 mK, 95% CL | Table 2 and §8.4 |
+| CMB color temperature from the shape of the dipole, `temperature_k` | 2.717 ± 0.007 K | Table 2 and §5.2 |
+| Dipole amplitude at a fixed 2.728 K, `fixed_temperature_dipole_amplitude_mk` | 3.372 ± 0.007 mK, 95% CL | Table 2 and §5.2 |
 
 ## Model
 
-Fit the measured dipole spectrum and channel errors in Table 3 with the derivative of the Planck spectrum. Use the channel correlations from §4 and infer the color temperature and amplitude jointly. Add a Gaussian 6 mK shift to the fitted temperature to represent sensitivity to the Galactic mask.
+Fit the measured dipole spectrum and channel errors in Table 3 with the derivative of the Planck spectrum. Use the channel correlations from §3.3 and infer the color temperature and amplitude jointly. Add a Gaussian 6 mK shift to the fitted temperature to represent sensitivity to the Galactic mask.
 
 The fixed-temperature amplitude uses generalized least squares and applies the paper's 0.003 mK beam correction. The free-temperature amplitude and its fitted temperature are correlated.
 
@@ -22,6 +22,8 @@ Sample `Pi_post` with NUTS and show `temperature_k` under **Generated**.
 %%%
 flatppl_compat = "0.1"
 
+# Fixsen et al. (1996), Table 3. Wavenumbers, measured dipole intensities and channel uncertainties.
+# https://arxiv.org/pdf/astro-ph/9605054#page=28
 wavenumber_cm = [
   2.27, 2.72, 3.18, 3.63, 4.08, 4.54, 4.99, 5.45, 5.9,
   6.35, 6.81, 7.26, 7.71, 8.17, 8.62, 9.08, 9.53, 9.98,
@@ -46,6 +48,8 @@ spectrum_sd_kjy = [
   16.0, 17.0, 20.0, 27.0, 43.0, 76.0, 139.0,
 ]
 
+# Channel-lag correlations Q from Fixsen et al., §3.3, Variance Estimation.
+# https://arxiv.org/pdf/astro-ph/9605054#page=11
 channel_correlation = [
   1.0, 0.176, -0.203, 0.145, 0.077, -0.005, -0.022, 0.032, 0.053,
   0.025, -0.003, 0.007, 0.029, 0.029, 0.003, -0.002, 0.016, 0.02,
@@ -67,6 +71,8 @@ covariance = array(covariance_values, [channel_count, channel_count], [1, 2])
 temperature_domain = interval(2.0, 4.0)
 color_temperature_k ~ Uniform(temperature_domain)
 dipole_amplitude_mk ~ LogNormal(log(3.0), 1.0)
+# The 6 mK Galactic-mask systematic is from Fixsen et al. (1996), §5.2.
+# https://arxiv.org/pdf/astro-ph/9605054#page=21
 galactic_temperature_shift_k ~ Normal(0.0, 0.006)
 
 planck_derivative_at(x, coefficient, t) =

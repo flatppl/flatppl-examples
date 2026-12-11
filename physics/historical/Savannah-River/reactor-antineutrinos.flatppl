@@ -20,6 +20,8 @@ The early windows contain signal, correlated background and accidental coinciden
 Sample `Pi_post` with NUTS and enable `total_signal_per_hour` under **Generated**.
 %%%
 flatppl_compat = "0.1"
+# Reines et al. (1960), Table II. Live hours and early/late counts by detector and reactor state.
+# https://link.aps.org/pdf/10.1103/PhysRev.117.159#page=6
 live_hours = [379.1, 38.8, 383.5, 128.0]
 reactor_on = [1.0, 0.0, 1.0, 0.0]
 detector = [1, 1, 2, 2]

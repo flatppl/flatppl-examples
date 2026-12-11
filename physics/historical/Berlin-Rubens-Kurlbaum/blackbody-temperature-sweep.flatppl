@@ -20,6 +20,8 @@ Sample `Pi_post` with NUTS and enable the normalized deflections under **Generat
 %%%
 flatppl_compat = "0.1"
 
+# Rubens and Kurlbaum (1901), Table II, p. 348. Reduced 51.2 µm rock-salt deflections, omitting the two normalization rows.
+# https://adsabs.harvard.edu/pdf/1901ApJ....14..335R#page=14
 temperature_k = [85.0, 193.0, 523.0, 773.0, 1023.0, 1523.0, 1773.0]
 deflection_data = [-20.6, -11.8, 31.0, 64.5, 98.1, 164.5, 196.8]
 

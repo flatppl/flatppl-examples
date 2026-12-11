@@ -21,6 +21,8 @@ Sample `Pi_post` with NUTS and enable `mass_gev` under **Generated**. The poster
 flatppl_compat = "0.1"
 
 mass_reference = 95.0
+# UA1 (1983), Table 3 and §3. Four corrected electron-pair masses and the unrounded muon-pair mass, with their errors.
+# https://inspirehep.net/files/c15afcc500d8e6247336d2e5598db78f
 pair_mass_data = [91.0, 97.0, 98.0, 95.0, 95.5]
 pair_mass_sd = [5.0, 5.0, 5.0, 5.0, 7.3]
 
