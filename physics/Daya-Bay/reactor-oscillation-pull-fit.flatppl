@@ -33,10 +33,13 @@ Use `chi_squared(theta)` to score another physical parameter vector.
 
 ## Playground
 
-Select `nominal_chi_squared` for a deterministic check. NUTS on the full
-173-dimensional target is computationally expensive in the browser. Start
-from `fit_target_input` for a sampling run. Use double precision to compare
-fit-statistic values with the reference implementation.
+Select `nominal_chi_squared` for a deterministic check. Use double precision
+to compare fit-statistic values with the reference implementation.
+
+The free mass splitting enters through bounded oscillation probabilities and
+has no pull penalty. Integrating the fit weight over its unbounded range
+gives infinite mass. NUTS can exercise the score and gradient locally, but
+its draws have no posterior probability interpretation.
 
 The [Daya Bay Collaboration data release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
 supplies the observations and inputs under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
