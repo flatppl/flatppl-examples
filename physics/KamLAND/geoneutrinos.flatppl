@@ -15,7 +15,7 @@ Abe et al. (KamLAND Collaboration, 2022). [Abundances of uranium and thorium ele
 
 ## Bayesian reinterpretation
 
-The fit uses the three released prompt-energy spectra in Fig. 1(b–d).
+The fit reads the [three published prompt-energy tables for Fig. 1(b–d)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html).
 The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper
 reports 1,178 candidates in that window. Each Poisson bin count includes
 both decay chains and four fixed background templates. The paper uses
