@@ -1,0 +1,194 @@
+%%%
+# Top-squark pairs in the three same-sign lepton channel
+
+## Paper
+
+ATLAS Collaboration (2020). [Search for squarks and gluinos in final states with same-sign leptons and jets using 139 fb⁻¹ of data](https://arxiv.org/abs/1909.08457).
+
+## Published results
+
+| Quantity in Rpc3LSS1b | Result | Source |
+|---|---:|---|
+| Observed events | 4 | Table 5 |
+| Expected background | 3.5 (+1.4, −1.5) events | Table 5 |
+| Model-independent observed 95% CL upper bound on the signal yield | 6.2 events | Table 6 |
+| Nominal signal at stop/neutralino masses of 750/475 GeV | 6.656 events | Signal patch 377098 |
+
+## Model
+
+Infer the signal strength for one mass point in the region requiring three same-sign leptons and at least one tagged b jet. The ATLAS HistFactory model contains one event count, background and signal templates, and auxiliary measurements. The prior is uniform over the workspace fit bounds for all parameters. The posterior marginalizes over the nuisance parameters.
+
+To reproduce the conversion, unpack the [ATLAS likelihood archive](https://doi.org/10.17182/hepdata.91214.v4/r6), then run pyhf 0.7.6 and FlatPPL Rust `5ca3c721`:
+
+```sh
+pyhf patchset apply Rpc3LSS1b_BkgOnly.json Rpc3LSS1b_patchset.json --name spec_Rpc3LSS1b_signal377098_750_475 > signal.json
+flatppl convert --from pyhf signal.json likelihood.flatppl
+```
+
+## Playground
+
+Sample `Pi_post` with NUTS. Read `mu_Rpc3LSS1b` for the signal strength relative to the 750/475 GeV prediction. Set the table quantile to 0.95 for the Bayesian upper limit. Enable `nominal_signal_events` under **Generated** for the selected signal yield at nominal calibration.
+%%%
+flatppl_compat = "0.1"
+# The four observed events and auxiliary data come from Rpc3LSS1b_BkgOnly.json.
+# ATLAS patch 377098 supplies the 750/475 GeV signal. https://doi.org/10.17182/hepdata.91214.v4/r6
+workspace = load_module("likelihood.flatppl")
+
+shape_domain = interval(-5, 5)
+signal_domain = interval(0, 10)
+mu_Rpc3LSS1b ~ Uniform(signal_domain)
+Pi_post_domain = cartprod(
+  lumi = interval(0.915, 1.085),
+  staterror_Rpc3LSS1b_cuts = cartpow(interval(1e-10, 10), 1),
+  EG_Resolution = shape_domain,
+  EG_Scale = shape_domain,
+  JET_AFII = shape_domain,
+  JET_EtaIntercalibration_NonClosure_highE = shape_domain,
+  JET_EtaIntercalibration_NonClosure_negEta = shape_domain,
+  JET_EtaIntercalibration_NonClosure_posEta = shape_domain,
+  JET_JER_DataVsMC = shape_domain,
+  JET_JER_EffectiveNP_1 = shape_domain,
+  JET_JER_EffectiveNP_2 = shape_domain,
+  JET_JER_EffectiveNP_3 = shape_domain,
+  JET_JER_EffectiveNP_4 = shape_domain,
+  JET_JER_EffectiveNP_5 = shape_domain,
+  JET_JER_EffectiveNP_6 = shape_domain,
+  JET_JER_EffectiveNP_7restTerm = shape_domain,
+  JET_scale_NP1 = shape_domain,
+  JET_scale_NP2 = shape_domain,
+  JET_scale_NP3 = shape_domain,
+  MET_Soft_Scale = shape_domain,
+  MET_Soft_reso_Para = shape_domain,
+  MET_Soft_reso_Perp = shape_domain,
+  Mu_ID = shape_domain,
+  Mu_MS = shape_domain,
+  Mu_Sagitta_Res = shape_domain,
+  Mu_Sagitta_Rho = shape_domain,
+  Mu_Scale = shape_domain,
+  CHFLIP = shape_domain,
+  FT_B = shape_domain,
+  FT_C = shape_domain,
+  FT_Extra1 = shape_domain,
+  FT_Extra2 = shape_domain,
+  FT_Light = shape_domain,
+  JET_JVT = shape_domain,
+  TRIG = shape_domain,
+  elID = shape_domain,
+  elIso = shape_domain,
+  elReco = shape_domain,
+  muBadStat = shape_domain,
+  muIsoStat = shape_domain,
+  muIsoSys = shape_domain,
+  muSys_lowpt = shape_domain,
+  muTTVAStat = shape_domain,
+  pileupBKG = shape_domain,
+  theoryUncert_Multitop_Rpc3LSS1b = shape_domain,
+  mu_Rpc3LSS1b = signal_domain,
+  syst_MisCharge_Rpc3LSS1b = shape_domain,
+  syst_Fakes_Rpc3LSS1b = shape_domain,
+)
+Pi_prior = joint(
+  lumi = Uniform(interval(0.915, 1.085)),
+  staterror_Rpc3LSS1b_cuts = iid(Uniform(interval(1e-10, 10)), 1),
+  EG_Resolution = Uniform(shape_domain),
+  EG_Scale = Uniform(shape_domain),
+  JET_AFII = Uniform(shape_domain),
+  JET_EtaIntercalibration_NonClosure_highE = Uniform(shape_domain),
+  JET_EtaIntercalibration_NonClosure_negEta = Uniform(shape_domain),
+  JET_EtaIntercalibration_NonClosure_posEta = Uniform(shape_domain),
+  JET_JER_DataVsMC = Uniform(shape_domain),
+  JET_JER_EffectiveNP_1 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_2 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_3 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_4 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_5 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_6 = Uniform(shape_domain),
+  JET_JER_EffectiveNP_7restTerm = Uniform(shape_domain),
+  JET_scale_NP1 = Uniform(shape_domain),
+  JET_scale_NP2 = Uniform(shape_domain),
+  JET_scale_NP3 = Uniform(shape_domain),
+  MET_Soft_Scale = Uniform(shape_domain),
+  MET_Soft_reso_Para = Uniform(shape_domain),
+  MET_Soft_reso_Perp = Uniform(shape_domain),
+  Mu_ID = Uniform(shape_domain),
+  Mu_MS = Uniform(shape_domain),
+  Mu_Sagitta_Res = Uniform(shape_domain),
+  Mu_Sagitta_Rho = Uniform(shape_domain),
+  Mu_Scale = Uniform(shape_domain),
+  CHFLIP = Uniform(shape_domain),
+  FT_B = Uniform(shape_domain),
+  FT_C = Uniform(shape_domain),
+  FT_Extra1 = Uniform(shape_domain),
+  FT_Extra2 = Uniform(shape_domain),
+  FT_Light = Uniform(shape_domain),
+  JET_JVT = Uniform(shape_domain),
+  TRIG = Uniform(shape_domain),
+  elID = Uniform(shape_domain),
+  elIso = Uniform(shape_domain),
+  elReco = Uniform(shape_domain),
+  muBadStat = Uniform(shape_domain),
+  muIsoStat = Uniform(shape_domain),
+  muIsoSys = Uniform(shape_domain),
+  muSys_lowpt = Uniform(shape_domain),
+  muTTVAStat = Uniform(shape_domain),
+  pileupBKG = Uniform(shape_domain),
+  theoryUncert_Multitop_Rpc3LSS1b = Uniform(shape_domain),
+  mu_Rpc3LSS1b = lawof(mu_Rpc3LSS1b),
+  syst_MisCharge_Rpc3LSS1b = Uniform(shape_domain),
+  syst_Fakes_Rpc3LSS1b = Uniform(shape_domain),
+)
+Pi_post = bayesupdate(workspace.likelihood, Pi_prior)
+Pi_post_input = record(
+  lumi = 1.0,
+  staterror_Rpc3LSS1b_cuts = [1.0],
+  EG_Resolution = 0.0,
+  EG_Scale = 0.0,
+  JET_AFII = 0.0,
+  JET_EtaIntercalibration_NonClosure_highE = 0.0,
+  JET_EtaIntercalibration_NonClosure_negEta = 0.0,
+  JET_EtaIntercalibration_NonClosure_posEta = 0.0,
+  JET_JER_DataVsMC = 0.0,
+  JET_JER_EffectiveNP_1 = 0.0,
+  JET_JER_EffectiveNP_2 = 0.0,
+  JET_JER_EffectiveNP_3 = 0.0,
+  JET_JER_EffectiveNP_4 = 0.0,
+  JET_JER_EffectiveNP_5 = 0.0,
+  JET_JER_EffectiveNP_6 = 0.0,
+  JET_JER_EffectiveNP_7restTerm = 0.0,
+  JET_scale_NP1 = 0.0,
+  JET_scale_NP2 = 0.0,
+  JET_scale_NP3 = 0.0,
+  MET_Soft_Scale = 0.0,
+  MET_Soft_reso_Para = 0.0,
+  MET_Soft_reso_Perp = 0.0,
+  Mu_ID = 0.0,
+  Mu_MS = 0.0,
+  Mu_Sagitta_Res = 0.0,
+  Mu_Sagitta_Rho = 0.0,
+  Mu_Scale = 0.0,
+  CHFLIP = 0.0,
+  FT_B = 0.0,
+  FT_C = 0.0,
+  FT_Extra1 = 0.0,
+  FT_Extra2 = 0.0,
+  FT_Light = 0.0,
+  JET_JVT = 0.0,
+  TRIG = 0.0,
+  elID = 0.0,
+  elIso = 0.0,
+  elReco = 0.0,
+  muBadStat = 0.0,
+  muIsoStat = 0.0,
+  muIsoSys = 0.0,
+  muSys_lowpt = 0.0,
+  muTTVAStat = 0.0,
+  pileupBKG = 0.0,
+  theoryUncert_Multitop_Rpc3LSS1b = 0.0,
+  mu_Rpc3LSS1b = 1.0,
+  syst_MisCharge_Rpc3LSS1b = 0.0,
+  syst_Fakes_Rpc3LSS1b = 0.0,
+)
+
+# ATLAS signal patch 377098 gives the nominal yield in the single selected bin.
+# https://doi.org/10.17182/hepdata.91214.v4/r6
+nominal_signal_events = 6.6562018394470215 * mu_Rpc3LSS1b
