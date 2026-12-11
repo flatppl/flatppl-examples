@@ -1,23 +1,30 @@
 %%%
-# The ATLAS diphoton excess in 2016 public collision data
+# Diphoton peak in the 2016 ATLAS open data
 
-## Paper
+| Model name | ATLAS quantity | Run 2 (140 fb⁻¹) | 2016 fit (10 fb⁻¹) |
+| --- | --- | ---: | ---: |
+| `mass_gev` | Higgs mass from two photons | 125.17 ± 0.14 GeV | 124.5 ± 1.2 GeV |
 
-ATLAS Collaboration (2023). [Measurement of the Higgs boson mass with diphoton decays in Run 2](https://arxiv.org/abs/2308.07216).
+The [ATLAS measurement](https://arxiv.org/pdf/2308.07216#page=12) lies
+inside the **122.6–126.6 GeV** central 90% interval for the fitted peak.
+ATLAS used all of Run 2, calibrated the photon energies and split the
+events into [14 categories](https://arxiv.org/pdf/2308.07216#page=6).
 
-## Published results
+## Fit to the open data
 
-| Quantity | Published result | Source |
-| --- | ---: | --- |
-| Higgs boson mass, `mass_gev` | 125.17 ± 0.14 GeV | Section 6, full Run 2 |
+The [2016 sample](https://opendata.cern.ch/record/15006) contains **76,394**
+selected photon pairs in one inclusive spectrum. The signal is a Gaussian
+with a free peak, width and yield. A positive fourth-degree Bernstein
+polynomial describes the continuum. Each Poisson mean integrates both
+components across one mass bin.
 
-## Bayesian reinterpretation
+The 2016 result gives the posterior mean ± SD from four NUTS chains of
+1,000 draws each after 1,000 warmup steps (target acceptance 0.9, seed
+20261211). The uncertainty covers the fitted spectrum. It excludes the
+photon energy calibration uncertainty.
 
-Fit unweighted counts from the [ATLAS 2016 open diphoton event files](https://opendata.cern.ch/record/15006), periods A through D. The ROOT macro `prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html) to the events. It outputs 30 counts over 105–160 GeV.
-
-The signal integrates a Gaussian across each bin. The continuum integrates a positive fourth-order Bernstein polynomial. The paper compares the full Run 2 sample across event categories and calibrates the photon energy scale. This fit measures the mass using the public 2016 subset with inclusive bins.
-
-Sample `Pi_post` with NUTS. Read `mass_gev` in the summary table.
+`prepare-diphoton-counts.C` applies the [ROOT tutorial selection](https://root.cern/doc/master/df104__HiggsToTwoPhotons_8py.html)
+to periods A–D and counts events in 30 bins from 105 to 160 GeV.
 %%%
 flatppl_compat = "0.1"
 
@@ -54,7 +61,8 @@ log_background_offset ~ iid(Normal(0.0, 0.8), 5)
 
 signal_bin_probability = invprobit.((right_edge .- mass_gev) ./ resolution_gev) .-
   invprobit.((left_edge .- mass_gev) ./ resolution_gev)
-bkg = 15000.0 .* exp.(log_background_offset)
+background_scale = 15000.0
+bkg = background_scale .* exp.(log_background_offset)
 background_counts = bkg[1] .* bin_0 .+ bkg[2] .* bin_1 .+ bkg[3] .* bin_2 .+ bkg[4] .* bin_3 .+ bkg[5] .* bin_4
 observed_counts ~ Poisson.(signal_yield .* signal_bin_probability .+ background_counts)
 
@@ -65,5 +73,6 @@ L = likelihoodof(K_model, record(observed_counts = observed_counts_data))
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(mass_gev = mass_domain, resolution_gev = posreals, signal_yield = posreals,
   log_background_offset = cartpow(reals, 5))
-Pi_post_input = record(mass_gev = 126.5, resolution_gev = 1.8, signal_yield = 300.0,
-  log_background_offset = log.([22000.0, 15500.0, 9700.0, 7400.0, 5500.0] ./ 12000.0))
+# Initial continuum yields from a background-only least-squares fit with inverse-count weights.
+Pi_post_input = record(mass_gev = 126.0, resolution_gev = 1.8, signal_yield = 300.0,
+  log_background_offset = log.([33000.0, 16700.0, 12000.0, 8800.0, 5800.0] ./ background_scale))
