@@ -11,7 +11,7 @@ Aubert et al. (1974). [Experimental Observation of a Heavy Particle J](https://d
 | --- | ---: | --- |
 | Peak `mass_gev` | About 3.1 GeV | Fig. 2 and text, p. 1405 |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the integer heights of the 25 MeV histogram bins from 2.95 to 3.25 GeV in both spectrometer settings in Fig. 2. Fit a shared mass, an effective Gaussian mass resolution and separate smooth backgrounds and yields. The fitted width includes the spectrometer response. The 242 events marked in the reduced-current peak region provide a check on the bin counts.
 

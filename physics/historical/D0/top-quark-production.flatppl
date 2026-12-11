@@ -11,7 +11,7 @@ DØ Collaboration (1995). [Observation of the Top Quark](https://arxiv.org/abs/h
 | --- | ---: | --- |
 | Top-pair production cross section at 200 GeV/$c^2$, `cross_section_pb` | $6.3\pm2.2$ pb | Text following Table II |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the seven standard-selection counts, backgrounds, luminosities and
    efficiencies at 200 GeV/$c^2$. The channels together contain 17 events.

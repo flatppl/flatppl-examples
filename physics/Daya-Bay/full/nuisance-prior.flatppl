@@ -1,0 +1,79 @@
+%%%
+# Daya Bay nuisance priors
+
+The input coordinates are 152 independent standard normals. The physical
+values follow the release order, starting with the solar mass splitting.
+Of these, 108 use the released Gaussian constraints conditioned on physical
+bounds. A shared background offset is bounded wherever it affects a
+detector-period rate. The four signed scintillator-response modes retain
+their released Gaussian law. The 24 fission-fraction coordinates retain the
+six released four-isotope Gaussian blocks. The reactor calculation takes the
+absolute value of the corrected fractions. The eight efficiency–energy-scale
+pairs retain the released linear Gaussian map, with each independent detector
+coordinate conditioned on [−10, 10] before applying its factor. Both scales
+are then positive throughout the box. This excludes about 2.44 × 10⁻²² of the
+16-coordinate detector prior. The physical bounds are choices for this model.
+
+The calibration inputs come from the [Daya Bay Collaboration release](https://doi.org/10.5281/zenodo.17587229)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+`prepare-nuisance-prior.py` derives the bounds and Gaussian factors.
+%%%
+flatppl_compat = "0.1"
+special = standard_module("special-functions", "0.1")
+detector_calibration = load_data(
+  "detector-inputs.json",
+  cartprod(nominal = cartpow(reals, 173), pull_scale = cartpow(posreals, 152)),
+)
+cal = load_data(
+  "nuisance-prior.json",
+  cartprod(
+    truncated = cartpow(posintegers, 108),
+    signed = cartpow(posintegers, 4),
+    detector_pair = cartpow(posintegers, 16),
+    fission = cartpow(posintegers, 24),
+    order = cartpow(posintegers, 152),
+    lower = cartpow(reals, 108),
+    lower_standard = cartpow(reals, 108),
+    log_lower_tail = cartpow(reals, 108),
+    upper_tail = cartpow(unitinterval, 108),
+    detector_factor = cartpow(reals, [16, 16]),
+    fission_factor = cartpow(reals, [24, 24]),
+  ),
+)
+sigma = detector_calibration.pull_scale
+nominal = detector_calibration.nominal[indicesof(sigma) .+ 21]
+log_upper_tail = log.(cal.upper_tail)
+log_inside = log1p.(-exp.(cal.log_lower_tail) - cal.upper_tail)
+detector_cut = special.log_ndtr(-10.0)
+detector_inside = log1p(-2.0 * exp(detector_cut))
+%%%
+Invert the smaller normal tail. The rational starting value is Abramowitz
+and Stegun, Eq. 26.2.23. Two Newton steps solve log Φ(x) = log p. Working
+in log space preserves the small tails during sampling.
+%%%
+normal_start = t -> (2.515517 .+ t .* (0.802853 .+ 0.010328 .* t)) ./ (1.0 .+ t .* (1.432788 .+ t .* (0.189269 .+ 0.001308 .* t))) - t
+refine_quantile = (x, logp, logcdf) -> x - (logcdf - logp) .* exp.(logcdf .+ 0.5 .* x .^ 2 .+ 0.5 * log(2.0 * pi))
+quantile_step = (x, logp) -> refine_quantile(x, logp, special.log_ndtr.(x))
+lower_quantile = logp -> quantile_step(quantile_step(normal_start(sqrt.(-2.0 .* logp)), logp), logp)
+tail_quantile = (left, right) -> ifelse.(left .<= right, 1.0, -1.0) .* lower_quantile(ifelse.(left .<= right, left, right))
+truncated_scores = (z, lo, hi, inside) -> tail_quantile(logaddexp.(lo, inside .+ special.log_ndtr.(z)), logaddexp.(hi, inside .+ special.log_ndtr.(-z)))
+unbounded_tail = (logcdf, cut, inside) -> logcdf + log1mexp.(cut .- logcdf) .- inside
+untruncate = (x, lo, hi, inside) -> tail_quantile(unbounded_tail(special.log_ndtr.(x), lo, inside), unbounded_tail(special.log_ndtr.(-x), hi, inside))
+%%%
+Very near a lower bound a, recover the physical distance from a using the
+inverse-CDF expansion Φ⁻¹(Φ(a)+hφ(a)) − a = h + a h²/2 + O((1+a²)h³).
+This avoids cancellation against the nominal value for small positive rates.
+%%%
+log_distance = z -> log_inside + special.log_ndtr.(z) + 0.5 .* cal.lower_standard .^ 2 .+ 0.5 * log(2.0 * pi)
+near_bound = logh -> logh + log1p.(abs.(cal.lower_standard)) .< -18.0
+small_distance = h -> h .* (1.0 .+ 0.5 .* cal.lower_standard .* h)
+independent_pulls = (z, logh) -> ifelse.(near_bound(logh), cal.lower + sigma[cal.truncated] .* small_distance(exp.(ifelse.(near_bound(logh), logh, 0.0))), nominal[cal.truncated] + sigma[cal.truncated] .* truncated_scores(z, cal.log_lower_tail, log_upper_tail, log_inside))
+physical_pulls = z -> cat(independent_pulls(z[cal.truncated], log_distance(z[cal.truncated])), nominal[cal.signed] + sigma[cal.signed] .* z[cal.signed], nominal[cal.detector_pair] + cal.detector_factor * truncated_scores(z[cal.detector_pair], detector_cut, detector_cut, detector_inside), nominal[cal.fission] + cal.fission_factor * z[cal.fission])[cal.order]
+%%%
+At a lower bound, invert the same expansion before taking the normal
+quantile. Positive rates smaller than the precision of the nominal value
+still have finite initialization coordinates.
+%%%
+near_probability = d -> log.(d) + log1p.(-0.5 .* cal.lower_standard .* d) - 0.5 .* cal.lower_standard .^ 2 .- 0.5 * log(2.0 * pi) - log_inside
+independent_coordinates = (p, d) -> ifelse.(near_bound(log.(d)), lower_quantile(ifelse.(near_bound(log.(d)), near_probability(d), -1.0)), untruncate((p - nominal[cal.truncated]) ./ sigma[cal.truncated], cal.log_lower_tail, log_upper_tail, log_inside))
+pull_coordinates = p -> cat(independent_coordinates(p[cal.truncated], (p[cal.truncated] - cal.lower) ./ sigma[cal.truncated]), (p[cal.signed] - nominal[cal.signed]) ./ sigma[cal.signed], untruncate(linsolve(cal.detector_factor, p[cal.detector_pair] - nominal[cal.detector_pair]), detector_cut, detector_cut, detector_inside), linsolve(cal.fission_factor, p[cal.fission] - nominal[cal.fission]))[cal.order]

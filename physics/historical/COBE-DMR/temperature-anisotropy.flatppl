@@ -14,7 +14,7 @@ Banday et al. (1996). [RMS Anisotropy in the COBE DMR Four-Year Sky Maps](https:
 | 53 × 90 GHz cross-RMS at 10° | $28.0^{+1.2}_{-0.9}$ µK | Same row |
 | Quadrupole normalization at spectral index one, `quadrupole_microk` | $18.1^{+2.1}_{-1.8}$ µK | Same row |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the four-year Galactic 53A/B and 90A/B maps and NASA's extended
    Galactic cut. Convert the map temperatures and noise to thermodynamic

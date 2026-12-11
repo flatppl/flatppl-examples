@@ -14,7 +14,7 @@ CMS Collaboration (2019). [Non-Gaussian elliptic-flow fluctuations in PbPb colli
 | Fluctuation parameter, `alpha` | $41.6\pm0.4\pm7.5$ | Fig. 5, Table 14 |
 | Reaction-plane skewness estimate | $-0.159\pm0.005\pm0.029$ | Fig. 4, Table 11 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the 30–35% centrality unfolded $p(v_2)$ histogram with the elliptic power law and the Bessel–Gaussian model. Use the published per-bin errors in quadrature. The released table supplies marginal uncertainties, so this fit uses a diagonal covariance. Approximate bin means by densities at bin centers. The priors put the flow location and spread on the scale of the histogram.
 

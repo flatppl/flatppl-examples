@@ -13,7 +13,7 @@ Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theorie
 | Normalized coincidence rate at 67.5°, `rate_67_5` | $0.100\pm0.003$ | Dissertation, Table II |
 | Freedman's Bell contrast, `freedman_delta` | $0.050\pm0.008$ | Article, Eq. (1) and results |
 
-## Model
+## Bayesian reinterpretation
 
 Use the two reported coincidence rates that enter the Bell contrast. They are normalized to the rate with both polarizers removed. Give the latent rates independent Beta priors and use Gaussian measurement errors for the tabulated estimates. This uses the published marginal errors and neglects any covariance from the shared normalization. The comparison with the local bound of zero uses the experiment's supplementary assumption about detection.
 

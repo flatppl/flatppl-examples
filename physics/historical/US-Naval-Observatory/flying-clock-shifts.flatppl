@@ -14,7 +14,7 @@ Hafele and Keating (1972). [Observed Relativistic Time Gains](https://download.i
 | Westward mean, `west_shift_ns` | $273$ ns | Observation Table 1 |
 | Eastward and westward clock scatter | $10$, $7$ ns | Observation Table 1, reported standard deviations |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the four per-clock shifts for each trip. Hafele and Keating obtained
    these shifts by correcting each clock's rate changes and extrapolating

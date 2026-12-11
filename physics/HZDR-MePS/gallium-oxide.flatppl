@@ -16,7 +16,7 @@ Bektas et al. (2026). [Defect Analysis of the $\beta$– to $\gamma$–Ga$_2$O$_
 | Long lifetime at 3.5 × 10¹⁶ cm⁻² | ≈402 ps | Fig. 4(a), 6 keV |
 | Short fraction at 3.5 × 10¹⁶ cm⁻² | ≈0.79 | Fig. 4(b), 6 keV |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the released reference and both irradiated 6 keV spectra jointly. Each
 spectrum has its own two lifetimes, mixing fraction and time origin. The

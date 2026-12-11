@@ -1,57 +1,18 @@
 %%%
-# Daya Bay detector-summed oscillation fit
+# Daya Bay detector-summed fit
 
-Fit the energy spectra of 5,546,118 inverse-beta-decay candidates in eight
-detectors. Each spectrum has 26 prompt-energy bins and combines the periods
-in which the detector operated. The fit has 173 physical parameters.
-
-## Fit statistic
-
-The target has log density $-\chi^2/2$, where $\chi^2$ is the released combined
-Neyman–Pearson (CNP) statistic plus correlated Gaussian pull penalties. This
-is a fit criterion. The CNP term approximates a count-likelihood deviance.
-The [released analysis recipe](https://github.com/dagflow-team/dayabay-analysis/blob/main/scripts/fit_dayabay_iminuit_data.sh)
-selects `full.pull.chi2cnp` and eight detector spectra. Its
-[archived minimum](https://github.com/dagflow-team/dayabay-analysis/blob/main/results/fits/fit-real-syst-chi2cnp-free_spectrum_shape-constrained_pull_all.yaml)
-has $\chi^2=198.30763$, $\sin^2(2\theta_{13})=0.0852814$ and
-$\Delta m^2_{32}=0.00247437\,\mathrm{eV}^2$ for normal ordering.
-The [2023 publication](https://doi.org/10.1103/PhysRevLett.130.161802)
-uses Method B with a Geant4-based detector response, fits 21 detector-period
-spectra, and reports $559/517$ for its minimum
-$\chi^2$ and degrees of freedom.
-
-## Coordinates
-
-`theta` follows the reference fit's `names` order, also recorded in
-`detector-inputs.json`. Entries 1–2 are the mixing amplitude and mass
-splitting, and 3–21 are free logarithmic reactor-spectrum corrections.
-The 152 constrained coordinates are the solar oscillation parameters
-(22–23), detector response and efficiency (24–54), reactor inputs
-(55–112), and background rates (113–173). `fit_target_input` holds
-their nominal values. Evaluate `nominal_chi_squared` to obtain 25540.46045.
-Use `chi_squared(theta)` to score another physical parameter vector.
-
-## Playground
-
-Select `nominal_chi_squared` for a deterministic check. Use double precision
-to compare fit-statistic values with the reference implementation.
-
-The free mass splitting enters through bounded oscillation probabilities and
-has no pull penalty. Integrating the fit weight over its unbounded range
-gives infinite mass. NUTS can exercise the score and gradient locally, but
-its draws have no posterior probability interpretation.
-
-The [Daya Bay Collaboration data release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
-supplies the observations and inputs under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The two preparation scripts extract the fixed response and quadrature inputs
-from [dayabay-model v1.8.4](https://github.com/dagflow-team/dayabay-model/tree/v1.8.4).
+The [full Bayesian reinterpretation](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post) includes the Poisson posterior and both reference χ² values.
+Existing links to `fit_target` evaluate the released CNP fit weight. Use `Pi_post` for posterior samples.
 %%%
 flatppl_compat = "0.1"
-reactor = load_module("reactor-prediction.flatppl")
-detector = load_module("detector-response.flatppl")
-chi_squared = theta -> detector.cnp(detector.expected_counts(theta, reactor.raw_spectra(theta))) + detector.pull_penalty(theta)
-log_fit = theta -> -0.5 * chi_squared(theta)
+model = load_module("full/reactor-oscillation.flatppl")
+Pi_post = model.Pi_post
+Pi_post_domain = model.Pi_post_domain
+Pi_post_input = model.Pi_post_input
+chi_squared = model.chi_squared
+nominal_chi_squared = model.nominal_chi_squared
+fitted_chi_squared = model.fitted_chi_squared
+log_fit(theta) = -0.5 * chi_squared(theta)
 fit_target_domain = cartpow(reals, 173)
 fit_target = logweighted(log_fit, Lebesgue(fit_target_domain))
-fit_target_input = detector.data.nominal
-nominal_chi_squared = chi_squared(fit_target_input)
+fit_target_input = model.nominal_parameters

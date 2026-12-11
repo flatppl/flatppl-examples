@@ -12,7 +12,7 @@ ALEPH Collaboration (1989). [Determination of the Number of Light Neutrino Speci
 | --- | ---: | --- |
 | Effective number of light neutrinos, `light_neutrinos` | $3.27\pm0.30$ | Section 5, Eq. (5) |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the seven measured hadronic cross sections and their quoted
    errors from the track selection. The two selections overlap by 95%.

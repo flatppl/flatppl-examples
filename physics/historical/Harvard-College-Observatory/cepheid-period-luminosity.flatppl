@@ -11,7 +11,7 @@ Leavitt (1912), communicated by Pickering. [Periods of 25 Variable Stars in the 
 | --- | ---: | --- |
 | `slope_mag_per_decade` | About $-2.1$ magnitudes per decade of period | p. 2, reciprocal of the quoted 0.48 |
 
-## Analysis
+## Bayesian reinterpretation
 
 1. Use the periods and the photographic magnitudes at maximum and minimum
    brightness for all 25 stars. [Table I](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L#page=2)

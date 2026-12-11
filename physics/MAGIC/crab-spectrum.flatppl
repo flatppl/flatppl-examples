@@ -15,7 +15,7 @@ MAGIC Collaboration (2024). [Standardised formats and open-source analysis tools
 | Photon `index` at 1 TeV | $2.60\pm0.10$ | Nigro et al., Table 2, MAGIC only |
 | `curvature` in the natural-log convention | $0.191\pm0.048$ | Nigro et al., Table 2, divided by $\ln 10$ |
 
-## Model
+## Bayesian reinterpretation
 
 The Bayesian fit uses the log-parabola and ON/OFF likelihood in MAGIC
 Eqs. (2)–(4). The OFF counts constrain a separate background rate for

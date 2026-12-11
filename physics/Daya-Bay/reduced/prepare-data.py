@@ -1,4 +1,8 @@
-"""Export the fixed response from dayabay-model 1.8.4 and analysis data 1.0.0."""
+"""Export calibration matrices for the reduced fit from dayabay-model 1.8.4.
+
+The measured spectra enter the FlatPPL model separately. Source, Daya Bay
+Collaboration, full data release v1.0.0, https://doi.org/10.5281/zenodo.17587229.
+"""
 
 import json
 from pathlib import Path
@@ -13,13 +17,12 @@ from scipy.linalg import cholesky, solve_triangular
 def build_data():
     storage = model_dayabay().storage
     prediction = storage["outputs.eventscount.final.concatenated.selected"]
-    counts = storage["outputs.data.real.concatenated.selected"].data.copy()
     nominal = prediction.data.copy()
     systematic = storage["outputs.covariance.covmat_syst.sum"].data.copy()
 
     # Linearize the 19 log flux corrections at the nominal prediction.
     flux_step = 0.001
-    flux_response = np.empty((len(counts), 19))
+    flux_response = np.empty((len(nominal), 19))
     for index in range(19):
         parameter = storage[f"parameters.all.neutrino_per_fission_factor.spec_scale_{index:02}"]
         parameter.value = flux_step
@@ -58,25 +61,25 @@ def build_data():
         lower=True,
     )
     whitened_templates = solve_triangular(lower, templates, lower=True)
-    whitened_counts = solve_triangular(lower, counts - no_oscillation, lower=True)
     # Components orthogonal to the templates contribute a constant likelihood.
     basis, response = np.linalg.qr(whitened_templates)
     signs = np.sign(np.diag(response))
-    observations = signs * (basis.T @ whitened_counts)
+    projection = solve_triangular(lower.T, basis * signs, lower=False).T
     response = signs[:, None] * response
 
-    return counts.astype(int), observations, response
+    return no_oscillation, projection, response
 
 
 if __name__ == "__main__":
-    counts, observations, response = build_data()
-    count_rows = ",\n    ".join(", ".join(map(str, row)) for row in counts.reshape(-1, 26))
-    response_rows = ",\n    ".join(json.dumps(row.tolist()) for row in response)
+    reference, projection, response = build_data()
+    def matrix_rows(matrix):
+        return ",\n    ".join(json.dumps(row.tolist()) for row in matrix)
+
     text = (
         "{\n"
-        f'  "counts": [\n    {count_rows}\n  ],\n'
-        f'  "projected_counts": {json.dumps(observations.tolist())},\n'
-        f'  "projected_response": [\n    {response_rows}\n  ]\n'
+        f'  "unoscillated": {json.dumps(reference.tolist())},\n'
+        f'  "projection": [\n    {matrix_rows(projection)}\n  ],\n'
+        f'  "projected_response": [\n    {matrix_rows(response)}\n  ]\n'
         "}\n"
     )
-    Path(__file__).with_name("data.json").write_text(text, encoding="utf-8")
+    Path(__file__).with_name("response.json").write_text(text, encoding="utf-8")

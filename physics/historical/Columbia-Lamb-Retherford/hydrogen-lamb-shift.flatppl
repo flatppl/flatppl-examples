@@ -11,7 +11,7 @@ Lamb and Retherford (1947). [Fine Structure of the Hydrogen Atom by a Microwave 
 | --- | ---: | --- |
 | Upward shift of the hydrogen $2S_{1/2}$ level relative to $2P_{1/2}$, `lamb_shift_mhz` | About 1,000 MHz | Fig. 2 and text |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the fourteen measured resonance markers from Fig. 2. Compute the three Zeeman branches from the spin-orbit and magnetic terms, using the paper's $2P$ fine-structure separation of 0.365 cm$^{-1}$. Fit a shared shift of the metastable $2S_{1/2}$ level. A common residual scale absorbs the digitization, line-center uncertainty and field calibration.
 

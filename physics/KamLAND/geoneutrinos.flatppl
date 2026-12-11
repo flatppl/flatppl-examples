@@ -13,7 +13,7 @@ Abe et al. (KamLAND Collaboration, 2022). [Abundances of uranium and thorium ele
 | `thorium_events` from thorium-232 | $58^{+25}_{-24}$ | Best-fit paragraph accompanying Fig. 1(g) |
 | `total_geoneutrinos` with free uranium and thorium yields | $174^{+31}_{-29}$ | Results, total from the free-yield fit |
 
-## Model
+## Bayesian reinterpretation
 
 The fit uses the three released prompt-energy spectra in Fig. 1(b–d).
 The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper

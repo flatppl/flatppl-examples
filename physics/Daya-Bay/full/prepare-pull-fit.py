@@ -1,4 +1,4 @@
-"""Generate detector, background and pull inputs for the detector-summed CNP fit.
+"""Generate fixed detector, background and pull inputs for the full model.
 
 Use dayabay-model 1.8.4 with dayabay-data-official 1.0.1 (dataset v1.0.0).
 The release data are by the Daya Bay Collaboration, CC BY 4.0.
@@ -94,7 +94,6 @@ def prepare_inputs(model):
         "nominal": nominal,
         "pull_scale": scales,
         "whitener": whitener,
-        "observed": outputs["data.real.concatenated.selected"].data.astype(int),
         "background": baseline,
         "background_response": np.array(response).T,
         "edges": edges,
@@ -104,7 +103,6 @@ def prepare_inputs(model):
         "scintillator_curves": curves,
         "segment_bin": source_bin + 1,
         "segment_fraction": np.diff(segment_edges) / np.diff(edges)[source_bin],
-        "rebin": outputs["detector.rebin.matrix_ibd"].data.toarray(),
     }
 
 
@@ -116,7 +114,7 @@ if __name__ == "__main__":
         "doi": "https://doi.org/10.5281/zenodo.17587229",
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "model": "https://pypi.org/project/dayabay-model/1.8.4/",
-        "modifications": "Period-summed counts, affine background templates, pull transform, and segmented calibration curves",
+        "modifications": "Affine background templates, pull transform, and segmented calibration curves",
     }
     output = Path(__file__).with_name("detector-inputs.json")
     with output.open("w", encoding="utf-8") as stream:

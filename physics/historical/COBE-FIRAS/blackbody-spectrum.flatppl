@@ -12,7 +12,7 @@ Fixsen et al. (1996). [The Cosmic Microwave Background Spectrum from the Full CO
 | CMB color temperature from the shape of the dipole, `temperature_k` | 2.717 ± 0.007 K | Table 2 and §5.2 |
 | Dipole amplitude at a fixed 2.728 K, `fixed_temperature_dipole_amplitude_mk` | 3.372 ± 0.007 mK, 95% CL | Table 2 and §5.2 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the measured dipole spectrum and channel errors in Table 3 with the derivative of the Planck spectrum. Use the channel correlations from §3.3 and infer the color temperature and amplitude jointly. Add a Gaussian 6 mK shift to the fitted temperature to represent sensitivity to the Galactic mask.
 

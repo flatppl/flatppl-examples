@@ -12,7 +12,7 @@ Perlmutter et al. (1999). [Measurements of Ω and Λ from 42 High-Redshift Super
 | Flat-universe matter density `omega_m` | $0.28^{+0.09}_{-0.08}$, statistical | Table 3, fit C |
 | Flat-universe vacuum density `omega_lambda` | $0.72^{+0.08}_{-0.09}$, statistical | Fig. 2 and Table 3 |
 
-## Model
+## Bayesian reinterpretation
 
 Use the redshifts, corrected magnitudes and statistical errors for the 56 objects in fit C. Fix the published stretch correction and infer a common magnitude intercept. Integrate the flat ΛCDM luminosity distance with 16-point Gauss–Legendre quadrature. The released errors include intrinsic scatter and peculiar velocities.
 

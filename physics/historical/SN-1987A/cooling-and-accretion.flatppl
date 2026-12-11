@@ -16,7 +16,7 @@ Loredo and Lamb (2002). [Bayesian Analysis of Neutrinos Observed from Supernova 
 | `neutrinosphere_radius_km` | 18.0 km | Table V |
 | `binding_energy_1e53_erg` | 3.08 | Table V |
 
-## Model
+## Bayesian reinterpretation
 
 Share the 29 events and the analytic detector response of [Vissani (2015)](https://arxiv.org/abs/1409.4710) with the exponential cooling example. Use the paper's displaced power law with exponent one and its truncated accretion response. Fix the accreted mass factor to 0.5 as in Table V. Fit positive temperatures, timescales and cooling normalization. Use zero time offsets and negligible neutrino mass.
 

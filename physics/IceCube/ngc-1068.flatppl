@@ -21,7 +21,7 @@ source analyses with 10 years of IceCube public data](https://pos.sissa.it/444/1
 The public fit uses the released response and event selection.
 [SkyLLH reference test](https://github.com/icecube/skyllh/blob/bb24a761aec6cdd5825d837c395e2663c1b40dcc/tests/publicdata_ps/test_time_integrated_ps_dr1.py)
 
-## Model
+## Bayesian reinterpretation
 
 The position is fixed at right ascension 40.67 degrees and declination
 −0.01 degrees. Each track contributes an unbinned mixture of atmospheric

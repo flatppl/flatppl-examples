@@ -12,7 +12,7 @@ Rubens and Kurlbaum (1900). *Über die Emission langwelliger Wärmestrahlen durc
 | Normalized deflection at 85 K, `deflection_85k` | −20.6 observed, −21.9 Planck, −107.5 Wien | Table II, p. 348 |
 | Normalized deflection at 1773 K, `deflection_1773k` | 196.8 observed, 200 Planck, 147.5 Wien | Table II, p. 348 |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the tabulated 51.2 μm rock-salt curve. Calculate both radiation laws at the paper's normalization of zero at 293 K and 132 divisions at 1273 K. Fit an unrestricted departure along the difference between the two curves. A value of zero gives Planck's law and one gives Wien's. Infer the effective scatter across the reduced values and omit the two fixed normalization rows.
 

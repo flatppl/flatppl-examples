@@ -13,7 +13,7 @@ Chadwick (1932). [The existence of a neutron](https://www.cloudylabs.fr/wp/wp-co
 | Maximum proton recoil speed | $3.3\times10^9$ cm/s | p. 698 |
 | Maximum nitrogen recoil speed | $4.7\times10^8$ cm/s | p. 698 |
 
-## Model
+## Bayesian reinterpretation
 
 Infer the neutron mass and incident speed from Chadwick's two reported recoil endpoints. For a target of mass $m$, a head-on elastic collision gives a maximum recoil speed of $2Mv/(M+m)$. Use target masses of 1 and 14 in proton units. Use the paper's approximate 10% nitrogen endpoint error as a standard deviation and assume 3% for the proton endpoint.
 

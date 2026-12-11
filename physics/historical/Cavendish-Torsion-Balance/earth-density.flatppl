@@ -12,7 +12,7 @@ Cavendish (1798). [Experiments to determine the Density of the Earth](https://do
 | Earth density relative to water, `earth_density_ratio` | 5.48 as printed | Page 521 |
 | Recomputed mean of the same observations | 5.448 | Page 520, density column |
 
-## Model
+## Bayesian reinterpretation
 
 Use all 29 determinations from the torsion balance designed by John Michell and operated by Henry Cavendish. Fit one mean with separate measurement scatter before and after the suspension wire changed. Treat the determinations as independent given the mean and scatters. The printed conclusion contains an arithmetic error.
 

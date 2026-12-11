@@ -13,7 +13,7 @@ SNO Collaboration (2002). [Direct Evidence for Neutrino Flavor Transformation fr
 | Non-electron active flux, `non_electron_flux` | $3.41^{+0.66}_{-0.64}$ | Fig. 3 and text |
 | Total active flux, `total_active_flux` | $5.09^{+0.44}_{-0.43}\,_{\rm stat}{}^{+0.46}_{-0.43}\,_{\rm syst}$ | Neutral-current result |
 
-## Model
+## Bayesian reinterpretation
 
 Use the published charged-current, elastic-scattering and neutral-current flux estimates at the 5 MeV threshold. Retain the assumed boron-8 spectrum. Apply the statistical correlations from [Poon (2003), Table 1](https://arxiv.org/abs/hep-ex/0312002). Symmetrize the quoted errors and approximate the systematic errors as independent across the three estimates. The elastic-scattering channel sees non-electron flux with 0.154 times the electron-flavor sensitivity.
 

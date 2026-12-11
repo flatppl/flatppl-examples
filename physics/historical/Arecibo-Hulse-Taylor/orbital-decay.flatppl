@@ -12,7 +12,7 @@ Taylor and Weisberg (1989). [Further experimental tests of relativistic gravity 
 | Orbital period derivative in units of $10^{-12}$, `period_derivative_1e12` | $-2.427\pm0.026$ | Table 5, DD(1) fit |
 | Observed decay divided by the GR prediction, `decay_ratio` | $1.010\pm0.011$ | Eq. (27) |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the 19 local periastron times and their errors from Table 6. The elapsed time after $N$ orbits is $P_b N + \tfrac12 P_b\dot P_b N^2$. Infer the intercept, period correction and quadratic term. Use the Table 4 period to assign orbit numbers and $-2.40216\times10^{-12}$ as the GR reference. The data are the paper's local timing solutions with other parameters held fixed.
 

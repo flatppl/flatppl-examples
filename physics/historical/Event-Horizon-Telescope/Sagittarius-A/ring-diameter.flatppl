@@ -15,7 +15,7 @@ Event Horizon Telescope Collaboration (2022). [First Sagittarius A* Event Horizo
 
 Values are read from the one-dimensional marginals. The paper's combined estimate from many snapshots, full-track fits and images is $51.8 \pm 2.3$ µas (§8.3).
 
-## Model
+## Bayesian reinterpretation
 
 Fit the April 7 HOPS low-band 120-second snapshot starting at 12.65 h UTC,
 as stated in Figure 33. Coherently average the released complex

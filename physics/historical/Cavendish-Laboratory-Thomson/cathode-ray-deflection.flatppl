@@ -12,7 +12,7 @@ J. J. Thomson (1897). [Cathode Rays](https://doi.org/10.1080/14786449708621070).
 | Crossed-field mass-to-charge ratio, `mass_per_charge_1e11` | 1.1 to 1.5 in units of $10^{-11}$ kg/C | Seven determinations on p. 310 |
 | Mean of the reported ratios | 1.286 in the same units | Arithmetic mean of the seven determinations |
 
-## Model
+## Bayesian reinterpretation
 
 Fit the seven listed mass-to-charge estimates from balancing magnetic and electric deflections. Convert the electromagnetic CGS units to SI. Use a common ratio and infer an effective measurement scatter. Thomson noted an uncorrected magnetic-field effect outside the plates. This posterior describes the historical apparatus and the selected crossed-field method.
 

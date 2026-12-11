@@ -13,7 +13,7 @@ Reines, Cowan, Harrison, McGuire and Kruse (1960). [Detection of the Free Antine
 | `bottom_signal_per_hour` | $1.24\pm0.12$ | Table II and nearby text |
 | `total_signal_per_hour` | $3.0$ | Abstract |
 
-## Model
+## Bayesian reinterpretation
 
 The early windows contain signal, correlated background and accidental coincidences. Each detector shares its correlated background between reactor states. The late windows measure accidental coincidences for each run. Independent exponential priors describe positive rates.
 

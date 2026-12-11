@@ -14,7 +14,7 @@ Wicks et al. (2013). [Alignment and scaling of large-scale fluctuations in solar
 | Velocity inertial-range spectral index, `velocity_spectral_index` | About $3/2$ | Fig. 1 and text |
 | Magnetic structure-function slope at long lags, `magnetic_long_slope` | Near zero | Fig. 1 and text |
 
-## Model
+## Bayesian reinterpretation
 
 Form second-order structure functions perpendicular to the local mean magnetic field, following Eqs. 1–4. Convert the field to Alfvén-speed units using the measured proton density.
 

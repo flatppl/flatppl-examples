@@ -12,7 +12,7 @@ KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days
 | Signed mass-squared best fit | $-0.14^{+0.13}_{-0.15}$ eV² | Results, full-window combined fit |
 | 90% Lokhov–Tkachov upper limit | $<0.45$ eV | Results and Supplementary Fig. 18 |
 
-## Model
+## Bayesian reinterpretation
 
 The Poisson fit uses 5.36 million electrons from all seven run configurations.
 It sums detector patches at each voltage and uses the 18 eV window below

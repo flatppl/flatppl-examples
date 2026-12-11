@@ -11,7 +11,7 @@ Mössbauer (1959). [Kernresonanzabsorption von γ-Strahlung in Ir191](https://do
 | --- | ---: | --- |
 | Natural linewidth of the 129 keV transition, `natural_linewidth_microev` | $4.6\pm0.6$ μeV | Page 215 and Fig. 3 |
 
-## Model
+## Bayesian reinterpretation
 
 Digitize the relative count rates and error bars at 88 K from Fig. 3, reproduced in [Principi (2020), Fig. 5(b)](https://doi.org/10.3390/met10080992). Use the finite-thickness transmission law of Eq. (10) with equal natural emission and absorption linewidths. Fit an effective optical depth with a broad prior on its logarithm. A constant baseline and separate dip depth account for the platinum reference and nonresonant counts.
 

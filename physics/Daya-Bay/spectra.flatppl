@@ -1,0 +1,93 @@
+%%%
+# Daya Bay measured prompt-energy spectra
+
+The [Daya Bay Collaboration release, v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+provides the measurements under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The collaboration also publishes the individual IBD candidates. Its analysis
+dataset contains the prompt-energy histograms used here. Each detector-period
+column of `prompt-spectra.wsv` gives the original count in every 0.05 MeV bin. For example, AD11_6AD
+is the N column of `tsv/dayabay_dataset/dayabay_ibd_spectra_6AD.tsv/ibd_spectrum_AD11.tsv.bz2`.
+The other columns follow the same naming convention and share both energy
+edges. `prepare-spectra.py` combines the tables and copies the released
+`tsv/parameters/final_erec_bin_edges.tsv` as `analysis-edges.wsv`.
+
+The [reference calculation](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L3122-L3175)
+sums whole fine bins between each pair of analysis edges. The fit counts
+are ordered by detector, then operating period (6AD, 8AD, 7AD when active),
+then reconstructed prompt energy. The [oscillation measurement](https://doi.org/10.1103/PhysRevLett.130.161802) describes the candidate selection and fit.
+%%%
+flatppl_compat = "0.1"
+fine = load_data(
+  "prompt-spectra.wsv",
+  cartpow(
+    cartprod(
+      E_min_MeV = nonnegreals,
+      E_max_MeV = posreals,
+      AD11_6AD = nonnegintegers,
+      AD11_8AD = nonnegintegers,
+      AD12_6AD = nonnegintegers,
+      AD12_8AD = nonnegintegers,
+      AD12_7AD = nonnegintegers,
+      AD21_6AD = nonnegintegers,
+      AD21_8AD = nonnegintegers,
+      AD21_7AD = nonnegintegers,
+      AD22_8AD = nonnegintegers,
+      AD22_7AD = nonnegintegers,
+      AD31_6AD = nonnegintegers,
+      AD31_8AD = nonnegintegers,
+      AD31_7AD = nonnegintegers,
+      AD32_6AD = nonnegintegers,
+      AD32_8AD = nonnegintegers,
+      AD32_7AD = nonnegintegers,
+      AD33_6AD = nonnegintegers,
+      AD33_8AD = nonnegintegers,
+      AD33_7AD = nonnegintegers,
+      AD34_8AD = nonnegintegers,
+      AD34_7AD = nonnegintegers,
+    ),
+    240,
+  ),
+)
+analysis_edges = load_data("analysis-edges.wsv", cartpow(reals, 27))
+bins = indicesof(ones(26))
+lower = addaxes(analysis_edges[bins], 0, 1)
+upper = addaxes(analysis_edges[bins .+ 1], 0, 1)
+rebin = ifelse.(
+  lower .<= addaxes(fine.E_min_MeV, 1, 0) .&& addaxes(fine.E_max_MeV, 1, 0) .<= upper,
+  1,
+  0,
+)
+counts = n -> rebin * n
+detector_period_counts = cat(
+  counts(fine.AD11_6AD),
+  counts(fine.AD11_8AD),
+  counts(fine.AD12_6AD),
+  counts(fine.AD12_8AD),
+  counts(fine.AD12_7AD),
+  counts(fine.AD21_6AD),
+  counts(fine.AD21_8AD),
+  counts(fine.AD21_7AD),
+  counts(fine.AD22_8AD),
+  counts(fine.AD22_7AD),
+  counts(fine.AD31_6AD),
+  counts(fine.AD31_8AD),
+  counts(fine.AD31_7AD),
+  counts(fine.AD32_6AD),
+  counts(fine.AD32_8AD),
+  counts(fine.AD32_7AD),
+  counts(fine.AD33_6AD),
+  counts(fine.AD33_8AD),
+  counts(fine.AD33_7AD),
+  counts(fine.AD34_8AD),
+  counts(fine.AD34_7AD),
+)
+detector_counts = cat(
+  counts(fine.AD11_6AD + fine.AD11_8AD),
+  counts(fine.AD12_6AD + fine.AD12_8AD + fine.AD12_7AD),
+  counts(fine.AD21_6AD + fine.AD21_8AD + fine.AD21_7AD),
+  counts(fine.AD22_8AD + fine.AD22_7AD),
+  counts(fine.AD31_6AD + fine.AD31_8AD + fine.AD31_7AD),
+  counts(fine.AD32_6AD + fine.AD32_8AD + fine.AD32_7AD),
+  counts(fine.AD33_6AD + fine.AD33_8AD + fine.AD33_7AD),
+  counts(fine.AD34_8AD + fine.AD34_7AD),
+)

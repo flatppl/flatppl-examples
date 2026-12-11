@@ -13,7 +13,7 @@ COMPASS Collaboration (2021). [Triangle Singularity as the Origin of the $a_1(14
 | $f_0\pi$ P-wave phase relative to $\rho\pi$ S-wave | Phase curve in the lowest $t^\prime$ bin | Fig. 2(b) |
 | Reduced weighted residual sum, triangle / Breit–Wigner | 4.8 / 5.2 | Fit-quality discussion after Eq. (2) |
 
-## Model
+## Bayesian reinterpretation
 
 The fit uses the released transition amplitudes and their full within-bin
 covariance in the lowest $t^\prime$ bin. It compares a fixed-mass scalar

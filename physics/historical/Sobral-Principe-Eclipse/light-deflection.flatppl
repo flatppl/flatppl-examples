@@ -13,7 +13,7 @@ Dyson, Eddington and Davidson (1920). [A determination of the deflection of ligh
 | Solar-limb deflection from Príncipe, `principe_deflection_arcsec` | 1.61 ± 0.30 arcsec, probable error | §37 |
 | General-relativistic prediction | 1.75 arcsec | p. 291 |
 
-## Model
+## Bayesian reinterpretation
 
 For Sobral, contrast the mean eclipse and comparison positions of each of the seven stars from Table II. Fit scale, translation and orientation terms separately in the two coordinates, using the deflection factors on p. 304. For Príncipe, use the final declination residuals for plates X and W on pp. 323–325. Average each plate's two comparisons and retain the published check-plate reduction and −0.04 arcsec correction. Fit a separate deflection for each instrument. The quoted historical probable errors enclose the middle half of a Gaussian error distribution.
 
