@@ -7,9 +7,7 @@ The model adds 22 species with no detections to estimate regional richness.
 
 Each species has its own occupancy and detection probabilities. Their log
 odds have correlated Normal effects. The posterior uses the original
-posteriorDB `butterfly-multi_occupancy` counts. For each observed species,
-the number of sites with detections and the total number of detections
-suffice to score all the visits.
+posteriorDB `butterfly-multi_occupancy` counts.
 %%%
 flatppl_compat = "0.1"
 
@@ -18,14 +16,8 @@ J = 20
 K = 18
 S = 50
 data = load_data("data/butterfly.json", cartprod(X = cartpow(nonnegintegers, [n, J])))
-surveys = table(
-    positive_sites = aggregate(sum, [.i], ifelse(data.X[.i, .j] > 0, 1, 0)),
-    detections = aggregate(sum, [.i], data.X[.i, .j]))
-log_choose(x) = loggamma(K + 1) - loggamma(x + 1) - loggamma(K - x + 1)
-log_factors = log_choose.(data.X)
-log_count_factor = sum(aggregate(sum, [.i], log_factors[.i, .j]))
-seen = indicesof(zeros(n))
-unseen = n .+ indicesof(zeros(S - n))
+observed(i) = data.X[i, :]
+counts = cat(observed.(indicesof(zeros(n))), fill(fill(0, J), S - n))
 
 # Two independent Normal effects give each species correlated log odds.
 alpha ~ Cauchy(0, 2.5)
@@ -36,23 +28,23 @@ sigma_uv ~ iid(normalize(truncate(Cauchy(0, 2.5), interval(0, inf))), 2)
 z_occ ~ iid(Normal(0, 1), S)
 z_det ~ iid(Normal(0, 1), S)
 correlation(u) = 2 * u - 1
-occupancy(p) = p.alpha .+ p.sigma_uv[1] .* p.z_occ
 mix_effects(rho, a, b) = rho .* a .+ sqrt(1 - rho^2) .* b
-detection(p) = p.beta .+ p.sigma_uv[2] .* mix_effects(correlation(p.rho01), p.z_occ, p.z_det)
+occ = alpha .+ sigma_uv[1] .* z_occ
+det = beta .+ sigma_uv[2] .* mix_effects(correlation(rho01), z_occ, z_det)
+
+# Site occupancy varies by site. Regional presence applies to all J sites at once.
+site(o, theta) = normalize(superpose(
+    weighted(invlogit(o), Binomial(K, theta)), weighted(invlogit(-o), Dirac(0))))
+species(o, theta, omega) = normalize(superpose(
+    weighted(omega, iid(site(o, theta), J)), weighted(1 - omega, Dirac(fill(0, J)))))
+detections ~ species.(occ, invlogit.(det), Omega)
+
 Pi_prior = lawof(record(alpha = alpha, beta = beta, Omega = Omega, rho01 = rho01,
     sigma_uv = sigma_uv, z_occ = z_occ, z_det = z_det))
 
-# Zero detections mean either an empty site or K missed visits to an occupied site.
-log_zero(occ, det) = logaddexp(-softplus(occ), -softplus(-occ) - K * softplus(det))
-log_seen(occ, det, sites, hits) = -sites * softplus(-occ) - hits * softplus(-det) -
-    (K * sites - hits) * softplus(det) + (J - sites) * log_zero(occ, det)
-log_unseen(occ, det, omega) = logaddexp(log1p(-omega), log(omega) + J * log_zero(occ, det))
-log_counts(occ, det, omega) = log_count_factor + n * log(omega) +
-    sum(log_seen.(occ[seen], det[seen], surveys.positive_sites, surveys.detections)) +
-    sum(log_unseen.(occ[unseen], det[unseen], omega))
-log_surveys(p) = log_counts(occupancy(p), detection(p), p.Omega)
-
-Pi_post = logweighted(log_surveys, Pi_prior)
+K_model = kernelof(detections, alpha, beta, Omega, rho01, sigma_uv, z_occ, z_det)
+L = likelihoodof(K_model, counts)
+Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(alpha = reals, beta = reals, Omega = unitinterval, rho01 = unitinterval,
     sigma_uv = cartpow(posreals, 2), z_occ = cartpow(reals, S), z_det = cartpow(reals, S))
 Pi_post_input = record(alpha = 1.19, beta = -1.79, Omega = 0.551, rho01 = 0.913,

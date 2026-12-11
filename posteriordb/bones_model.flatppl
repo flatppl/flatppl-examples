@@ -6,7 +6,7 @@ children have a skeletal age theta with a Normal(0, 36) prior. Indicator j
 has ncat[j] ordered grades, and a grade above k has probability
 invlogit(delta[j] * (theta - gamma[j, k])), so grade k has the difference of
 two neighbouring cumulative probabilities. A grade of -1 is missing and
-contributes nothing. The 422 observed grades are scored directly in log space.
+contributes nothing. The likelihood uses the 422 observed grades.
 %%%
 flatppl_compat = "0.1"
 
@@ -22,30 +22,32 @@ grade_at(c) = data.grade[child_of(c), item_of(c)]
 cells = indicesof(zeros(nChild * nInd))
 observations = table(child = child_of.(cells), indicator = item_of.(cells), grade = grade_at.(cells))
 
-% Use valid threshold indices even for the first and last grades.
-categories = data.ncat[observations.indicator]
-observed = observations.grade .!= -1
-grade = max.(1, observations.grade)
-left = max.(1, grade .- 1)
-right = min.(grade, categories .- 1)
-discrimination = data.delta[observations.indicator]
-choose_threshold(k, a, b, c, d) = ifelse(k == 1, a, ifelse(k == 2, b, ifelse(k == 3, c, d)))
-threshold(indices) = choose_threshold.(indices, data.gamma[observations.indicator, 1],
-    data.gamma[observations.indicator, 2], data.gamma[observations.indicator, 3], data.gamma[observations.indicator, 4])
-threshold_left = threshold(left)
-threshold_right = threshold(right)
-interior = land.(grade .> 1, grade .< categories)
-logit_gap = ifelse.(interior, discrimination .* (threshold_left .- threshold_right), -1.0)
-
-% The middle grades are the difference of two logistic probabilities.
-log_grade(t, d, lo, hi, gap, grade, n) = ifelse(grade == 1, -softplus(d * (t - hi)),
-    ifelse(grade == n, -softplus(-d * (t - lo)),
-        -softplus(-d * (t - lo)) - softplus(d * (t - hi)) + log1mexp(gap)))
-log_likelihood(p) = sum(ifelse.(observed, log_grade.(p.theta[observations.child], discrimination, threshold_left,
-    threshold_right, logit_gap, grade, categories), 0.0))
-
 theta ~ iid(Normal(0, 36), nChild)
+
+# Pad each indicator to five grades. Missing grades use a unit mass on category 1.
+n = ifelse.(observations.grade .== -1, 1, data.ncat[observations.indicator])
+t = theta[observations.child]
+d = data.delta[observations.indicator]
+g1 = data.gamma[observations.indicator, 1]
+g2 = data.gamma[observations.indicator, 2]
+g3 = data.gamma[observations.indicator, 3]
+g4 = data.gamma[observations.indicator, 4]
+
+% Factor the difference of two logistic probabilities to avoid cancellation.
+interior(t, d, lo, hi) = invlogit(d * (t - lo)) * invlogit(d * (hi - t)) * (-expm1(d * (lo - hi)))
+cell(t, d, lo, hi, k, n) = ifelse(k < n, interior(t, d, lo, hi),
+    ifelse(k == n, invlogit(d * (t - lo)), 0.0))
+p1 = ifelse.(n .== 1, 1.0, invlogit.(d .* (g1 .- t)))
+p2 = cell.(t, d, g1, g2, 2, n)
+p3 = cell.(t, d, g2, g3, 3, n)
+p4 = cell.(t, d, g3, g4, 4, n)
+p5 = ifelse.(n .== 5, invlogit.(d .* (t .- g4)), 0.0)
+grade_law(a, b, c, d, e) = Categorical([a, b, c, d, e])
+grade ~ grade_law.(p1, p2, p3, p4, p5)
+
 Pi_prior = lawof(record(theta = theta))
-Pi_post = logweighted(log_likelihood, Pi_prior)
+K_model = kernelof(grade, theta)
+L = likelihoodof(K_model, max.(1, observations.grade))
+Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(theta = cartpow(reals, 13))
 Pi_post_input = record(theta = [0.229, 1.57, 1.88, 3.33, 5.21, 6.37, 6.55, 10.3, 7.91, 11.1, 10.9, 16.1, 17.0])
