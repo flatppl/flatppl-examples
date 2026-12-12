@@ -24,7 +24,7 @@ At the archived fit, the CNP bin term is 194.167, the Poisson deviance is 194.15
 The [published analysis](https://doi.org/10.1103/PhysRevLett.130.161802) fits 21 detector-period spectra and reports $\chi^2/\mathrm{ndf}=559/517$.
 
 Select `Pi_post` and choose **NUTS**. In the sampler settings, select **Poisson Fisher**.
-The sampler uses the archived fit in `Pi_post_input` to estimate the metric and starts each chain nearby.
+The archived fit in `Pi_post_input` provides a reference point for evaluating the posterior.
 The [two-parameter model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post) provides a faster playground fit.
 %%%
 flatppl_compat = "0.1"
