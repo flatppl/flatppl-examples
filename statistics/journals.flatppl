@@ -6,14 +6,16 @@ Does a journal receive more citations from its peers than it gives them?
 condition on the total citations between each pair. A citation counts
 as a win for the cited journal. Biometrika sets the reference level.
 
-| Parameter | Journal | Published log ability at the likelihood maximum |
-| --- | --- | ---: |
-| `ability[1]` | Communications in Statistics | −2.9491 |
-| `ability[2]` | Journal of the American Statistical Association | −0.4796 |
-| `ability[3]` | Journal of the Royal Statistical Society, Series B | 0.2690 |
+Sample `Pi_post` and compare mean log abilities with the published
+maximum likelihood estimates. The standard errors come from a binomial
+fit to the six pairs. Weak Normal priors allow small differences.
+`relative_odds` gives the corresponding odds ratios.
 
-Sample `Pi_post` for posterior uncertainty under weak Normal priors.
-`relative_odds` compares each journal with Biometrika.
+| Variable | Journal | Likelihood estimate ± SE |
+| --- | --- | ---: |
+| `ability[1]` | Communications in Statistics | −2.9491 ± 0.1025 |
+| `ability[2]` | Journal of the American Statistical Association | −0.4796 ± 0.0606 |
+| `ability[3]` | Journal of the Royal Statistical Society, Series B | 0.2690 ± 0.0708 |
 %%%
 flatppl_compat = "0.1"
 

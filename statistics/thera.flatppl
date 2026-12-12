@@ -2,21 +2,22 @@
 # Dating the last olive ring before the Thera eruption
 
 Four samples span 72 putative annual rings of a buried branch.
-Their radiocarbon ages constrain a common calendar date. How much does
-the estimate change when the calibration curve changes?
+[Van der Plicht et al. (2020), p. 1106](https://doi.org/10.1017/RDC.2020.22)
+report a 95.4% interval for the last ring under each calibration curve.
 
-[Van der Plicht et al. (2020)](https://doi.org/10.1017/RDC.2020.22)
-report 1625–1604 BCE with IntCal13 and 1617–1578 BCE with IntCal20
-at 95.4% probability. Here a uniform prior covers 1450–1750 BCE.
-The fit assumes annual growth, no missing outer rings and independent
-calibration errors between blocks. It averages the curve over each
-block, so its intervals can differ from the published wiggle match.
+Sample `Pi_post`. Average `mass13` and `mass20` over draws to find how much
+probability each fit assigns to its published interval. Average
+`mean_bce13` and `mean_bce20` to estimate the dates in years BCE.
 
-Sample `Pi_post`. The two fits use separate calibration errors.
-Average `probability13` or `probability20` over draws for the probability
-of each year, starting at 1450 BCE. Average `mean_bce13` and
-`mean_bce20` to compare posterior mean dates. Integrating out the
-Gaussian calibration errors gives 1615.23 and 1600.79 BCE respectively.
+| Curve | Published interval (BCE) | Probability here | Posterior mean here (BCE) |
+| --- | --- | --- | --- |
+| IntCal13 | 1625–1604 | `mass13` ≈ 0.960 | `mean_bce13` ≈ 1615.23 |
+| IntCal20 | 1617–1578 | `mass20` ≈ 0.984 | `mean_bce20` ≈ 1600.79 |
+
+These references integrate the Gaussian calibration errors analytically
+and sum over years. A uniform prior covers 1450–1750 BCE. The fit assumes
+annual growth and no missing outer rings. It averages the curve within
+each block and treats errors in different blocks as independent.
 %%%
 flatppl_compat = "0.1"
 
@@ -52,3 +53,8 @@ probability13 = softmax(fit13)
 probability20 = softmax(fit20)
 mean_bce13 = sum(curves.year .* probability13)
 mean_bce20 = sum(curves.year .* probability20)
+
+# Sum the mass of all calendar years in each published interval, including both endpoints.
+in_window(lo, hi) = (lo .<= curves.year) .&& (curves.year .<= hi)
+mass13 = sum(ifelse.(in_window(1604, 1625), probability13, 0.0))
+mass20 = sum(ifelse.(in_window(1578, 1617), probability20, 0.0))

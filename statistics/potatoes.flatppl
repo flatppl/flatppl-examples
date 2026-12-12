@@ -2,15 +2,24 @@
 # How much does handling a potato help?
 
 Twelve people ranked the same 20 potatoes by sight and then by hand.
-They reversed 184 and 126 pairs, respectively, against the order by weight.
-Eleven improved and one tied. Each round had 2,280 possible reversals.
+Eleven improved and one tied. Each round had 2,280 possible pair reversals.
 
-The [BayesMallows example](https://ocbe-uio.github.io/BayesMallows/articles/BayesMallows.html)
-motivates a paired Mallows model. Here the measured ranks fix the centre.
-The same assessor effect enters both rounds. Touch and practice are confounded.
+The [BayesMallows data](https://ocbe-uio.github.io/BayesMallows/articles/BayesMallows.html)
+give the rankings and the true order by weight. Here the true ranks fix the
+centre of a paired Mallows model. The same assessor effect enters both
+rounds. Touch and practice are confounded.
 
-Sample `Pi_post` and inspect `errors_avoided`, the expected reduction in
-reversals per person, averaged over these assessors.
+| Variable | Reversed pairs | Reference |
+| --- | --- | ---: |
+| `sight_errors` | Observed by sight, all assessors | 184 |
+| `hand_errors` | Observed by hand, all assessors | 126 |
+| `observed_reduction` | Observed reduction per person | 4.83 |
+| `errors_avoided` | Expected reduction per person, posterior mean ± SD | 4.65 ± 1.85 |
+
+Read the first three values directly. Sample `Pi_post` to estimate
+`errors_avoided`. Its reference comes from independent numerical
+integration of this paired model over the assessor effects and the
+three population parameters.
 %%%
 flatppl_compat = "0.1"
 
@@ -20,6 +29,9 @@ flatppl_compat = "0.1"
 rankings = table(load_data("data/potatoes.json", cartprod(
     sight = cartpow(nonnegintegers, 12), hand = cartpow(nonnegintegers, 12))))
 people = lengthof(rankings.sight)
+sight_errors = sum(rankings.sight)
+hand_errors = sum(rankings.hand)
+observed_reduction = (sight_errors - hand_errors) / people
 sizes = indicesof(ones(20))
 
 # A permutation with d reversals has probability exp(-k*d) / Z(k).

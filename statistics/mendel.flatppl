@@ -3,20 +3,20 @@
 
 [Pires and Branco (2010), §5](https://arxiv.org/pdf/1104.2975#page=10)
 ask whether selective repetition could explain the shortage of small
-p-values in 84 comparisons. Both models keep the closer fit after a repeat.
+p-values in 84 comparisons. Both rules keep the closer fit after a repeat.
 They treat the p-values before selection as independent uniforms.
-Neither model establishes what Mendel did.
+Neither rule establishes what Mendel did.
 
-| Rule for repetition | Parameter | Published minimum-distance estimate | 90% confidence interval |
-| --- | --- | ---: | --- |
-| A. Repeat below a threshold | Threshold | 0.201 | 0.094–0.362 |
-| B. Repeat at random | `repeat_probability` | 0.45 | 0.261–0.634 |
+| Variable | Rule | Published minimum-distance estimate (90% CI) | Posterior mean (95% interval) |
+| --- | --- | ---: | ---: |
+| `threshold_mean` | Repeat below a threshold | 0.201 (0.094–0.362) | 0.279 (0.109–0.442) |
+| `repeat_probability` | Repeat at random | 0.45 (0.261–0.634) | 0.683 (0.283–0.973) |
 
-Here both parameters have uniform priors. For A, `threshold_mean` integrates
-the posterior exactly between consecutive p-values and gives 0.279.
-For B, sample `Pi_post`. The posterior mean of `repeat_probability`
-is about 0.69. The paper minimizes a distance between cumulative
-distributions, so its estimates need not equal posterior means.
+The paper minimizes a distance between cumulative distributions.
+The posterior references integrate each likelihood under a uniform
+prior. Read `threshold_mean` directly. It integrates over the gaps
+between p-values. Sample `Pi_post` and average `repeat_probability`
+for the second rule.
 %%%
 flatppl_compat = "0.1"
 
