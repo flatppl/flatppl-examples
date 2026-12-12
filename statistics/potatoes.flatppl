@@ -1,0 +1,47 @@
+%%%
+# How much does handling a potato help?
+
+Twelve people ranked the same 20 potatoes by sight and then by hand.
+They reversed 184 and 126 pairs, respectively, against the order by weight.
+Eleven improved and one tied. Each round had 2,280 possible reversals.
+
+The [BayesMallows example](https://ocbe-uio.github.io/BayesMallows/articles/BayesMallows.html)
+motivates a paired Mallows model. Here the measured ranks fix the centre.
+The same assessor effect enters both rounds. Touch and practice are confounded.
+
+Sample `Pi_post` and inspect `errors_avoided`, the expected reduction in
+reversals per person, averaged over these assessors.
+%%%
+flatppl_compat = "0.1"
+
+# BayesMallows potato_visual and potato_weighing, rows A1 to A12.
+# Count pairs in the opposite order to potato_true_ranking (Kendall distance).
+# https://search.r-project.org/CRAN/refmans/BayesMallows/html/potato_visual.html
+rankings = table(load_data("data/potatoes.json", cartprod(
+    sight = cartpow(nonnegintegers, 12), hand = cartpow(nonnegintegers, 12))))
+people = lengthof(rankings.sight)
+sizes = indicesof(ones(20))
+
+# A permutation with d reversals has probability exp(-k*d) / Z(k).
+# Inserting item j adds between 0 and j-1 reversals, a geometric sum.
+log_normalizer(k) = sum(log.(-expm1.(-k .* sizes))) - 20 * log(-expm1(-k))
+log_rank(d, k) = -k * d - log_normalizer(k)
+
+baseline ~ Normal(0, 1)
+change ~ Normal(0, 0.5)
+spread ~ normalize(truncate(Normal(0, 0.5), interval(0, inf)))
+z ~ iid(Normal(0, 1), people)
+by_eye = exp.(baseline .+ spread .* z)
+by_hand = exp(change) .* by_eye
+
+score = sum(log_rank.(rankings.sight, by_eye)) + sum(log_rank.(rankings.hand, by_hand))
+observation = logweighted(score, Dirac(0))
+Pi_prior = lawof((baseline = baseline, change = change, spread = spread, z = z))
+L = likelihoodof(functionof(observation, baseline, change, spread, z), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(baseline = reals, change = reals, spread = posreals, z = cartpow(reals, people))
+Pi_post_input = (baseline = 0.0, change = 0.25, spread = 0.2, z = zeros(people))
+
+# The negative derivative of log Z is the expected Kendall distance.
+errors(k) = 20 / expm1(k) - sum(sizes ./ expm1.(k .* sizes))
+errors_avoided = sum(errors.(by_eye) .- errors.(by_hand)) / people

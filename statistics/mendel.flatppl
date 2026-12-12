@@ -1,0 +1,56 @@
+%%%
+# Why do Mendel's counts fit the expected ratios so well?
+
+[Pires and Branco (2010), §5](https://arxiv.org/pdf/1104.2975#page=10)
+ask whether selective repetition could explain the shortage of small
+p-values in 84 comparisons. Both models keep the closer fit after a repeat.
+They treat the p-values before selection as independent uniforms.
+Neither model establishes what Mendel did.
+
+| Rule for repetition | Parameter | Published minimum-distance estimate | 90% confidence interval |
+| --- | --- | ---: | --- |
+| A. Repeat below a threshold | Threshold | 0.201 | 0.094–0.362 |
+| B. Repeat at random | `repeat_probability` | 0.45 | 0.261–0.634 |
+
+Here both parameters have uniform priors. For A, `threshold_mean` integrates
+the posterior exactly between consecutive p-values and gives 0.279.
+For B, sample `Pi_post`. The posterior mean of `repeat_probability`
+is about 0.69. The paper minimizes a distance between cumulative
+distributions, so its estimates need not equal posterior means.
+%%%
+flatppl_compat = "0.1"
+
+# Pires and Branco, Table 7, experiments 1 to 84. The last column
+# indexes the rows in descending order of the absolute test statistic.
+# https://arxiv.org/pdf/1104.2975#page=16
+column = cartpow(posintegers, 84)
+data = load_data("data/mendel.json", cartprod(trials = column, first = column, order = column))
+trials = table(n = data.trials, first = data.first,
+               p = cat(fill(0.75, 42), fill(2 / 3, 27), fill(0.5, 15)))
+sf = standard_module("special-functions", "0.1")
+z = (trials.first .- trials.n .* trials.p) ./ sqrt.(trials.n .* trials.p .* (1 .- trials.p))
+p_value = sf.erfc.(abs.(z) ./ sqrt(2.0))
+
+# A. In the gap after i observations the first i supply factors 2p.
+# The other 84-i supply factors 1 + threshold. Integrate that power
+# for the mass and the next power for the mean of 1 + threshold.
+ordered_p = p_value[data.order]
+lo = cat([0.0], ordered_p)
+hi = cat(ordered_p, [1.0])
+prefix = cat([1.0], cumprod(2.0 .* ordered_p))
+power = lengthof(lo) .- indicesof0(lo)
+moment(k) = prefix .* ((1 .+ hi) .^ k .- (1 .+ lo) .^ k) ./ k
+gap_mass = moment(power)
+threshold_mean = sum(moment(power .+ 1)) / sum(gap_mass) - 1
+threshold_cdf = cumsum(gap_mass) ./ sum(gap_mass)
+
+# B. A single uniform p-value has density 1. The larger of two has density 2p.
+repeat_probability ~ Uniform(unitinterval)
+score = sum(log1p.(repeat_probability .* (2 .* p_value .- 1)))
+observation = logweighted(score, Dirac(0))
+
+Pi_prior = lawof((repeat_probability = repeat_probability))
+L = likelihoodof(functionof(observation, repeat_probability), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(repeat_probability = unitinterval)
+Pi_post_input = (repeat_probability = 0.45)

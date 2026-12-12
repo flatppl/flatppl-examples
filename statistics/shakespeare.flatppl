@@ -1,0 +1,41 @@
+%%%
+# How many new words would another Shakespeare corpus contain?
+
+[Efron and Thisted (1976)](https://doi.org/10.1093/biomet/63.3.435)
+found 31,534 distinct words in 884,647 tokens. They estimated that
+a second corpus of the same size would add about 11,460 words.
+
+Sample `Pi_post` and compare `new_words` with that estimate. It is the
+expected number of new types for the same exposure. Its interval describes
+uncertainty in the mean, without variation from a future corpus.
+
+This fit uses a generalized gamma intensity for word rates. It uses
+the published frequencies through 100 occurrences. A word with more
+than 100 occurrences contributes little to the unseen vocabulary.
+%%%
+flatppl_compat = "0.1"
+
+# Efron and Thisted, Table 1. Entry j counts words seen exactly j times.
+# https://search.r-project.org/CRAN/refmans/vcdExtra/html/ShakeWords.html
+data = load_data("data/shakespeare.json", cartprod(frequency = cartpow(nonnegintegers, 100)))
+j = indicesof(data.frequency)
+
+# A word of rate x appears Poisson(x) times. Mixing over word types
+# with intensity C x^(-1-d) exp(-b*x) gives independent Poisson bins.
+# Parameterize C by the expected number of words seen once.
+log_singletons ~ Normal(log(10000), 1)
+d ~ Uniform(unitinterval)
+log_cutoff ~ Normal(log(0.01), 2)
+b = exp(log_cutoff)
+log_mean = log_singletons .+ loggamma.(j .- d) .- loggamma(1 - d) .-
+    loggamma.(j .+ 1) .- (j .- 1) .* log1p(b)
+frequency ~ Poisson.(exp.(log_mean))
+
+Pi_prior = lawof((log_singletons = log_singletons, d = d, log_cutoff = log_cutoff))
+L = likelihoodof(kernelof(frequency, log_singletons, d, log_cutoff), data.frequency)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(log_singletons = reals, d = unitinterval, log_cutoff = reals)
+Pi_post_input = (log_singletons = 9.55, d = 0.4, log_cutoff = -5.0)
+
+# Integrate exp(-x) * (1 - exp(-x)) against the same intensity.
+new_words = exp(log_singletons) * (1 + b) * expm1(d * log1p(1 / (1 + b))) / d

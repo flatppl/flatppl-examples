@@ -3,7 +3,7 @@
 Examples of FlatPPL, the Flat Portable Probabilistic Language.
 
 - [`examples/`](examples): introductory and applied models.
-- [`statistics/`](statistics): statistical models and numerical comparisons from nine papers.
+- [`statistics/`](statistics): statistical case studies with data and comparisons to published results.
 - [`posteriordb/`](posteriordb): posteriorDB models with separate data files
   and links to independent density checks.
 - [`epinow2/`](epinow2): estimate daily infections and reproduction numbers from reported case counts.

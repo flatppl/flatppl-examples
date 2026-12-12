@@ -1,0 +1,40 @@
+%%%
+# Journal citations as paired contests
+
+Does a journal receive more citations from its peers than it gives them?
+[Turner and Firth (2012), §2.1](https://doi.org/10.18637/jss.v048.i09)
+condition on the total citations between each pair. A citation counts
+as a win for the cited journal. Biometrika sets the reference level.
+
+| Parameter | Journal | Published log ability at the likelihood maximum |
+| --- | --- | ---: |
+| `ability[1]` | Communications in Statistics | −2.9491 |
+| `ability[2]` | Journal of the American Statistical Association | −0.4796 |
+| `ability[3]` | Journal of the Royal Statistical Society, Series B | 0.2690 |
+
+Sample `Pi_post` for posterior uncertainty under weak Normal priors.
+`relative_odds` compares each journal with Biometrika.
+%%%
+flatppl_compat = "0.1"
+
+# Turner and Firth, citations table. Rows receive citations from columns.
+# https://rdrr.io/rforge/BradleyTerry2/f/inst/doc/BradleyTerry.pdf#page=2
+# Drop self-citations and keep both directions of each pair.
+pairs = table(
+    first  = [1, 1, 1, 2, 2, 3],
+    second = [2, 3, 4, 3, 4, 4],
+    wins   = [730, 498, 221, 68, 17, 142],
+    losses = [33, 320, 284, 813, 276, 325])
+
+ability ~ iid(Normal(0, 3), 3)
+strength = cat([0.0], ability)
+chance = invlogit.(strength[pairs.first] .- strength[pairs.second])
+wins ~ Binomial.(pairs.wins .+ pairs.losses, chance)
+
+Pi_prior = lawof((ability = ability))
+L = likelihoodof(kernelof(wins, ability), pairs.wins)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(ability = cartpow(reals, 3))
+Pi_post_input = (ability = [-2.95, -0.48, 0.27])
+
+relative_odds = exp.(ability)
