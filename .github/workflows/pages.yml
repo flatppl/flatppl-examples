@@ -25,6 +25,15 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
+      - name: Fetch the shared FlatPPL colours and theme preference
+        run: |
+          archive="$RUNNER_TEMP/flatppl-theme-v0.1.14.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/flatppl/flatppl-theme/releases/download/v0.1.14/flatppl-theme-v0.1.14.tar.gz' \
+            --output "$archive"
+          echo "937dba58410fd7b390986fbb9827033d0b20a9a11d5a24409c0a70e9133c7fac  $archive" | sha256sum --check
+          mkdir -p assets/theme
+          tar -xzf "$archive" -C assets/theme ./tokens.css ./shell.js ./LICENSES/MIT.txt
       - uses: actions/jekyll-build-pages@v1
       - uses: actions/upload-pages-artifact@v5
 
