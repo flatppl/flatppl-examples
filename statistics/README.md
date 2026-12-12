@@ -3,13 +3,16 @@
 Open a model in the [playground](https://live.flatppl.org/#/files/statistics/horseshoe.flatppl?target=Pi_post)
 and sample `Pi_post` with NUTS. Related fits share [data](data).
 Each model cites its source and distinguishes the published results from the fit here.
+For example, compare the mean of `same_side` in [Coin flips](coins.flatppl)
+with 0.5098 in Figure 1. In [Coal-mining disasters](coal.flatppl), compare
+the median of `switch_time` with both the printed date and the integrated result.
 
 | Study | Models | Comparison |
 | --- | --- | --- |
 | [Mosteller and Wallace (1963)](https://doi.org/10.1080/01621459.1963.10500849) | [Federalist authorship](federalist.flatppl) | All twelve disputed essays favour Madison. Essay 55 has the lowest posterior probability, about 0.97 with these twelve markers. |
 | [Efron and Morris (1975), §2](https://doi.org/10.1080/01621459.1975.10479864) | [Baseball](baseball.flatppl) | Shrinkage reduces the total squared prediction error from 17.56 to 5.01 on the arcsine scale. |
 | [Efron and Thisted (1976)](https://doi.org/10.1093/biomet/63.3.435) | [Shakespeare’s vocabulary](shakespeare.flatppl) | The posterior mean prediction for a second corpus is about 11,530 new words. Their smoothed estimate was 11,460. |
-| [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5) | [Coal-mining disasters](coal.flatppl) | The median of `switch_time` from the 191 event dates in `boot::coal` is 25 June 1890. The paper gives 27 August 1890. |
+| [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5) | [Coal-mining disasters](coal.flatppl) | Integration and sampling put the median of `switch_time` in late June 1890. The paper gives 27 August 1890. |
 | [Smith (1986)](https://doi.org/10.1016/0022-1694(86)90004-1) | [Venice floods](venice.flatppl) | The 95% interval for the 1981 hundred-year level narrows from about 178–213 cm to 183–198 cm when lower ranks enter the fit. |
 | [Gelfand and Smith (1990), Table 3](https://doi.org/10.1080/01621459.1990.10476213) | [Pump failures](pumps.flatppl) | Pumps 2 and 8 each failed once. Their posterior mean rates are 0.154 and 0.824 per thousand hours. |
 | [Gelman (2006), Figure 1 and Appendix](https://doi.org/10.1214/06-BA117A) | Eight schools with [uniform](schools-uniform.flatppl), [inverse-gamma (1, 1)](schools-inverse-gamma-1.flatppl), [inverse-gamma (0.001, 0.001)](schools-inverse-gamma-0001.flatppl) and [half-Cauchy](schools-half-cauchy.flatppl) priors | The posterior mean of the between-school standard deviation is 6.58, 1.53, 1.83 and 5.90 SAT points, respectively. |

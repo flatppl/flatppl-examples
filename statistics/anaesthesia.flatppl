@@ -2,20 +2,23 @@
 # Which clinical ratings agree with a latent grade?
 
 Five clinicians graded 45 cases on a four-point scale. The first
-clinician graded each case three times. All 315 ratings contribute
-to the [Dawid–Skene model in rater, §7](https://journal.r-project.org/articles/RJ-2023-064/).
-Each clinician has a different error distribution for each true grade.
+clinician graded each case three times. The Dawid–Skene model uses
+all 315 ratings and estimates a separate error distribution for each
+clinician and true grade.
 
-| Quantity | Meaning | Published mean | 90% interval |
-| --- | --- | ---: | --- |
-| `prevalence[1]` | Grade 1 | 0.38 | 0.28–0.48 |
-| `prevalence[2]` | Grade 2 | 0.41 | 0.30–0.51 |
-| `prevalence[3]` | Grade 3 | 0.14 | 0.07–0.23 |
-| `prevalence[4]` | Grade 4 | 0.08 | 0.03–0.14 |
+Sample `Pi_post` and compare posterior means with
+[Pullin et al. (2023), §7.2](https://journal.r-project.org/articles/RJ-2023-064/).
+The clinicians disagreed about case 2. Average its grade probabilities
+over draws to account for uncertainty in the clinicians’ error rates.
 
-Sample `Pi_post`. Average `case_two` across draws to infer the four
-grade probabilities for case 2, where the clinicians disagreed.
-Section 7.3 gives about 98% for grade 3 and 2% for grade 4.
+| Variable | Probability | Published mean | Published 90% interval |
+| --- | --- | ---: | ---: |
+| `prevalence[1]` | Grade 1 in the population | 0.38 | 0.28–0.48 |
+| `prevalence[2]` | Grade 2 in the population | 0.41 | 0.30–0.51 |
+| `prevalence[3]` | Grade 3 in the population | 0.14 | 0.07–0.23 |
+| `prevalence[4]` | Grade 4 in the population | 0.08 | 0.03–0.14 |
+| `case_two[3]` | Grade 3 for case 2 | 0.98 | — |
+| `case_two[4]` | Grade 4 for case 2 | 0.02 | — |
 %%%
 flatppl_compat = "0.1"
 

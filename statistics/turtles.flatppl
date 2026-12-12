@@ -1,18 +1,27 @@
 %%%
 # Do turtles prefer an axis or a direction?
 
-The 76 headings in [Ferreira, Juárez and Steel (2008), §5.2](https://doi.org/10.1214/08-BA311)
-cluster near two opposed directions. Fit a two-component von Mises mixture
-with a common concentration and exactly opposite centres.
+The 76 headings in [Ferreira et al. (2008), §5.2](https://doi.org/10.1214/08-BA311)
+cluster near two opposed directions. Fit a two-component von Mises
+mixture with a common concentration and exactly opposite centres.
 
-Sample `Pi_post`. The first centre lies in the first half of the circle
-to distinguish the components. `first_degrees` and `opposite_degrees` locate
-the component centres. `share` gives the probability of choosing the first
-component. Its distance from one half measures the departure from axial symmetry.
+Sample `Pi_post` and compare posterior means with the likelihood estimates
+below. [Chen et al. (2008)](https://www.stat.ubc.ca/~jhchen/paper/CJS08.pdf#page=7)
+fit both centres freely and penalize extreme mixture weights. Their second
+component has weight 0.220. Here `share` refers to the first component.
 
-Compare `concentration` with `single_concentration` from a separate fit
-of one von Mises distribution to the same data. The single component
-must spread further to cover both groups.
+| Variable | Quantity | Reference | Posterior mean here (95% interval) |
+| --- | --- | ---: | ---: |
+| `first_degrees` | First centre | 63.3° | 63.0° (53.5–72.4°) |
+| `opposite_degrees` | Second centre | 240.6° | 243.0° (233.5–252.4°) |
+| `share` | First component weight | 0.780 | 0.807 (0.705–0.892) |
+| `concentration` | Shared concentration | 2.989 | 3.00 (2.13–3.96) |
+| `single_concentration` | One component | 1.1502 | 1.13 (0.74–1.55) |
+
+[Castellares and Lemonte (2025)](https://doi.org/10.1590/0001-3765202520240869)
+give the single-component reference. That fit needs a wider spread
+to cover both groups. The posterior summaries use four NUTS chains
+with 2,000 retained draws each and seed 1.
 %%%
 flatppl_compat = "0.1"
 

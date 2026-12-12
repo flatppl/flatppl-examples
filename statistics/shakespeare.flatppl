@@ -2,15 +2,19 @@
 # How many new words would another Shakespeare corpus contain?
 
 [Efron and Thisted (1976)](https://doi.org/10.1093/biomet/63.3.435)
-found 31,534 distinct words in 884,647 tokens. They estimated that
-a second corpus of the same size would add about 11,460 words.
+found 31,534 distinct words in 884,647 tokens. How many previously
+unseen words would a second corpus of the same size add?
 
-Sample `Pi_post` and compare `new_words` with that estimate. It is the
-expected number of new types for the same exposure. Its interval describes
-uncertainty in the mean, without variation from a future corpus.
+| Variable | Published estimate | Posterior mean here | Central 95% interval |
+| --- | ---: | ---: | ---: |
+| `new_words` | 11,460 | 11,530 | 11,320–11,742 |
 
-This fit uses a generalized gamma intensity for word rates. It uses
-the published frequencies through 100 occurrences. A word with more
+Sample `Pi_post` and average `new_words`. The table uses four NUTS
+chains with 2,000 retained draws each and seed 1. The interval describes
+uncertainty in the expected count. A future corpus adds further variation.
+
+This fit uses a generalized gamma intensity for word rates and the
+published frequencies through 100 occurrences. A word with more
 than 100 occurrences contributes little to the unseen vocabulary.
 %%%
 flatppl_compat = "0.1"

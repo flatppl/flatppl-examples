@@ -2,21 +2,24 @@
 # A change in the rate of British coal-mining disasters
 
 When did the rate fall? [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5)
-fit a Poisson process with one change at an unknown time. Integrating
-their Eq. (2.3) over gaps between the 191 dates in `boot::coal` gives
-an earlier median and a wider interval.
+fit a Poisson process with one change at an unknown time. The likelihood
+integrates over all possible dates in the 112 years.
 
-| Change date | Published result | Here |
-| --- | --- | --- |
-| 2.5% date_quantile | 15 May 1887 | 12 February 1887 |
-| Median | 27 August 1890 | 25 June 1890 |
-| 97.5% date_quantile | 3 August 1895 | 28 July 1896 |
+Sample `Pi_post`. Each draw of `switch_time` gives a decimal calendar
+year conditional on the two rates. Compare its quantiles with independent
+integration of Eq. (2.3) between the 191 event dates in `boot::coal`.
 
-Sample `Pi_post` and plot `switch_time` in calendar years. Each draw
-recovers a date from the conditional distribution given the two rates.
-The likelihood integrates over all possible dates in the 112 years.
-Average `change_cdf` across draws to recover the probability of a change
-by the end of each published date, about 0.053, 0.558 and 0.952 respectively.
+| Variable | Quantile | Paper | Integration (year) |
+| --- | ---: | --- | ---: |
+| `switch_time` | 2.5% | 15 May 1887 | 1887.117 |
+| `switch_time` | 50% | 27 August 1890 | 1890.483 |
+| `switch_time` | 97.5% | 3 August 1895 | 1896.575 |
+
+The integrated median falls in late June 1890. The discrepancy with
+the printed dates remains unexplained. Average `change_cdf[1]`,
+`change_cdf[2]` and `change_cdf[3]` to check the probabilities by the
+ends of those three published dates. Integration gives 0.0533, 0.5578
+and 0.9522 respectively.
 
 Use quantiles to summarize the rates and `rate_ratio`. The two outer
 gaps have tiny but positive probability. In an empty segment the rate

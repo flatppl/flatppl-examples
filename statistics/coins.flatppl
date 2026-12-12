@@ -1,7 +1,7 @@
 %%%
 # Does a flipped coin land on the side it started on?
 
-[Bartoš et al.](https://doi.org/10.1080/01621459.2025.2516210)
+[Bartoš et al. (2025), Figures 1 and 2](https://doi.org/10.1080/01621459.2025.2516210)
 recorded 178,079 same-side landings in 350,757 flips. The raw fraction
 is 0.5077. A person who flips more often has more influence on that fraction.
 
@@ -9,12 +9,13 @@ The hierarchical fit separates a person's tendency to repeat the starting
 face from a coin's tendency to land heads. A heads start adds the first
 effect to the log odds of heads. A tails start subtracts it.
 
-| Parameter | Meaning | Published estimate | 95% interval |
-| --- | --- | ---: | --- |
-| `same_side` | Probability of a repeat for an average flipper with a neutral coin | 0.5098 | 0.5050–0.5147 |
+Sample `Pi_post`. Compare posterior means and central 95% intervals at
+zero person and coin effects. The two spreads use the log odds scale.
 
-Sample `Pi_post` and compare the posterior for `same_side` with this estimate.
-The two spreads measure variation on the log odds scale.
+| Variable | Probability | Published estimate | 95% interval |
+| --- | --- | ---: | ---: |
+| `same_side` | Repeat the starting face with a neutral coin | 0.5098 | 0.5050–0.5147 |
+| `heads` | Land heads with no starting-face effect | 0.5005 | 0.4986–0.5026 |
 %%%
 flatppl_compat = "0.1"
 

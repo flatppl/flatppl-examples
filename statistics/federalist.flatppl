@@ -1,18 +1,27 @@
 %%%
 # Who wrote the disputed Federalist essays?
 
-[Mosteller and Wallace (1963)](https://doi.org/10.1080/01621459.1963.10500849)
-attributed all twelve disputed essays to Madison. This reconstruction
-uses twelve markers from a modern transcription and a common dispersion
-for negative binomial word counts. Longer essays give more exposure.
+[Mosteller and Wallace (1963), Table 6.2](https://doi.org/10.1080/01621459.1963.10500849)
+favoured Madison for all twelve essays. This reconstruction uses twelve
+marker words from a modern transcription and a common dispersion for
+negative binomial counts. Longer essays give more exposure.
 
 The known texts comprise 51 Hamilton and 14 Madison essays. Exclude Jay
 and joint work. Hold essay 58 with the other disputed texts despite its
 Madison byline in the corpus. Each disputed essay has equal prior chances
 of either author. All twelve words in an essay share one author.
 
-Sample `Pi_post` and average `madison_probability` over draws.
-Entries correspond to essays 49–58, 62 and 63, in that order.
+Sample `Pi_post`. Average each entry of `madison_probability` over draws.
+A mean above 0.5 favours Madison. The entries follow essays 49–58, 62 and 63.
+
+| Variable | Essays | Published finding | This fit |
+| --- | --- | --- | --- |
+| `madison_probability` | All disputed essays | 12 of 12 favour Madison | 12 of 12 favour Madison |
+| `madison_probability[7]` | 55 | Among the two weakest attributions | Lowest mean, 0.968 (95% interval 0.881–0.996) |
+
+The probabilities depend on the marker set. The interval describes
+uncertainty in the conditional probability for essay 55. This fit uses
+four NUTS chains with 2,000 retained draws each and seed 1.
 %%%
 flatppl_compat = "0.1"
 

@@ -5,13 +5,19 @@
 models two successive exponential waits. On a planet observed by its
 inhabitants, both events must occur before the habitable period ends.
 
-Compare two readings of the earliest evidence, 0.304 and 0.939 billion
-years after habitability began. They describe the same Earth. The two
-fits have separate parameters and share no likelihood terms.
+How often would both events occur on another planet with the same rates
+and a 5.304 billion year time budget? Sample `Pi_post` and inspect the
+posterior median and central 95% interval of each replay probability.
 
-Sample `Pi_post`. Each entry of `replay` gives the chance that both
-events occur on another planet with the same rates and time budget.
-The first entry uses the earlier evidence. The second uses the later one.
+| Variable | Earliest evidence after habitability began | Median | 95% interval |
+| --- | --- | ---: | ---: |
+| `replay[1]` | 0.304 billion years | 0.105 | 0.002–0.604 |
+| `replay[2]` | 0.939 billion years | 0.104 | 0.002–0.602 |
+
+These references come from independent numerical integration of Eq. 6
+on a 1,000 × 1,000 grid of the two prior probabilities. The replay
+probability is a prediction from this model. The two dates describe
+the same Earth, so each fit uses only one of them.
 %%%
 flatppl_compat = "0.1"
 
