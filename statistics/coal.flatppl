@@ -1,0 +1,67 @@
+%%%
+# A change in the rate of British coal-mining disasters
+
+When did the rate fall? [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5)
+fit a Poisson process with one change at an unknown time. Integrating
+their Eq. (2.3) over gaps between the 191 dates in `boot::coal` gives
+an earlier median and a wider interval.
+
+| Change date | Published result | Here |
+| --- | --- | --- |
+| 2.5% quantile | 15 May 1887 | 12 February 1887 |
+| Median | 27 August 1890 | 25 June 1890 |
+| 97.5% quantile | 3 August 1895 | 28 July 1896 |
+
+Sample `Pi_post` for the two rates in disasters per year. The model
+integrates out the change time, which can fall anywhere in the 112 years.
+Average `change_cdf` across draws to recover the probability of a change
+by each published date, about 0.053, 0.558 and 0.952 respectively.
+
+Use quantiles to summarize the rates and `rate_ratio`. The two outer
+gaps have tiny but positive probability. In an empty segment the rate
+has conditional Gamma shape 1/2. Its mean diverges as the segment
+shrinks, and its reciprocal has infinite mean at any length.
+%%%
+flatppl_compat = "0.1"
+
+# boot 1.3-32, coal$date. Day 1 is 1 January 1851. Use round((date - 1851) * 365.25).
+# https://stat.ethz.ch/R-manual/R-devel/library/boot/html/coal.html
+data = load_data("data/coal.json", cartprod(day = cartpow(posintegers, 191)))
+# Section 4 includes the event-free stretches from 1 January 1851
+# to the first disaster and from the last through 31 December 1962.
+years = 40907 / 365.25
+events = data.day ./ 365.25
+left = cat([0.0], events)
+right = cat(events, [years])
+width = right .- left
+before = indicesof0(left)
+after = lengthof(events) .- before
+
+# Independent Jeffreys priors with density proportional to 1 / sqrt(rate).
+early = elementof(posreals)
+late = elementof(posreals)
+rate_prior = logweighted(r -> -0.5 * log(r), Lebesgue(posreals))
+Pi_prior = joint(early = rate_prior, late = rate_prior)
+
+# With a uniform change time, integrate exp((late - early) * t) over
+# each gap. The correction to the midpoint log likelihood is
+# log(sinh(x/2) / (x/2)), where x is the absolute log likelihood change.
+regular(x) = x / 2 + log(-expm1(-x) / x)
+correction(x) = ifelse(x < 0.0001, x^2 / 24, regular(max(x, 0.0001)))
+# Two disasters share day 9106. Their gap has zero prior mass.
+log_fraction(w) = ifelse(iszero(w), -inf, log(ifelse(iszero(w), 1.0, w) / years))
+log_gap(w, a, b) = before .* log(a) .+ after .* log(b) .-
+    a .* (left .+ w ./ 2) .- b .* (years .- left .- w ./ 2) .+
+    log_fraction.(w) .+ correction.(abs(a - b) .* w)
+log_likelihood = logsumexp(log_gap(width, early, late))
+
+observation = logweighted(log_likelihood, Dirac(0))
+L = likelihoodof(functionof(observation, early, late), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(early = posreals, late = posreals)
+Pi_post_input = record(early = 3.2, late = 0.92)
+
+# Clip each gap at the requested day to obtain the conditional CDF.
+log_change_by(day, a, b) = logsumexp(log_gap(max.(0.0, min.(width, day / 365.25 .- left)), a, b))
+change_cdf = exp.(log_change_by.([13284, 14484, 16286], early, late) .- log_likelihood)
+rate_ratio = early / late

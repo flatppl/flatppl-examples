@@ -1,0 +1,40 @@
+%%%
+# Finding signals in Gaussian noise
+
+[Carvalho, Polson and Scott (2010), Table 2](https://doi.org/10.1093/biomet/asq017)
+place ten observations between 0.5 and 5 among many noise observations.
+This run uses the 100-noise design and a fresh sample of noise.
+
+Compare posterior means of `signal_weight` against the bracketed entries
+in the paper. A weight near zero shrinks an observation toward zero.
+For signals 1, 3 and 5 the authors report weights 0.17, 0.62 and 0.92.
+The weights measure shrinkage. They do not give inclusion probabilities.
+%%%
+flatppl_compat = "0.1"
+
+# Section 3.4. Fixed signal grid and R 4.5.3 noise from set.seed(2010), rnorm(100).
+data = load_data("data/signals.json", cartprod(
+    signal = cartpow(reals, 10), noise = cartpow(reals, 100)))
+observed = cat(data.signal, data.noise)
+N = lengthof(observed)
+
+# The global scale pools evidence across signals. A local scale lets a
+# large observation escape the common shrinkage.
+half_cauchy = normalize(truncate(Cauchy(0, 1), interval(0, inf)))
+tau ~ half_cauchy
+lambda ~ iid(half_cauchy, N)
+variance = (tau .* lambda) .^ 2
+
+# Integrate the Normal means out of the likelihood. The noise variance is one.
+y ~ Normal.(0, sqrt.(1 .+ variance))
+Pi_prior = lawof((tau = tau, lambda = lambda))
+K_model = kernelof(y, tau, lambda)
+L = likelihoodof(K_model, observed)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(tau = posreals, lambda = cartpow(posreals, N))
+Pi_post_input = (tau = 0.1, lambda = ones(N))
+
+# Averaging over scales recovers the posterior means of the original effects.
+weight = variance ./ (1 .+ variance)
+signal_weight = get(weight, indicesof(data.signal))
+signal_mean = signal_weight .* data.signal

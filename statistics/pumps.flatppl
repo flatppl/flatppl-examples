@@ -1,0 +1,52 @@
+%%%
+# Failure rates of ten pumps
+
+Pumps 2 and 8 each failed once. Pump 2 ran for 15,720 hours and pump 8
+for only 1,048. How much should their rates differ? [Gelfand and Smith
+(1990), §§3.2 and 4.2](https://doi.org/10.1080/01621459.1990.10476213)
+let all ten pumps inform a common Gamma distribution.
+
+Sample `Pi_post` and compare `lambda` with `observed_rate`, in failures
+per thousand hours. Averaging `conditional_rate` over draws of the shared
+scale gives a second estimate of each posterior mean.
+
+| Pump in Table 3 | Observed rate | Posterior mean ± SD |
+| --- | ---: | ---: |
+| 2 | 0.064 | 0.154 ± 0.092 |
+| 4 | 0.111 | 0.123 ± 0.031 |
+| 8 | 0.954 | 0.824 ± 0.528 |
+| 9 | 1.908 | 1.295 ± 0.578 |
+
+These values integrate Eq. (18) over the posterior of the shared scale.
+The curves in [Figure 1](https://hedibert.org/wp-content/uploads/2013/12/1990GelfandSmith.pdf#page=12)
+match pumps 8, 4, 9 and 2 in reading order, despite the panel labels.
+%%%
+flatppl_compat = "0.1"
+
+# Counts and exposure times in Table 3, in pump order.
+# https://hedibert.org/wp-content/uploads/2013/12/1990GelfandSmith.pdf#page=11
+pumps = 10
+data = load_data("data/pumps.json", cartprod(
+    failures = cartpow(nonnegintegers, pumps), thousand_hours = cartpow(posreals, pumps)))
+observed_rate = data.failures ./ data.thousand_hours
+
+# Section 4.2 fixes the shape by moments. Subtract Poisson variation
+# from the variance across pumps, using the paper's divisor of ten.
+average_rate = mean(observed_rate)
+rate_variance = mean((observed_rate .- average_rate).^2)
+alpha = average_rate^2 / (rate_variance - average_rate * mean(1.0 ./ data.thousand_hours))
+
+# The paper uses beta as a scale. FlatPPL's Gamma takes a rate.
+beta ~ InverseGamma(0.1, 1.0)
+lambda ~ iid(Gamma(alpha, 1.0 / beta), pumps)
+failures ~ Poisson.(lambda .* data.thousand_hours)
+
+Pi_prior = lawof(record(beta = beta, lambda = lambda))
+K_model = kernelof(record(failures = failures), beta, lambda)
+L = likelihoodof(K_model, record(failures = data.failures))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(beta = posreals, lambda = cartpow(posreals, pumps))
+Pi_post_input = record(beta = 0.4, lambda = observed_rate)
+
+# Given beta, each count adds to the Gamma shape and its exposure adds to the rate.
+conditional_rate = (alpha .+ data.failures) ./ (1.0 / beta .+ data.thousand_hours)

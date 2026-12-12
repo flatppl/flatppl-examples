@@ -1,0 +1,48 @@
+%%%
+# Logistic separation with a Normal slab
+
+[Piironen and Vehtari (2017), Figure 7](https://doi.org/10.1214/17-EJS1337SI)
+compare four priors on the same simulated classification problem.
+Here a fresh sample has the same key feature. Predictor 2 alone
+separates the two classes, so its slope can grow without a likelihood penalty.
+
+The regularized horseshoe limits the prior SD of each slope to two.
+The separating slope stays finite even as its local scale grows.
+
+Inspect `beta` under **Intervals by index** with an 80% interval.
+The first two predictors carry the signal.
+%%%
+flatppl_compat = "0.1"
+reg = standard_module("regression", "0.1")
+
+# Section 4.1.2. R 4.5.3, seed 2, column-major standard Normal draws.
+# For columns 1 and 2, halve each draw and add -1 or +1 according to class.
+N = 30
+D = 100
+data = load_data("data/separation.json", cartprod(
+    x = cartpow(reals, [N, D]), y = cartpow(nonnegintegers, N)))
+
+# Equation (3.12) with two expected signals and balanced classes.
+p0 = 2
+tau0 = p0 / (D - p0) * 2 / sqrt(N)
+alpha ~ Normal(0, 5)
+tau ~ normalize(truncate(locscale(StudentT(3), 0, tau0), interval(0, inf)))
+lambda ~ iid(normalize(truncate(Cauchy(0, 1), interval(0, inf))), D)
+z ~ iid(Normal(0, 1), D)
+
+# Equation (2.8) caps the prior variance at the slab variance.
+slab_variance = 2.0^2
+raw_sd = tau .* lambda
+slope_sd = raw_sd ./ sqrt.(1 .+ raw_sd .^ 2 ./ slab_variance)
+beta = slope_sd .* z
+y ~ reg.BernoulliLogitGLM(data.x, alpha, beta)
+
+Pi_prior = lawof((alpha = alpha, tau = tau, lambda = lambda, z = z))
+K_model = kernelof(y, alpha, tau, lambda, z)
+L = likelihoodof(K_model, data.y)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = reals, tau = posreals,
+    lambda = cartpow(posreals, D), z = cartpow(reals, D))
+Pi_post_input = (alpha = 0.0, tau = tau0, lambda = ones(D), z = zeros(D))
+
+separating_slope = beta[2]

@@ -1,0 +1,39 @@
+%%%
+# Eight schools with a uniform prior on the standard deviation
+
+Gelman (2006), [Prior distributions for variance parameters in hierarchical models](https://doi.org/10.1214/06-BA117A), Figure 1(a).
+
+How much do SAT coaching effects differ across schools? A flat density on
+the between-school standard deviation gives appreciable weight to large
+differences. School A's observed 28 points shrink to about 11.4 (SD 8.3).
+
+Sample `Pi_post` and compare `tau` across the four priors. Numerical
+integration gives a posterior mean of 6.58 (SD 5.65) here. Average
+`school_mean` over draws for each school's expected coaching effect.
+%%%
+flatppl_compat = "0.1"
+
+# Rubin's eight experiments in school order A–H, in SAT-Verbal points.
+# First two numeric columns of Figure 8 in https://sites.stat.columbia.edu/gelman/research/published/multiple2f.pdf#page=18
+schools = table(load_data("data/schools.json", cartprod(
+    estimate = cartpow(reals, 8), standard_error = cartpow(posreals, 8))))
+
+mu ~ Normal(0, 1000)   % Mean coaching effect, using the appendix prior
+tau = elementof(posreals)   % Between-school standard deviation in SAT points
+
+# Integrate out each school's Normal effect. The two independent variances add.
+total_variance = schools.standard_error.^2 .+ tau^2
+y ~ Normal.(mu, sqrt.(total_variance))
+
+Pi_prior = joint(lawof(record(mu = mu)), Lebesgue(cartprod(tau = posreals)))
+K_model = kernelof(record(y = y), mu, tau)
+L = likelihoodof(K_model, record(y = schools.estimate))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mu = reals, tau = posreals)
+Pi_post_input = record(mu = 8.0, tau = 5.0)
+
+# Conditional on mu and tau, noisier estimates get less weight.
+school_weight = tau^2 ./ total_variance
+school_mean = mu .+ school_weight .* (schools.estimate .- mu)
+# The posterior variance adds the mean of school_sd squared to the variance of school_mean.
+school_sd = schools.standard_error .* sqrt.(school_weight)

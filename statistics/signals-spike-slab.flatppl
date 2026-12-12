@@ -1,0 +1,39 @@
+%%%
+# Posterior inclusion probabilities for sparse signals
+
+Compare the same observations as in `horseshoe.flatppl` with the discrete
+mixture from [Carvalho, Polson and Scott (2010), §3.4](https://doi.org/10.1093/biomet/asq017).
+Each mean is exactly zero with probability $1-w$. Otherwise it follows the
+Strawderman–Berger prior. Here the prior on $w$ is uniform.
+
+Average `signal_probability` over draws. These are probabilities that the
+means are nonzero. Table 2 reports 0.10, 0.69 and 1.00 for observations
+1, 3 and 5 in a different realization of the 100-noise experiment.
+%%%
+flatppl_compat = "0.1"
+
+# Section 3.4. Fixed signal grid and R 4.5.3 noise from set.seed(2010), rnorm(100).
+data = load_data("data/signals.json", cartprod(
+    signal = cartpow(reals, 10), noise = cartpow(reals, 100)))
+observed = cat(data.signal, data.noise)
+N = lengthof(observed)
+w ~ Uniform(unitinterval)
+
+# The slab mixes Normal(0, 1/sqrt(kappa)) over kappa ~ Beta(1/2, 1).
+# Relative to the standard Normal noise density this integrates to
+# (exp(x) - 1) / (2x), with x = y² / 2.
+ratio(x) = ifelse(x <= 0, 0.5, expm1(x) / x / 2)
+slab_ratio(y) = ratio.(0.5 .* y .^ 2)
+log_ratio(y, p) = sum(log.((1 - p) .+ p .* slab_ratio(y)))
+observations = logweighted(log_ratio, iid(Normal(0, 1), N), w)
+
+Pi_prior = lawof((w = w))
+K_model = functionof(observations, w)
+L = likelihoodof(K_model, observed)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(w = unitinterval)
+Pi_post_input = (w = 0.1)
+
+slab = w .* slab_ratio(observed)
+inclusion = slab ./ ((1 - w) .+ slab)
+signal_probability = get(inclusion, indicesof(data.signal))

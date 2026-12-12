@@ -1,0 +1,49 @@
+%%%
+# Diabetes progression with the horseshoe
+
+Compare [Carvalho, Polson and Scott’s horseshoe](https://doi.org/10.1093/biomet/asq017)
+with the Bayesian lasso in [Park and Casella (2008), Figure 2](https://people.eecs.berkeley.edu/~jordan/sail/readings/park-casella.pdf#page=3).
+One global scale pools information across predictors. A large local scale
+lets a slope escape shrinkage. Compare posterior medians and equal-tailed
+95% intervals of `beta` for age (1) and body mass index (3).
+
+[Efron et al.’s data](https://hastie.su.domains/Papers/LARS/diabetes.data)
+retain the one-year progression scores for all 442 patients. Each predictor
+is centered and scaled to unit Euclidean norm. Divide a slope by 21 to
+express the change in score per sample standard deviation of that predictor.
+%%%
+flatppl_compat = "0.1"
+
+# X follows the source order of age, sex, bmi, map, tc, ldl, hdl, tch, ltg, glu.
+N = 442
+D = 10
+data = load_data("data/diabetes.json", cartprod(
+    X = cartpow(reals, [N, D]), y = cartpow(reals, N)))
+
+# Keep the flat intercept explicit. A flat log scale gives p(sigma²) ∝ 1 / sigma².
+alpha = elementof(reals)
+log_sigma = elementof(reals)
+sigma = exp(log_sigma)
+Pi_flat = Lebesgue(cartprod(alpha = reals, log_sigma = reals))
+
+# Each column has unit norm, so sigma sets the scale for a single slope.
+half_cauchy = normalize(truncate(Cauchy(0, 1), interval(0, inf)))
+tau ~ half_cauchy
+lambda ~ iid(half_cauchy, D)
+
+# The scale factors cancel in the conditional SD of beta, leaving sigma * u.
+# This keeps the likelihood well scaled in z even when u is large.
+u = tau .* lambda
+scale = sqrt.(1 .+ u .^ 2)
+z ~ Normal.(0, scale)
+beta = sigma .* (u ./ scale) .* z
+
+y ~ Normal.(alpha .+ data.X * beta, sigma)
+
+Pi_prior = joint(Pi_flat, lawof(record(tau = tau, lambda = lambda, z = z)))
+K_model = kernelof(record(y = y), alpha, log_sigma, tau, lambda, z)
+L = likelihoodof(K_model, record(y = data.y))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = reals, log_sigma = reals,
+    tau = posreals, lambda = cartpow(posreals, D), z = cartpow(reals, D))
+Pi_post_input = record(alpha = 152.0, log_sigma = log(54.0), tau = 1.0, lambda = ones(D), z = zeros(D))

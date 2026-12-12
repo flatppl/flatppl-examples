@@ -52,15 +52,16 @@ jobs:
           outputs = logdensityof(m.dist, point)
           EOF
           flatppl stablehlo examples/minimal-query.flatppl --numerical-integrals -o "$RUNNER_TEMP/minimal.mlir"
-      - name: Compile every posteriorDB density
+      - name: Compile every posteriorDB and statistics density
         run: |
-          trap 'rm -f posteriordb/.ci-query.flatppl' EXIT
-          for model in posteriordb/*.flatppl; do
-            cat > posteriordb/.ci-query.flatppl <<EOF
+          trap 'rm -f posteriordb/.ci-query.flatppl statistics/.ci-query.flatppl' EXIT
+          for model in posteriordb/*.flatppl statistics/*.flatppl; do
+            query="$(dirname "$model")/.ci-query.flatppl"
+            cat > "$query" <<EOF
           m = load_module("$(basename "$model")")
           point = elementof(m.Pi_post_domain)
           inputs = point
           outputs = logdensityof(m.Pi_post, point)
           EOF
-            flatppl stablehlo posteriordb/.ci-query.flatppl -o "$RUNNER_TEMP/posteriordb.mlir"
+            flatppl stablehlo "$query" -o "$RUNNER_TEMP/density.mlir"
           done
