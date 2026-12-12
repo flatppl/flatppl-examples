@@ -1,0 +1,53 @@
+%%%
+# How high can the water rise in Venice?
+
+The tide gauge recorded 194 cm in 1966. How much do the lower ranks
+tell us about the trend? Compare a fit to annual maxima with a fit to all
+506 high water levels from 1931 to 1981.
+
+[Smith (1986)](https://doi.org/10.1016/0022-1694(86)90004-1)
+uses the largest observations in each year. Here the Gumbel location
+changes linearly and the scale stays constant. A 100-year level has
+a 1% chance of exceedance in a year with that location.
+
+| Quantity | Data | Unit |
+| --- | --- | --- |
+| `peak_level` | Annual maxima | cm in 1981 |
+| `block_level` | Up to ten highest readings | cm in 1981 |
+| `trend` | Maxima first, then all ranks | cm per decade |
+
+Sample `Pi_post` and compare the two marginal intervals. The fits reuse
+observations, so their difference has no paired interpretation.
+%%%
+flatppl_compat = "0.1"
+
+# evd::venice, in cm. Retain the maximum and the sufficient statistics
+# for each block. In 1935 only six ranks are available.
+# https://search.r-project.org/CRAN/refmans/evd/html/venice.html
+column = cartpow(posintegers, 51)
+floods = table(load_data("data/venice.json", cartprod(
+    year = column, r = column, highest = column, lowest = column, total = column)))
+decade = (floods.year .- 1956) ./ 10
+
+# For descending observations the joint log density has just one
+# exponential term, at the lowest retained level.
+block(r, total, low, mu, s) = -r .* log(s) .- (total .- r .* mu) ./ s .- exp.((mu .- low) ./ s)
+centre ~ iid(Normal(110, 30), 2)
+trend ~ iid(Normal(0, 10), 2)
+log_scale ~ iid(Normal(log(12), 0.6), 2)
+scale = exp.(log_scale)
+location(a, b) = a .+ b .* decade
+peaks = block(1, floods.highest, floods.highest, location(centre[1], trend[1]), scale[1])
+blocks = block(floods.r, floods.total, floods.lowest, location(centre[2], trend[2]), scale[2])
+
+observation = logweighted(sum(peaks) + sum(blocks), Dirac(0))
+Pi_prior = lawof((centre = centre, trend = trend, log_scale = log_scale))
+L = likelihoodof(functionof(observation, centre, trend, log_scale), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+pair = cartpow(reals, 2)
+Pi_post_domain = cartprod(centre = pair, trend = pair, log_scale = pair)
+Pi_post_input = (centre = [110.0, 110.0], trend = [2.0, 2.0], log_scale = [2.5, 2.5])
+
+levels = centre .+ 2.5 .* trend .- log(-log(0.99)) .* scale
+peak_level = levels[1]
+block_level = levels[2]

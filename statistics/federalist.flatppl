@@ -1,0 +1,54 @@
+%%%
+# Who wrote the disputed Federalist essays?
+
+[Mosteller and Wallace (1963)](https://doi.org/10.1080/01621459.1963.10500849)
+attributed all twelve disputed essays to Madison. This reconstruction
+uses twelve markers from a modern transcription and a common dispersion
+for negative binomial word counts. Longer essays give more exposure.
+
+The known texts comprise 51 Hamilton and 14 Madison essays. Exclude Jay
+and joint work. Hold essay 58 with the other disputed texts despite its
+Madison byline in the corpus. Each disputed essay has equal prior chances
+of either author. All twelve words in an essay share one author.
+
+Sample `Pi_post` and average `madison_probability` over draws.
+Entries correspond to essays 49–58, 62 and 63, in that order.
+%%%
+flatppl_compat = "0.1"
+
+# HistData::Federalist_corpus$n_words and Federalist_markers$n.
+# https://friendly.github.io/HistData/reference/Federalist.html
+# Columns are upon, enough, whilst, while, by, on, to, this, there, any, an, also.
+markers = 12
+data = load_data("data/federalist.json", cartprod(essay = cartpow(posintegers, 77),
+    words = cartpow(posintegers, 77), counts = cartpow(nonnegintegers, [77, markers])))
+essays = table(number = data.essay, exposure = data.words ./ 1000)
+hamilton = indicesof(ones(51))
+madison = indicesof(ones(14)) .+ 51
+disputed = indicesof(ones(12)) .+ 65
+
+# Rates are per thousand words. Variance equals mean + mean² / shape.
+log_h ~ iid(Normal(log(3), 2), markers)
+log_m ~ iid(Normal(log(3), 2), markers)
+log_shape ~ Normal(log(10), 1.5)
+shape = exp(log_shape)
+log_ratio(rate, scale) = addaxes(log.(essays.exposure), 0, 1) .+ addaxes(rate .- scale, 1, 0)
+log_terms(x, k) = (-data.counts .* softplus.(-x) .- k .* softplus.(x)) * ones(markers)
+score_h = log_terms(log_ratio(log_h, log_shape), shape)
+score_m = log_terms(log_ratio(log_m, log_shape), shape)
+
+# The count coefficient depends on shape but is common to both authors.
+# Sum over authors only after combining the twelve word counts.
+coefficient = sum(loggamma.(data.counts .+ shape) .- loggamma(shape) .- loggamma.(data.counts .+ 1))
+unknown = logaddexp.(score_h[disputed], score_m[disputed]) .- log(2)
+score = coefficient + sum(score_h[hamilton]) + sum(score_m[madison]) + sum(unknown)
+observation = logweighted(score, Dirac(0))
+
+Pi_prior = lawof((log_h = log_h, log_m = log_m, log_shape = log_shape))
+L = likelihoodof(functionof(observation, log_h, log_m, log_shape), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+rates = cartpow(reals, markers)
+Pi_post_domain = cartprod(log_h = rates, log_m = rates, log_shape = reals)
+Pi_post_input = (log_h = ones(markers), log_m = ones(markers), log_shape = log(10))
+
+madison_probability = invlogit.(score_m[disputed] .- score_h[disputed])

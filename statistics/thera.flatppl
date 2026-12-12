@@ -1,0 +1,54 @@
+%%%
+# Dating the last olive ring before the Thera eruption
+
+Four samples span 72 putative annual rings of a buried branch.
+Their radiocarbon ages constrain a common calendar date. How much does
+the estimate change when the calibration curve changes?
+
+[Van der Plicht et al. (2020)](https://doi.org/10.1017/RDC.2020.22)
+report 1625–1604 BCE with IntCal13 and 1617–1578 BCE with IntCal20
+at 95.4% probability. Here a uniform prior covers 1450–1750 BCE.
+The fit assumes annual growth, no missing outer rings and independent
+calibration errors between blocks. It averages the curve over each
+block, so its intervals can differ from the published wiggle match.
+
+Sample `Pi_post`. The two fits use separate calibration errors.
+Average `probability13` or `probability20` over draws for the probability
+of each year, starting at 1450 BCE. Average `mean_bce13` and
+`mean_bce20` to compare posterior mean dates. Integrating out the
+Gaussian calibration errors gives 1615.23 and 1600.79 BCE respectively.
+%%%
+flatppl_compat = "0.1"
+
+# Friedrich et al. (2006), as tabulated in https://doi.org/10.1017/RDC.2020.22.
+# Inner to outer blocks span rings 1–13, 14–37, 38–59 and 60–72.
+wood = table(age = [3383, 3372, 3349, 3331], error = [11, 12, 12, 10])
+
+# https://intcal.org/curves/intcal13.14c and https://intcal.org/curves/intcal20.14c
+# For ring r use cal BP = BCE + 1949 + 72 - r. Interpolate linearly.
+# Average ages and standard errors within a block (shared error within it).
+years = 301
+blocks = cartpow(reals, [years, 4])
+curves = load_data("data/thera.json", cartprod(year = cartpow(posintegers, years),
+    age13 = blocks, sd13 = blocks, age20 = blocks, sd20 = blocks))
+
+# Integrate the discrete year out of each likelihood. Conditional on the
+# four calibration errors the lab measurements are independent Normals.
+z13 ~ iid(Normal(0, 1), 4)
+z20 ~ iid(Normal(0, 1), 4)
+row(x) = addaxes(x, 1, 0)
+log_year(age, sd, z) = -0.5 .* (((age .+ sd .* row(z) .- row(wood.age)) ./ row(wood.error)) .^ 2) * ones(4)
+fit13 = log_year(curves.age13, curves.sd13, z13)
+fit20 = log_year(curves.age20, curves.sd20, z20)
+observation = logweighted(logsumexp(fit13) + logsumexp(fit20), Dirac(0))
+
+Pi_prior = lawof((z13 = z13, z20 = z20))
+L = likelihoodof(functionof(observation, z13, z20), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(z13 = cartpow(reals, 4), z20 = cartpow(reals, 4))
+Pi_post_input = (z13 = zeros(4), z20 = zeros(4))
+
+probability13 = softmax(fit13)
+probability20 = softmax(fit20)
+mean_bce13 = sum(curves.year .* probability13)
+mean_bce20 = sum(curves.year .* probability20)

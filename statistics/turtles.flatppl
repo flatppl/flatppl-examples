@@ -1,0 +1,50 @@
+%%%
+# Do turtles prefer an axis or a direction?
+
+The 76 headings in [Ferreira, Juárez and Steel (2008), §5.2](https://doi.org/10.1214/08-BA311)
+cluster near two opposed directions. Fit a two-component von Mises mixture
+with a common concentration and exactly opposite centres.
+
+Sample `Pi_post`. The first centre lies in the first half of the circle
+to distinguish the components. `first_degrees` and `opposite_degrees` locate
+the component centres. `share` gives the probability of choosing the first
+component. Its distance from one half measures the departure from axial symmetry.
+
+Compare `concentration` with `single_concentration` from a separate fit
+of one von Mises distribution to the same data. The single component
+must spread further to cover both groups.
+%%%
+flatppl_compat = "0.1"
+
+# Fisher, Statistical Analysis of Circular Data, B.3. Headings in degrees.
+# https://search.r-project.org/CRAN/refmans/circular/html/fisherB3.html
+data = load_data("data/turtles.json", cartprod(heading = cartpow(reals, 76)))
+radians(x) = ifelse(x > 180, x - 360, x) * pi / 180
+angles = radians.(data.heading)
+
+direction ~ Uniform(interval(0, pi))
+concentration ~ Exponential(0.25)
+share ~ Uniform(unitinterval)
+heading = superpose(
+    weighted(share, VonMises(direction, concentration)),
+    weighted(1 - share, VonMises(direction - pi, concentration)))
+observed ~ iid(heading, lengthof(angles))
+
+# The two fits share the observations but have independent parameters.
+single_direction ~ Uniform(interval(-pi, pi))
+single_concentration ~ Exponential(0.25)
+single ~ iid(VonMises(single_direction, single_concentration), lengthof(angles))
+
+Pi_prior = lawof((direction = direction, concentration = concentration, share = share,
+    single_direction = single_direction, single_concentration = single_concentration))
+K_model = kernelof((observed = observed, single = single), direction, concentration, share,
+    single_direction, single_concentration)
+L = likelihoodof(K_model, (observed = angles, single = angles))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(direction = interval(0, pi), concentration = posreals, share = unitinterval,
+    single_direction = interval(-pi, pi), single_concentration = posreals)
+Pi_post_input = (direction = 1.1, concentration = 3.0, share = 0.8,
+                 single_direction = 1.1, single_concentration = 1.0)
+
+first_degrees = direction * 180 / pi
+opposite_degrees = first_degrees + 180

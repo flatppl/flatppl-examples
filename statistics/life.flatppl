@@ -1,0 +1,56 @@
+%%%
+# Early life, late intelligence
+
+[Kipping (2020), Eq. 6](https://arxiv.org/pdf/2005.09008#page=3)
+models two successive exponential waits. On a planet observed by its
+inhabitants, both events must occur before the habitable period ends.
+
+Compare two readings of the earliest evidence, 0.304 and 0.939 billion
+years after habitability began. They describe the same Earth. The two
+fits have separate parameters and share no likelihood terms.
+
+Sample `Pi_post`. Each entry of `replay` gives the chance that both
+events occur on another planet with the same rates and time budget.
+The first entry uses the earlier evidence. The second uses the later one.
+%%%
+flatppl_compat = "0.1"
+
+# Kipping, pp. 3–4. All times are in billions of years.
+habitable = 5.304
+today = 4.404
+evidence = [0.304, 0.939]
+
+# Use the paper's uniform alternative for each event's probability
+# given the entire time budget. Convert probabilities to rates per Gyr.
+life_chance ~ iid(Uniform(unitinterval), 2)
+intelligence_chance ~ iid(Uniform(unitinterval), 2)
+a = -log1p.(-life_chance) ./ habitable
+b = -log1p.(-intelligence_chance) ./ habitable
+
+# The waiting time for both events is a sum of exponentials. Its CDF
+# is the equal-rate Erlang CDF plus a correction for the faster rate.
+# Use the limiting series near zero to preserve small probabilities.
+erlang(x) = ifelse(x < 0.001, x^2 * (0.5 - x / 3 + x^2 / 8), -expm1(log1p(x) - x))
+extra(d) = ifelse(d < 0.001, d * (0.5 - d / 6 + d^2 / 24), 1 + expm1(-d) / max(d, 0.001))
+both(x, d) = erlang(x) + x * exp(-x) * extra(d)
+completed(t, r, q) = both(t * min(r, q), t * abs(r - q))
+arrived(t, r) = -expm1(-r * t)
+replay = completed.(habitable, a, b)
+
+# The first wait ends before evidence. The second lies between today
+# minus evidence and today. Clip the upper corner at the habitable limit.
+remaining = habitable - today
+full = min.(remaining, evidence)
+edge = evidence .- full
+rectangle = arrived.(full, a) .* arrived.(evidence, b)
+corner = exp.(-a .* full) .* (arrived.(edge, a) .* arrived.(full, b) .+
+    exp.(-b .* full) .* completed.(edge, a, b))
+observed = exp.(-b .* (today .- evidence)) .* (rectangle .+ corner)
+
+observation = logweighted(sum(log.(observed ./ replay)), Dirac(0))
+Pi_prior = lawof((life_chance = life_chance, intelligence_chance = intelligence_chance))
+L = likelihoodof(functionof(observation, life_chance, intelligence_chance), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+pair = cartpow(unitinterval, 2)
+Pi_post_domain = cartprod(life_chance = pair, intelligence_chance = pair)
+Pi_post_input = (life_chance = [0.8, 0.8], intelligence_chance = [0.4, 0.4])

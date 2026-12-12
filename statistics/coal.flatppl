@@ -8,14 +8,15 @@ an earlier median and a wider interval.
 
 | Change date | Published result | Here |
 | --- | --- | --- |
-| 2.5% quantile | 15 May 1887 | 12 February 1887 |
+| 2.5% date_quantile | 15 May 1887 | 12 February 1887 |
 | Median | 27 August 1890 | 25 June 1890 |
-| 97.5% quantile | 3 August 1895 | 28 July 1896 |
+| 97.5% date_quantile | 3 August 1895 | 28 July 1896 |
 
-Sample `Pi_post` for the two rates in disasters per year. The model
-integrates out the change time, which can fall anywhere in the 112 years.
+Sample `Pi_post` and plot `switch_time` in calendar years. Each draw
+recovers a date from the conditional distribution given the two rates.
+The likelihood integrates over all possible dates in the 112 years.
 Average `change_cdf` across draws to recover the probability of a change
-by each published date, about 0.053, 0.558 and 0.952 respectively.
+by the end of each published date, about 0.053, 0.558 and 0.952 respectively.
 
 Use quantiles to summarize the rates and `rate_ratio`. The two outer
 gaps have tiny but positive probability. In an empty segment the rate
@@ -41,7 +42,9 @@ after = lengthof(events) .- before
 early = elementof(posreals)
 late = elementof(posreals)
 rate_prior = logweighted(r -> -0.5 * log(r), Lebesgue(posreals))
-Pi_prior = joint(early = rate_prior, late = rate_prior)
+# A uniform quantile supplies the remaining uncertainty in the date.
+date_quantile = elementof(unitinterval)
+Pi_prior = joint(early = rate_prior, late = rate_prior, date_quantile = Uniform(unitinterval))
 
 # With a uniform change time, integrate exp((late - early) * t) over
 # each gap. The correction to the midpoint log likelihood is
@@ -56,10 +59,20 @@ log_gap(w, a, b) = before .* log(a) .+ after .* log(b) .-
 log_likelihood = logsumexp(log_gap(width, early, late))
 
 observation = logweighted(log_likelihood, Dirac(0))
-L = likelihoodof(functionof(observation, early, late), 0)
+L = likelihoodof(functionof(observation, early, late, date_quantile), 0)
 Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(early = posreals, late = posreals)
-Pi_post_input = record(early = 3.2, late = 0.92)
+Pi_post_domain = cartprod(early = posreals, late = posreals, date_quantile = unitinterval)
+Pi_post_input = record(early = 3.2, late = 0.92, date_quantile = 0.5)
+
+# Locate the gap containing the quantile, then invert its exponential
+# density. Equal rates give a uniform date within that gap.
+mass = exp.(log_gap(width, early, late) .- log_likelihood)
+cumulative = cumsum(mass)
+target_mass = date_quantile * cumulative[lengthof(mass)]
+gap = 1 + sum(ifelse.(cumulative .< target_mass, 1, 0))
+fraction = 1 - (cumulative[gap] - target_mass) / mass[gap]
+within(u, x) = ifelse(abs(x) < 1e-8, u, logaddexp(log1p(-u), log(u) + x) / x)
+switch_time = 1851.0 + left[gap] + width[gap] * within(fraction, (late - early) * width[gap])
 
 # Clip each gap at the requested day to obtain the conditional CDF.
 log_change_by(day, a, b) = logsumexp(log_gap(max.(0.0, min.(width, day / 365.25 .- left)), a, b))

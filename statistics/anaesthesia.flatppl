@@ -1,0 +1,58 @@
+%%%
+# Which clinical ratings agree with a latent grade?
+
+Five clinicians graded 45 cases on a four-point scale. The first
+clinician graded each case three times. All 315 ratings contribute
+to the [Dawid–Skene model in rater, §7](https://journal.r-project.org/articles/RJ-2023-064/).
+Each clinician has a different error distribution for each true grade.
+
+| Quantity | Meaning | Published mean | 90% interval |
+| --- | --- | ---: | --- |
+| `prevalence[1]` | Grade 1 | 0.38 | 0.28–0.48 |
+| `prevalence[2]` | Grade 2 | 0.41 | 0.30–0.51 |
+| `prevalence[3]` | Grade 3 | 0.14 | 0.07–0.23 |
+| `prevalence[4]` | Grade 4 | 0.08 | 0.03–0.14 |
+
+Sample `Pi_post`. Average `case_two` across draws to infer the four
+grade probabilities for case 2, where the clinicians disagreed.
+Section 7.3 gives about 98% for grade 3 and 2% for grade 4.
+%%%
+flatppl_compat = "0.1"
+
+# rater::anesthesia. Each case has five blocks of four grade counts,
+# in clinician order. The first block sums to three, the others to one.
+# https://journal.r-project.org/articles/RJ-2023-064/
+data = load_data("data/anaesthesia.json", cartprod(ratings = cartpow(nonnegintegers, [45, 20])))
+
+# The prior assigns a mean accuracy of 60% with eight pseudo-ratings.
+prevalence ~ Dirichlet(fill(3.0, 4))
+other = 3.2 / 3
+# Within each clinician's block list the correct response first.
+row_prior = Dirichlet([4.8, other, other, other])
+first  ~ iid(row_prior, 5)
+second ~ iid(row_prior, 5)
+third  ~ iid(row_prior, 5)
+fourth ~ iid(row_prior, 5)
+
+# Multiply all seven probabilities before summing over the true grade.
+# Rotate each block so the first entry corresponds to the proposed grade.
+slot = indicesof0(ones(20))
+columns(k) = 4 .* div.(slot, 4) .+ mod.(slot .+ (k - 1), 4) .+ 1
+log_joint(p, counts, rows) = log(p) .+ counts * log.(joinblocks(rows))
+a = log_joint(prevalence[1], data.ratings, first)
+b = log_joint(prevalence[2], data.ratings[:, columns(2)], second)
+c = log_joint(prevalence[3], data.ratings[:, columns(3)], third)
+d = log_joint(prevalence[4], data.ratings[:, columns(4)], fourth)
+score = sum(logaddexp.(logaddexp.(a, b), logaddexp.(c, d)))
+
+observation = logweighted(score, Dirac(0))
+Pi_prior = lawof((prevalence = prevalence, first = first, second = second, third = third, fourth = fourth))
+L = likelihoodof(functionof(observation, prevalence, first, second, third, fourth), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+raters = cartpow(stdsimplex(4), 5)
+Pi_post_domain = cartprod(prevalence = stdsimplex(4), first = raters, second = raters, third = raters, fourth = raters)
+rows_init = fill([0.25, 0.25, 0.25, 0.25], 5)
+Pi_post_input = (prevalence = [0.4, 0.4, 0.1, 0.1], first = rows_init, second = rows_init,
+                 third = rows_init, fourth = rows_init)
+
+case_two = softmax([a[2], b[2], c[2], d[2]])
