@@ -1,6 +1,33 @@
 <link rel="icon" href="{{ '/assets/favicon.ico' | relative_url }}" sizes="any">
 <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
+<script src="{{ '/assets/theme/shell.js' | relative_url }}"></script>
+<link rel="stylesheet" href="{{ '/assets/theme/tokens.css' | relative_url }}">
 <style>
+  body, .markdown-body {
+    background: var(--fp-bg);
+    color: var(--fp-text);
+  }
+  .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+    color: var(--fp-text-strong);
+    border-color: var(--fp-border);
+  }
+  .markdown-body a { color: var(--fp-accent); }
+  .markdown-body a code { color: inherit; }
+  .markdown-body code { background: var(--fp-surface-2); }
+  .markdown-body :is(pre, .highlight pre, table tr:nth-child(even)) { background: var(--fp-surface); }
+  .markdown-body pre code { background: transparent; }
+  .markdown-body .highlight { background: var(--fp-surface); color: var(--fp-text); }
+  .markdown-body .highlight :is(.p, .w) { color: var(--fp-text); }
+  .markdown-body .highlight :is(.nl, .na) { color: var(--fp-syn-binding); }
+  .markdown-body .highlight :is(.s, .s2) { color: var(--fp-syn-red); }
+  .markdown-body .highlight :is(.mi, .mf) { color: var(--fp-syn-green); }
+  .markdown-body .highlight .kc { color: var(--fp-syn-blue); }
+  .markdown-body table tr { background: var(--fp-bg); }
+  .markdown-body table :is(th, td), .markdown-body blockquote { border-color: var(--fp-border); }
+  .markdown-body blockquote { color: var(--fp-text-muted); }
+  ::selection { background: var(--fp-select); }
+  :focus-visible { outline: 2px solid var(--fp-accent); }
+
   .markdown-body > h1:first-child a::before {
     content: "";
     display: inline-block;
