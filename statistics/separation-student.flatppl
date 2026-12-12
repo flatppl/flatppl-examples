@@ -1,0 +1,43 @@
+%%%
+# Logistic separation with half-t local scales
+
+[Piironen and Vehtari (2017), Figure 7](https://doi.org/10.1214/17-EJS1337SI)
+compare four priors on the same simulated classification problem.
+Here a fresh sample has the same key feature. Predictor 2 alone
+separates the two classes, so its slope can grow without a likelihood penalty.
+
+Half-t scales with three degrees of freedom give large slopes less
+prior mass than half-Cauchy scales. Compare the spread of the 98 noise
+coefficients with the original horseshoe.
+
+Inspect `beta` under **Intervals by index** with an 80% interval.
+The first two predictors carry the signal.
+%%%
+flatppl_compat = "0.1"
+reg = standard_module("regression", "0.1")
+
+# Section 4.1.2. R 4.5.3, seed 2, column-major standard Normal draws.
+# For columns 1 and 2, halve each draw and add -1 or +1 according to class.
+N = 30
+D = 100
+data = load_data("data/separation.json", cartprod(
+    x = cartpow(reals, [N, D]), y = cartpow(nonnegintegers, N)))
+
+# Solve D E[(tau0 L)^2 / (4/N + (tau0 L)^2)] = 2 for L ~ half-t(3).
+tau0 = 0.0347251114794
+alpha ~ Normal(0, 5)
+tau ~ normalize(truncate(locscale(StudentT(3), 0, tau0), interval(0, inf)))
+lambda ~ iid(normalize(truncate(StudentT(3), interval(0, inf))), D)
+z ~ iid(Normal(0, 1), D)
+beta = tau .* lambda .* z
+y ~ reg.BernoulliLogitGLM(data.x, alpha, beta)
+
+Pi_prior = lawof((alpha = alpha, tau = tau, lambda = lambda, z = z))
+K_model = kernelof(y, alpha, tau, lambda, z)
+L = likelihoodof(K_model, data.y)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = reals, tau = posreals,
+    lambda = cartpow(posreals, D), z = cartpow(reals, D))
+Pi_post_input = (alpha = 0.0, tau = tau0, lambda = ones(D), z = zeros(D))
+
+separating_slope = beta[2]

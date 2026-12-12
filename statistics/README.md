@@ -1,0 +1,17 @@
+# Statistical models from the literature
+
+Open a model in the [playground](https://live.flatppl.org/#/files/statistics/horseshoe.flatppl?target=Pi_post)
+and sample `Pi_post` with NUTS. The models in each row share a [data file](data).
+Each model cites its source and identifies the quantity to compare.
+
+| Study | Models | Comparison |
+| --- | --- | --- |
+| [Efron and Morris (1975), §2](https://doi.org/10.1080/01621459.1975.10479864) | [Baseball](baseball.flatppl) | Shrinkage reduces the total squared prediction error from 17.56 to 5.01 on the arcsine scale. |
+| [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5) | [Coal-mining disasters](coal.flatppl) | The median change date from the 191 event dates in `boot::coal` is 25 June 1890. The paper gives 27 August 1890. |
+| [Gelfand and Smith (1990), Table 3](https://doi.org/10.1080/01621459.1990.10476213) | [Pump failures](pumps.flatppl) | Pumps 2 and 8 each failed once. Their posterior mean rates are 0.154 and 0.824 per thousand hours. |
+| [Gelman (2006), Figure 1 and Appendix](https://doi.org/10.1214/06-BA117A) | Eight schools with [uniform](schools-uniform.flatppl), [inverse-gamma (1, 1)](schools-inverse-gamma-1.flatppl), [inverse-gamma (0.001, 0.001)](schools-inverse-gamma-0001.flatppl) and [half-Cauchy](schools-half-cauchy.flatppl) priors | The posterior mean of the between-school standard deviation is 6.58, 1.53, 1.83 and 5.90 SAT points, respectively. |
+| [Gelman et al. (2008), Figure 3](https://doi.org/10.1214/08-AOAS191) | Bioassay with [flat](bioassay-flat.flatppl) and [Cauchy](bioassay-cauchy.flatppl) priors | The standardized slope at the joint posterior mode falls from 10.2 to 5.4. The posterior means are 15.36 and 9.23. |
+| [Park and Casella (2008), Figure 2](https://people.eecs.berkeley.edu/~jordan/sail/readings/park-casella.pdf#page=3) | Diabetes with the [Bayesian lasso](diabetes-lasso.flatppl), [ridge](diabetes-ridge.flatppl), [horseshoe](diabetes-horseshoe.flatppl) and [regularized horseshoe](diabetes-regularized-horseshoe.flatppl) | The lasso retains about 59% of the least-squares coefficients’ total absolute magnitude. The other fits compare priors on the same predictors. |
+| [Carvalho, Polson and Scott (2010), Table 2](https://doi.org/10.1093/biomet/asq017) | Sparse signals with the [horseshoe](horseshoe.flatppl) and [spike and slab](signals-spike-slab.flatppl) | Compare shrinkage weights with inclusion probabilities for ten fixed signals among 100 new noise observations. |
+| [Bhadra et al., preprint, Table 3](https://arxiv.org/pdf/1502.00560#page=20) | Gene expression with the [horseshoe](prostate-horseshoe.flatppl) and [horseshoe+](prostate-horseshoe-plus.flatppl) | For gene 610 the posterior means are 4.85 and 4.90. The preprint gives 5.12 and 5.20. Refining the integration grid changes the ten reported effects by less than 0.00007. |
+| [Piironen and Vehtari (2017), Figure 7](https://doi.org/10.1214/17-EJS1337SI) | Logistic separation with the [horseshoe](separation-horseshoe.flatppl), [Student-t local scales](separation-student.flatppl), [Normal slab](separation-normal-slab.flatppl) and [Student-t slab](separation-student-slab.flatppl) | Predictor 2 separates the two classes in a new simulation. Compare medians and 80% intervals. The unregularized horseshoe has no finite posterior mean for this slope and can produce divergent transitions. |

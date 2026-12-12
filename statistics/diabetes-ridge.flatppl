@@ -1,0 +1,43 @@
+%%%
+# Diabetes progression with Bayesian ridge regression
+
+How does a Normal prior change the estimates in
+[Park and Casella (2008), Figure 2](https://people.eecs.berkeley.edu/~jordan/sail/readings/park-casella.pdf#page=3)?
+This comparison uses their Section 4 ridge model and matches the conditional
+variance of each slope to the Bayesian lasso. Compare medians and equal-tailed
+95% intervals of `beta` for the cholesterol measurements (5–7). For total
+cholesterol (5), the Student-t posterior gives a median of −206 and a
+95% interval of [−605, 193].
+
+[Efron et al.’s data](https://hastie.su.domains/Papers/LARS/diabetes.data)
+retain the one-year progression scores for all 442 patients. Each predictor
+is centered and scaled to unit Euclidean norm. Divide a slope by 21 to
+express the change in score per sample standard deviation of that predictor.
+%%%
+flatppl_compat = "0.1"
+
+# X follows the source order of age, sex, bmi, map, tc, ldl, hdl, tch, ltg, glu.
+N = 442
+D = 10
+data = load_data("data/diabetes.json", cartprod(
+    X = cartpow(reals, [N, D]), y = cartpow(reals, N)))
+
+# Keep the flat intercept explicit. A flat log scale gives p(sigma²) ∝ 1 / sigma².
+alpha = elementof(reals)
+log_sigma = elementof(reals)
+sigma = exp(log_sigma)
+Pi_flat = Lebesgue(cartprod(alpha = reals, log_sigma = reals))
+
+# A Laplace variate with scale b has variance 2 b².
+lambda = 0.237
+z ~ iid(Normal(0, 1), D)
+beta = (sqrt(2) * sigma / lambda) .* z
+
+y ~ Normal.(alpha .+ data.X * beta, sigma)
+
+Pi_prior = joint(Pi_flat, lawof(record(z = z)))
+K_model = kernelof(record(y = y), alpha, log_sigma, z)
+L = likelihoodof(K_model, record(y = data.y))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = reals, log_sigma = reals, z = cartpow(reals, D))
+Pi_post_input = record(alpha = 152.0, log_sigma = log(54.0), z = zeros(D))

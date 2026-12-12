@@ -1,0 +1,37 @@
+%%%
+# Bioassay with Cauchy priors
+
+Gelman et al. (2008), [A weakly informative default prior distribution for logistic and other regression models](https://doi.org/10.1214/08-AOAS191), Figure 3.
+
+The recommended priors put less weight on very steep response curves.
+The standardized slope falls from 10.2 at the maximum likelihood fit to
+5.4 at the joint posterior mode. Figure 3 gives an approximate standard
+error of 2.2 for the latter.
+
+Sample `Pi_post` and compare `beta` with `bioassay-flat.flatppl`. The posterior
+mean here is about 9.23 (SD 5.29). Inspect `probability` by index for the
+fitted response at the four observed doses.
+%%%
+flatppl_compat = "0.1"
+
+# Racine et al. (1986), as tabulated in Figure 3 of https://doi.org/10.1214/08-AOAS191
+groups = load_data("data/bioassay.json", cartprod(
+    log_dose = cartpow(reals, 4), animals_per_group = posintegers,
+    deaths = cartpow(nonnegintegers, 4)))
+z = (groups.log_dose .- mean(groups.log_dose)) ./ (2 * std(groups.log_dose))
+
+alpha ~ Cauchy(0, 10)    % Log odds at the mean log dose
+beta ~ Cauchy(0, 2.5)    % Change in log odds over two sample standard deviations
+
+# Score the four binomial counts directly on the log-odds scale.
+reg = standard_module("regression", "0.1")
+y ~ reg.BinomialLogitGLM(colstack([z]), groups.animals_per_group, alpha, [beta])
+
+Pi_prior = lawof(record(alpha = alpha, beta = beta))
+K_model = kernelof(record(y = y), alpha, beta)
+L = likelihoodof(K_model, record(y = groups.deaths))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = reals, beta = reals)
+Pi_post_input = record(alpha = -0.2, beta = 5.4)
+
+probability = invlogit.(alpha .+ beta .* z)   % Fitted response at each log dose

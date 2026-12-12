@@ -1,0 +1,53 @@
+%%%
+# Predicting batting averages with Stein's estimator
+
+Efron and Morris (1975), [Data Analysis Using Stein's Estimator and its Generalizations](https://doi.org/10.1080/01621459.1975.10479864), §2.
+
+How well do a player's first 45 at-bats predict his batting average for the rest
+of the 1970 season? Across 18 players, the total squared prediction error falls
+from 17.56 (`unpooled_loss`) to 5.01 (`stein_loss`) on the arcsine scale. On the
+batting-average scale, Roberto Clemente's .400 becomes .290 in Table 2.
+
+Sample `Pi_post` to see the empirical Bayes interpretation. The posterior mean
+of each `theta` equals the Stein estimate. Its standard deviation of about 0.46
+treats the fitted population mean and spread as known.
+%%%
+flatppl_compat = "0.1"
+
+# Recover integer hits from the rounded averages and at-bats in Table 1, in player order.
+# https://doi.org/10.1080/01621459.1975.10479864
+k = 18
+n = 45
+players = table(load_data("data/baseball.json", cartprod(
+    first_hits = cartpow(nonnegintegers, k), later_hits = cartpow(nonnegintegers, k),
+    later_at_bats = cartpow(posintegers, k))))
+
+# Equation (2.1) gives the early averages approximately unit variance.
+transform(rate) = sqrt(n) .* asin.(2 .* rate .- 1)
+x = transform(players.first_hits ./ n)
+# Table 1 gives a mean of −3.317 on this scale. The text before (2.5) gives −3.275.
+center = mean(x)
+V = sum((x .- center).^2)
+shrinkage = (k - 3) / V   % Weight on the estimated common mean in equation (2.3)
+stein = center .+ (1 - shrinkage) .* (x .- center)
+stein_rate = (1 .+ sin.(stein ./ sqrt(n))) ./ 2
+
+# Use the remaining at-bats only for scoring, on the same 45-at-bat scale.
+later = transform(players.later_hits ./ players.later_at_bats)
+unpooled_loss = sum((x .- later).^2)
+stein_loss = sum((stein .- later).^2)
+efficiency = unpooled_loss / stein_loss
+
+# The fitted Normal population gives the same shrinkage under unit observation variance.
+tau = sqrt(1 / shrinkage - 1)
+theta ~ iid(Normal(center, tau), k)
+obs ~ Normal.(theta, 1)
+
+Pi_prior = lawof(record(theta = theta))
+K_model = kernelof(record(obs = obs), theta)
+L = likelihoodof(K_model, record(obs = x))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(theta = cartpow(reals, k))
+Pi_post_input = record(theta = stein)
+
+clemente = theta[1]   % Clemente's underlying effect on the arcsine scale

@@ -1,5 +1,6 @@
 [
   { "path": "examples", "title": "Examples" },
+  { "path": "statistics", "title": "Statistics" },
   {
     "path": "posteriordb",
     "title": "PosteriorDB",
