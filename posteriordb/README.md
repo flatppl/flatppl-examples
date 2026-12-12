@@ -63,8 +63,9 @@ The [playground collection](../collections.json) includes models that sample qui
 | [grsm_latent_reg_irt](grsm_latent_reg_irt.flatppl) | Science attitudes on a shared rating scale | 408 |
 | [gpcm_latent_reg_irt](gpcm_latent_reg_irt.flatppl) | Partial credit on the TIMSS mathematics assessment | 530 |
 
-Every model exposes `Pi_prior`, `Pi_post`, `Pi_post_domain`, and a starting
-point `Pi_post_input`. For example, save this query beside the models:
+Every model exposes `Pi_prior`, `Pi_post`, and `Pi_post_domain`.
+`Pi_post_input` gives an example point for evaluating the posterior.
+For example, save this query beside the models:
 
 ```flatppl
 m = load_module("eight_schools_centered.flatppl")
