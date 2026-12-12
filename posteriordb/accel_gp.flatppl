@@ -1,0 +1,62 @@
+%%%
+# Motorcycle acceleration with Gaussian processes
+
+PosteriorDB's `mcycle_gp-accel_gp`. After a simulated motorcycle crash,
+both the mean and the scatter of head acceleration change over time.
+Two Gaussian processes describe the mean and log standard deviation.
+The supplied basis matrices approximate them with 40 and 20 terms.
+%%%
+flatppl_compat = "0.1"
+
+N = 133
+data = load_data("data/mcycle_gp.json", cartprod(
+    Y = cartpow(reals, N),
+    Xgp_1 = cartpow(reals, [N, 40]), slambda_1 = cartpow(reals, [40, 1]),
+    Xgp_sigma_1 = cartpow(reals, [N, 20]), slambda_sigma_1 = cartpow(reals, [20, 1])))
+observations = table(acceleration = data.Y)
+
+# Each basis coefficient is a standard Normal draw scaled by the square
+# root of the squared-exponential spectral density at its frequency.
+spectral_sd(frequency, amplitude, length_scale) =
+    amplitude * sqrt(sqrt(2 * pi) * length_scale) .*
+    exp.(-0.25 .* (frequency .* length_scale).^2)
+
+# A longer length scale suppresses high frequencies and smooths the curve.
+sdgp_1 ~ normalize(truncate(locscale(StudentT(3), 0, 36), interval(0, inf)))
+lscale_1 ~ InverseGamma(1.124909, 0.0177)
+zgp_1 ~ iid(Normal(0, 1), 40)
+mean_weights = spectral_sd(data.slambda_1[:, 1], sdgp_1, lscale_1) .* zgp_1
+
+# The first 21 measurements cluster near zero before the steep drop.
+# Center each basis column there so level is the average fitted acceleration
+# over this interval. Shift the prior by the same amount to preserve
+# Stan's Student-t prior on the original intercept, level - mean_anchor.
+early_basis = data.Xgp_1[indicesof(zeros(21)), :]
+baseline = aggregate(mean, [.k], early_basis[.i, .k])
+mean_anchor = sum(baseline .* mean_weights)
+level ~ locscale(StudentT(3), mean_anchor - 13, 36)
+centered_basis = data.Xgp_1 .- addaxes(baseline, 1, 0)
+mu = level .+ centered_basis * mean_weights
+
+# The second process acts on the log scale so the noise stays positive.
+Intercept_sigma ~ locscale(StudentT(3), 0, 10)
+sdgp_sigma_1 ~ normalize(truncate(locscale(StudentT(3), 0, 36), interval(0, inf)))
+lscale_sigma_1 ~ InverseGamma(1.124909, 0.0177)
+zgp_sigma_1 ~ iid(Normal(0, 1), 20)
+scale_weights = spectral_sd(data.slambda_sigma_1[:, 1], sdgp_sigma_1, lscale_sigma_1) .* zgp_sigma_1
+log_sigma = Intercept_sigma .+ data.Xgp_sigma_1 * scale_weights
+acceleration ~ Normal.(mu, exp.(log_sigma))
+
+Pi_prior = lawof(record(level = level, sdgp_1 = sdgp_1, lscale_1 = lscale_1, zgp_1 = zgp_1,
+    Intercept_sigma = Intercept_sigma, sdgp_sigma_1 = sdgp_sigma_1,
+    lscale_sigma_1 = lscale_sigma_1, zgp_sigma_1 = zgp_sigma_1))
+K_model = kernelof(acceleration, level, sdgp_1, lscale_1, zgp_1,
+    Intercept_sigma, sdgp_sigma_1, lscale_sigma_1, zgp_sigma_1)
+L = likelihoodof(K_model, observations.acceleration)
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(level = reals, sdgp_1 = posreals, lscale_1 = posreals,
+    zgp_1 = cartpow(reals, 40), Intercept_sigma = reals, sdgp_sigma_1 = posreals,
+    lscale_sigma_1 = posreals, zgp_sigma_1 = cartpow(reals, 20))
+Pi_post_input = record(level = -2.0, sdgp_1 = 43.1, lscale_1 = 0.08, zgp_1 = zeros(40),
+    Intercept_sigma = 2.43, sdgp_sigma_1 = 2.88, lscale_sigma_1 = 0.03, zgp_sigma_1 = zeros(20))

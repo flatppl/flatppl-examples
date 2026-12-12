@@ -1,0 +1,54 @@
+%%%
+# Partial credit on the TIMSS mathematics assessment
+
+PosteriorDB's `timssAusTwn_irt-gpcm_latent_reg_irt`. In 2011, 500 students
+from Australia and Taiwan answered eleven mathematics items. Seven items
+score 0 or 1. Four also allow a score of 2. A regression on four student
+characteristics sets the mean of each student's latent ability.
+
+The 15 step difficulties sum to zero. Normalizing their Normal(0, 3)
+densities on this space adds $\log(3\sqrt{2\pi \cdot 15})$ to Stan's target.
+%%%
+flatppl_compat = "0.1"
+
+I = 11
+J = 500
+K = 5
+N = I * J
+data = load_data("data/timssAusTwn_irt.json", cartprod(
+    ii = cartpow(posintegers, N), jj = cartpow(posintegers, N),
+    y = cartpow(nonnegintegers, N), W = cartpow(reals, [J, K])))
+responses = table(item = data.ii, student = data.jj, score = data.y)
+
+# The Stan adjustment uses twice the sample standard deviation for each
+# non-intercept column, including the binary predictors in this dataset.
+adjust(x) = (x .- mean(x)) ./ (2 * std(x))
+W_adj = colstack([data.W[:, 1], adjust(data.W[:, 2]), adjust(data.W[:, 3]),
+                  adjust(data.W[:, 4]), adjust(data.W[:, 5])])
+
+# Each item's maximum observed score counts its consecutive steps in beta.
+steps = [1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 1]
+last = integer.(cumsum(steps))
+first = last .- steps .+ 1
+M = sum(steps)
+
+alpha ~ iid(LogNormal(1, 1), I)  % Item discriminations
+beta ~ tilt(iid(Normal(0, 3), M), Lebesgue(zerosum(M)))  % Step difficulties
+lambda_adj ~ iid(StudentT(3), K)
+theta ~ Normal.(W_adj * lambda_adj, 1)
+
+# Each step contributes a log odds ratio between adjacent scores.
+# A missing second step gives score 2 zero probability.
+eta = alpha[responses.item] .* theta[responses.student]
+step1 = eta .- beta[first[responses.item]]
+step2 = ifelse.(steps[responses.item] .== 2, eta .- beta[last[responses.item]], -inf)
+score_law(a, b) = Categorical0(softmax([0.0, a, a + b]))
+score ~ score_law.(step1, step2)
+
+Pi_prior = lawof(record(alpha = alpha, beta = beta, theta = theta, lambda_adj = lambda_adj))
+K_model = kernelof(score, alpha, beta, theta, lambda_adj)
+L = likelihoodof(K_model, responses.score)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = cartpow(posreals, I), beta = zerosum(M),
+                          theta = cartpow(reals, J), lambda_adj = cartpow(reals, K))
+Pi_post_input = record(alpha = ones(I), beta = zeros(M), theta = zeros(J), lambda_adj = zeros(K))

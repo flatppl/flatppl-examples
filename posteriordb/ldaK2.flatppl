@@ -1,0 +1,42 @@
+%%%
+# Two topics in three documents
+
+PosteriorDB's `three_docs1200-ldaK2`. Each document has a distribution over
+topics. Each topic has a distribution over words. Summing over the unobserved
+topic gives the word probabilities for each document.
+
+The data contain three distinct word profiles but the model has only two
+topics. Different fits can therefore disagree even after exchanging topic
+labels. Compare the fitted word probabilities across chains.
+%%%
+flatppl_compat = "0.1"
+
+% The released three_docs1200 file lists each occurrence of a word.
+M = 3
+V = 3
+K = 2
+data = load_data("data/three_docs1200.json", cartprod(
+    doc = cartpow(posintegers, 1200), w = cartpow(posintegers, 1200)))
+tokens = table(document = data.doc, word = data.w)
+
+# Group the observations by document and word. The multinomial coefficients
+# add only a data-dependent constant to the token log likelihood.
+count_word(m, v) = sum(ifelse.((tokens.document .== m) .&& (tokens.word .== v), 1, 0))
+counts(m) = count_word.(m, indicesof(ones(V)))
+
+theta ~ iid(Dirichlet(ones(K)), M)
+phi ~ iid(Dirichlet(ones(V)), K)
+word_probability = rowstack(theta) * rowstack(phi)
+
+first ~ Multinomial(sum(counts(1)), word_probability[1, :])
+second ~ Multinomial(sum(counts(2)), word_probability[2, :])
+third ~ Multinomial(sum(counts(3)), word_probability[3, :])
+
+Pi_prior = lawof((theta = theta, phi = phi))
+K_model = kernelof((first = first, second = second, third = third), theta, phi)
+L = likelihoodof(K_model, (first = counts(1), second = counts(2), third = counts(3)))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(theta = cartpow(stdsimplex(K), M), phi = cartpow(stdsimplex(V), K))
+Pi_post_input = (theta = [[0.8, 0.2], [0.6, 0.4], [0.1, 0.9]],
+                 phi = [[0.4, 0.5, 0.1], [0.1, 0.2, 0.7]])
