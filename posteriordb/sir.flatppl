@@ -1,0 +1,72 @@
+%%%
+# A waterborne epidemic
+
+PosteriorDB's `sir-sir`. Infected people release bacteria into water.
+The risk of infection rises with the bacterial concentration and levels
+off at high concentrations. Weekly observations track new infections
+and bacterial concentrations for 20 weeks.
+%%%
+flatppl_compat = "0.1"
+ode = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/main.flatppl")
+
+N = 20
+data = load_data("data/sir.json", cartprod(t = cartpow(reals, N), y0 = cartpow(nonnegreals, 4),
+    stoi_hat = cartpow(nonnegintegers, N), B_hat = cartpow(posreals, N)))
+weeks = table(day = data.t, infections = data.stoi_hat, bacteria = data.B_hat)
+
+# Bacterial concentration initially falls quickly. Take four RK4 steps
+# per day in the first week, then one per day.
+initial_steps = 28
+initial_grid = weeks.day[1] .* (indicesof0(zeros(initial_steps)) ./ initial_steps)
+substeps = 7
+spans = indicesof(zeros(N - 1))
+subgrid(i) = weeks.day[i] .+ (weeks.day[i + 1] - weeks.day[i]) .* (indicesof(zeros(substeps)) ./ substeps)
+grid = cat(initial_grid, [weeks.day[1]], joinblocks(subgrid.(spans)))
+week_end = (initial_steps + 1) .+ substeps .* indicesof0(weeks.day)
+week_start = cat([1], week_end[spans])
+
+beta = elementof(posreals)     % Water contact rate
+recovery = elementof(posreals) % Recovery rate
+xi = elementof(posreals)       % Bacterial production rate per infected person
+delta = elementof(posreals)    % Bacterial removal rate
+
+# Retain Stan's Cauchy densities on the positive half-line.
+unit_cauchy = truncate(Cauchy(0, 1), interval(0, inf))
+Pi_prior = joint(beta = truncate(Cauchy(0, 2.5), interval(0, inf)), gamma = unit_cauchy,
+    xi = truncate(Cauchy(0, 25), interval(0, inf)), delta = unit_cauchy)
+
+###
+The data give initial counts of susceptible, infected and recovered people
+and a bacterial concentration. Recovered people do not affect transmission.
+For susceptibles $S$, infected people $I$ and bacteria $B$, the infection
+rate is $\beta S B / (B + \kappa)$ and $\dot B = \xi I - \delta B$.
+
+Integrate $\log S$, $u = I/B$ and $\log B$ to keep $S$ and $B$ positive.
+The bacterial growth rate per unit concentration is $g = \xi u - \delta$.
+Applying the quotient rule gives
+$\dot u = \beta S / (B + \kappa) - (\gamma + g)u$.
+###
+kappa = 1000000
+initial = [log(data.y0[1]), data.y0[2] / data.y0[4], log(data.y0[4])]
+growth(u, p) = p.xi * u - p.delta
+rates(t, y, p) = [-p.beta * invlogit(y[3] - log(kappa)),
+    p.beta * exp(y[1]) / (exp(y[3]) + kappa) - (p.gamma + growth(y[2], p)) * y[2],
+    growth(y[2], p)]
+trajectory(b, g, x, d) = rowstack(ode.rk4(rates, initial, grid,
+    record(beta = b, gamma = g, xi = x, delta = d)))
+state = trajectory(beta, recovery, xi, delta)
+
+# The weekly infection count has mean equal to the drop in susceptibles.
+# The bacterial concentration at week's end is the median of the measurement.
+susceptible_start = exp.(state[week_start, 1])
+susceptible_end = exp.(state[week_end, 1])
+infections ~ Poisson.(susceptible_start .- susceptible_end)
+bacteria ~ LogNormal.(state[week_end, 3], 0.15)
+
+K_model = kernelof(record(infections = infections, bacteria = bacteria),
+    beta = beta, gamma = recovery, xi = xi, delta = delta)
+L = likelihoodof(K_model, record(infections = weeks.infections, bacteria = weeks.bacteria))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(beta = posreals, gamma = posreals, xi = posreals, delta = posreals)
+Pi_post_input = record(beta = 1.0, gamma = 0.2, xi = 10.5, delta = 0.35)

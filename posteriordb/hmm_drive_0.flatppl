@@ -1,0 +1,56 @@
+%%%
+# Basketball drives as a hidden Markov model
+
+A player switches between two states. In each state, inverse speed and
+distance to the hoop follow independent Exponential laws. A drive has a
+higher rate for each measurement, hence a lower mean.
+
+This is posteriorDB's `bball_drive_event_0-hmm_drive_0`. Stan starts both
+states at weight one. Equal probabilities here subtract $\log 2$ from the
+log likelihood without changing the posterior.
+%%%
+flatppl_compat = "0.1"
+
+% The released track pairs each inverse speed with the distance at that instant.
+N = 416
+data = load_data("data/bball_drive_event_0.json", cartprod(
+    u = cartpow(posreals, N), v = cartpow(posreals, N), alpha = cartpow(posreals, [2, 2])))
+track = table(inverse_speed = data.u, hoop_distance = data.v)
+
+% Each row gives the transition probabilities from one of the two states.
+theta1 ~ Dirichlet(data.alpha[1, :])
+theta2 ~ Dirichlet(data.alpha[2, :])
+phi = elementof(ordered(2))
+lambda = elementof(ordered(2))
+% Each pair has independent Normal densities restricted to 0 < r[1] < r[2].
+rate_prior(a, b) = truncate(
+    truncate(joint(Normal(a, 1), Normal(b, 1)), ordered(2)), cartpow(posreals, 2))
+Pi_prior = joint(lawof((theta1 = theta1, theta2 = theta2)), joint(phi = rate_prior(0, 3), lambda = rate_prior(0, 3)))
+
+# Update the log odds of state 1 with both measurements. Then apply the
+# transition probabilities to predict the state at the next instant.
+log_ratio(r, x) = log(r[1] / r[2]) .+ (r[2] - r[1]) .* x
+speed_ratio = log_ratio(phi, track.inverse_speed)
+evidence = speed_ratio .+ log_ratio(lambda, track.hoop_distance)
+predict(q, e, p) = p.b + (p.a - p.b) * invlogit(logit(q) + e)
+step(s, e, p) = (current = s.next, next = predict(s.next, e, p))
+states = scan(step, (current = 0.5, next = 0.5), evidence, (a = theta1[1], b = theta2[1]))
+prediction(s) = s.current
+weight = prediction.(states)
+
+# Factor the joint emission into speed and distance given speed. The second
+# mixture includes this instant's speed, but only earlier distances.
+emission(q, r1, r2) = normalize(superpose(
+    weighted(q, Exponential(r1)), weighted(1 - q, Exponential(r2))))
+after_speed = invlogit.(logit.(weight) .+ speed_ratio)
+u ~ emission.(weight, phi[1], phi[2])
+v ~ emission.(after_speed, lambda[1], lambda[2])
+
+K_model = kernelof((u = u, v = v), theta1, theta2, phi, lambda)
+L = likelihoodof(K_model, (u = track.inverse_speed, v = track.hoop_distance))
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(theta1 = stdsimplex(2), theta2 = stdsimplex(2),
+    phi = ordered(2), lambda = ordered(2))
+Pi_post_input = (theta1 = [0.99, 0.01], theta2 = [0.035, 0.965],
+                 phi = [1.8, 6.7], lambda = [0.028, 0.076])

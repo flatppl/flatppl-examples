@@ -1,0 +1,66 @@
+%%%
+# Monthly road casualties in the UK
+
+PosteriorDB's `uk_drivers-state_space_stochastic_level_stochastic_seasonal`.
+The log number of casualties depends on a local level, a seasonal effect,
+petrol price and the seat-belt law. The coefficient on the law measures
+the change in log casualties at a fixed level and petrol price.
+
+The first level, the first eleven seasonal effects and both regression
+coefficients have constant density on their supports. The three scales
+retain Stan's Student-t densities on the positive ordered region.
+%%%
+flatppl_compat = "0.1"
+
+% The released uk_drivers file contains 16 years of monthly observations.
+n = 192
+data = load_data("data/uk_drivers.json", cartprod(
+    y = cartpow(reals, n), x = cartpow(reals, n), w = cartpow(reals, n)))
+months = table(log_casualties = data.y, petrol_price = data.x, seat_belt_law = data.w)
+
+# The scales are positive and increasing. Their successive gaps are
+# positive coordinates with a unit Jacobian.
+gaps = elementof(cartpow(posreals, 3))
+sigma = cumsum(gaps)
+log_scales(d) = sum(logdensityof.(StudentT(4), cumsum(d)))
+scales = logweighted(log_scales, Lebesgue(cartpow(posreals, 3)))
+
+# A year's seasonal effects sum to a Normal innovation. Give the first
+# eleven months flat priors and generate each later effect from that sum.
+initial = elementof(cartpow(reals, 11))
+z ~ iid(Normal(0, 1), n - 11)
+tail = indicesof(ones(10)) .+ 1
+advance(s, e) = cat(s[tail], [e - sum(s)])
+paths = rowstack(scan(advance, initial, sigma[1] .* z))
+seasonal = cat(initial, paths[:, 11])
+
+# Stan restricts every level to the sample mean plus or minus three
+# standard deviations. The affine change of coordinates has constant width.
+width = 6 * std(months.log_casualties)
+lo = mean(months.log_casualties) - width / 2
+fraction = elementof(cartpow(unitinterval, n))
+level = lo .+ width .* fraction
+t = indicesof(ones(n - 1))
+# The 191 increments are Normal with scale s. The n levels contribute
+# a factor of width each when expressed as fractions.
+walk(f, s) = n * log(width) - (n - 1) * (0.5 * log(2 * pi) + log(s)) -
+    0.5 * (width / s)^2 * sum((f[t .+ 1] .- f[t]).^2)
+
+beta = elementof(reals)
+lambda = elementof(reals)
+prediction = level .+ seasonal .+ beta .* months.petrol_price .+ lambda .* months.seat_belt_law
+y ~ Normal.(prediction, sigma[3])
+
+Pi_static = joint(gaps = scales, initial = Lebesgue(cartpow(reals, 11)),
+    z = lawof(z), beta = Lebesgue(reals), lambda = Lebesgue(reals))
+K_levels(p) = joint(fraction = logweighted(walk,
+    Lebesgue(cartpow(unitinterval, n)), p.gaps[1] + p.gaps[2]))
+Pi_prior = jointchain(Pi_static, K_levels)
+K_model = kernelof(y, gaps, initial, z, beta, lambda, fraction)
+L = likelihoodof(K_model, months.log_casualties)
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(gaps = cartpow(posreals, 3), initial = cartpow(reals, 11),
+    z = cartpow(reals, n - 11), beta = reals, lambda = reals, fraction = cartpow(unitinterval, n))
+Pi_post_input = (gaps = [0.012, 0.024, 0.017], initial = zeros(11), z = zeros(n - 11),
+                 beta = -0.0162, lambda = -0.257, fraction = fill(0.5, n))

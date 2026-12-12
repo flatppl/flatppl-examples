@@ -1,0 +1,80 @@
+%%%
+# Voting in the 1988 US presidential election
+
+PosteriorDB's `election88-election88_full`. In seven CBS News polls, the
+log odds of the recorded vote depend on individual demographics and the
+state's previous vote. Age, education, their interaction, state and region
+each have their own set of partially pooled effects. Normalizing the five
+Uniform scale priors adds -5 log(100) to Stan's target in its coordinates.
+%%%
+flatppl_compat = "0.1"
+
+N = 11566
+voters = table(load_data("data/election88.json", cartprod(
+    age = cartpow(posintegers, N), edu = cartpow(posintegers, N),
+    age_edu = cartpow(posintegers, N), black = cartpow(nonnegintegers, N),
+    female = cartpow(nonnegintegers, N), state = cartpow(posintegers, N),
+    region_full = cartpow(posintegers, N), v_prev_full = cartpow(reals, N),
+    y = cartpow(nonnegintegers, N))))
+
+# Age and education determine one of 16 categories. Within a state, region
+# and previous vote are constant. Group voters with identical predictors.
+cell = voters.age_edu .+ 16 .* (voters.black .+ 2 .* voters.female) .+ 64 .* (voters.state .- 1)
+# Number the 1,458 occupied cells consecutively, then total each column.
+occupied = scatter(fill(1, N), 64 * 51, cell) .> 0
+group_id = integer.(cumsum(ifelse.(occupied, 1, 0)))[cell]
+group_sum(x) = scatter(x, 1458, group_id)
+trials = group_sum(fill(1, N))
+category(x) = div.(group_sum(x), trials)
+groups = table(age = category(voters.age), edu = category(voters.edu),
+    age_edu = category(voters.age_edu), black = category(voters.black),
+    female = category(voters.female), state = category(voters.state),
+    region = category(voters.region_full), previous = group_sum(voters.v_prev_full) ./ trials)
+
+# Each effect is a standard Normal deviation times a shared scale.
+sigma_a ~ Uniform(interval(0, 100))
+sigma_b ~ Uniform(interval(0, 100))
+sigma_c ~ Uniform(interval(0, 100))
+sigma_d ~ Uniform(interval(0, 100))
+sigma_e ~ Uniform(interval(0, 100))
+z_a ~ iid(Normal(0, 1), 4)
+z_b ~ iid(Normal(0, 1), 4)
+z_c ~ iid(Normal(0, 1), 16)
+z_d ~ iid(Normal(0, 1), 51)
+z_e ~ iid(Normal(0, 1), 5)
+a = sigma_a .* z_a
+b = sigma_b .* z_b
+c = sigma_c .* z_c
+d = sigma_d .* z_d
+e = sigma_e .* z_e
+
+# Center the group effects and previous vote. Subtracting the same offset
+# from the intercept recovers Stan's independent Normal(0, 100) intercept.
+beta ~ iid(Normal(0, 100), 4)
+offset = mean(a) + mean(b) + mean(c) + mean(d) + mean(e) + beta[3] * mean(voters.v_prev_full)
+intercept ~ Normal(offset, 100)
+eta = (intercept - offset) .+ beta[1] .* groups.black .+ beta[2] .* groups.female .+
+    beta[3] .* groups.previous .+ beta[4] .* (groups.black .* groups.female) .+
+    a[groups.age] .+ b[groups.edu] .+ c[groups.age_edu] .+ d[groups.state] .+ e[groups.region]
+
+# The reference law assigns probability 2^(-N) to each voting pattern.
+# Adding N log(2) cancels that factor. Grouping the Bernoulli scores
+# preserves each voter's probability even for large log odds.
+log_ratio(y, logits) = N * log(2) + sum(group_sum(y) .* logits .- trials .* softplus.(logits))
+votes = logweighted(log_ratio, iid(Bernoulli(0.5), N), eta)
+K_model = functionof(votes, z_a, z_b, z_c, z_d, z_e, intercept, beta,
+    sigma_a, sigma_b, sigma_c, sigma_d, sigma_e)
+
+Pi_prior = lawof(record(z_a = z_a, z_b = z_b, z_c = z_c, z_d = z_d, z_e = z_e,
+    intercept = intercept, beta = beta, sigma_a = sigma_a, sigma_b = sigma_b,
+    sigma_c = sigma_c, sigma_d = sigma_d, sigma_e = sigma_e))
+L = likelihoodof(K_model, voters.y)
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(z_a = cartpow(reals, 4), z_b = cartpow(reals, 4), z_c = cartpow(reals, 16),
+    z_d = cartpow(reals, 51), z_e = cartpow(reals, 5), intercept = reals, beta = cartpow(reals, 4),
+    sigma_a = interval(0.0, 100.0), sigma_b = interval(0.0, 100.0), sigma_c = interval(0.0, 100.0),
+    sigma_d = interval(0.0, 100.0), sigma_e = interval(0.0, 100.0))
+Pi_post_input = record(z_a = zeros(4), z_b = zeros(4), z_c = zeros(16), z_d = zeros(51),
+    z_e = zeros(5), intercept = 0.0, beta = zeros(4), sigma_a = 0.2, sigma_b = 0.2, sigma_c = 0.1,
+    sigma_d = 0.2, sigma_e = 0.2)

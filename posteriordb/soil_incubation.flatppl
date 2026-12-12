@@ -1,0 +1,58 @@
+%%%
+# Carbon release during soil incubation
+
+PosteriorDB's `soil_carbon-soil_incubation`. Carbon moves between two
+decomposing pools. At each of 25 times, the cumulative CO₂ release is
+the initial amount of carbon minus the amount left in both pools.
+The linear system has an exact solution with two exponential terms.
+%%%
+flatppl_compat = "0.1"
+
+# Stan fits the replicate means with a common error scale. The reported
+# replicate standard deviations (eCO2sd) are unused.
+N = 25
+data = load_data("data/soil_carbon.json", cartprod(
+    totalC_t0 = nonnegreals, t0 = reals, ts = cartpow(reals, N), eCO2mean = cartpow(nonnegreals, N)))
+measurements = table(time = data.ts .- data.t0, release = data.eCO2mean)
+
+k1 = elementof(posreals)        % Decomposition rate in pool 1
+k2 = elementof(posreals)        % Decomposition rate in pool 2
+alpha21 = elementof(posreals)   % Transfer from pool 1 to pool 2
+alpha12 = elementof(posreals)   % Transfer from pool 2 to pool 1
+fraction ~ Beta(10, 1)          % Initial fraction in pool 1
+sigma = elementof(posreals)     % Common measurement standard deviation
+
+# Stan leaves both transfer coefficients unbounded above and retains
+# the Normal and Cauchy densities on the positive half-line.
+positive_normal = truncate(Normal(0, 1), posreals)
+Pi_prior = joint(k1 = positive_normal, k2 = positive_normal,
+    alpha21 = positive_normal, alpha12 = positive_normal,
+    gamma = lawof(fraction), sigma = truncate(Cauchy(0, 1), posreals))
+
+###
+Pool 1 loses carbon at rate $k_1 C_1$ and gains $\alpha_{12} k_2 C_2$.
+Pool 2 loses $k_2 C_2$ and gains $\alpha_{21} k_1 C_1$. The decay rates
+sum to $k_1 + k_2$ and their product is $k_1 k_2 (1 - \alpha_{12} \alpha_{21})$.
+The initial loss per unit carbon fixes the weights of the exponentials.
+###
+feedback = alpha12 * alpha21
+gap = sqrt((k1 - k2)^2 + 4 * k1 * k2 * feedback)
+fast = (k1 + k2 + gap) / 2
+slow = k1 * k2 * (1 - feedback) / fast
+initial_loss = fraction * k1 * (1 - alpha21) + (1 - fraction) * k2 * (1 - alpha12)
+fast_weight = (initial_loss - slow) / gap
+
+# Factor out the slower exponential. expm1 preserves small changes at early times.
+slow_time = -slow .* measurements.time
+fast_change = fast_weight .* expm1.(-gap .* measurements.time)
+release = -data.totalC_t0 .* (expm1.(slow_time) .+ exp.(slow_time) .* fast_change)
+eCO2 ~ Normal.(release, sigma)
+
+K_model = kernelof(eCO2, k1 = k1, k2 = k2, alpha21 = alpha21,
+    alpha12 = alpha12, gamma = fraction, sigma = sigma)
+L = likelihoodof(K_model, measurements.release)
+Pi_post = bayesupdate(L, Pi_prior)
+
+Pi_post_domain = cartprod(k1 = posreals, k2 = posreals, alpha21 = posreals,
+    alpha12 = posreals, gamma = unitinterval, sigma = posreals)
+Pi_post_input = record(k1 = 0.1, k2 = 0.07, alpha21 = 0.3, alpha12 = 0.3, gamma = 0.9, sigma = 0.4)

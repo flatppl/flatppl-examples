@@ -1,0 +1,42 @@
+%%%
+# Science attitudes on a shared rating scale
+
+PosteriorDB's `science_irt-grsm_latent_reg_irt`. In the 1992 Eurobarometer
+survey, 392 people in Great Britain rated seven statements about science.
+Each item has its own discrimination and difficulty. All items share the
+three steps between scores 0, 1, 2 and 3.
+
+The seven item difficulties sum to zero, as do the three step offsets.
+Normalizing the Normal(0, 3) densities on each zero-sum vector adds
+$\log(3\sqrt{2\pi n})$ to Stan's target for each length $n = 7, 3$.
+%%%
+flatppl_compat = "0.1"
+
+I = 7
+J = 392
+N = I * J
+data = load_data("data/science_irt.json", cartprod(
+    ii = cartpow(posintegers, N), jj = cartpow(posintegers, N),
+    y = cartpow(nonnegintegers, N), W = cartpow(reals, [J, 1])))
+responses = table(item = data.ii, person = data.jj, score = data.y)
+
+alpha ~ iid(LogNormal(1, 1), I)  % Item discriminations
+beta ~ tilt(iid(Normal(0, 3), I), Lebesgue(zerosum(I)))  % Item difficulties
+kappa ~ tilt(iid(Normal(0, 3), 3), Lebesgue(zerosum(3)))  % Shared step offsets
+lambda_adj ~ iid(StudentT(3), 1)  % The only predictor is the intercept.
+theta ~ Normal.(data.W * lambda_adj, 1)
+
+# Each step adds eta - kappa[k] to the log odds relative to score zero.
+eta = alpha[responses.item] .* theta[responses.person] .- beta[responses.item]
+rating_law(t, a, b, c) = Categorical0(softmax(cumsum([0.0, t - a, t - b, t - c])))
+score ~ rating_law.(eta, kappa[1], kappa[2], kappa[3])
+
+Pi_prior = lawof(record(alpha = alpha, beta = beta, kappa = kappa,
+                        theta = theta, lambda_adj = lambda_adj))
+K_model = kernelof(score, alpha, beta, kappa, theta, lambda_adj)
+L = likelihoodof(K_model, responses.score)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(alpha = cartpow(posreals, I), beta = zerosum(I), kappa = zerosum(3),
+                          theta = cartpow(reals, J), lambda_adj = cartpow(reals, 1))
+Pi_post_input = record(alpha = ones(I), beta = zeros(I), kappa = zeros(3),
+                       theta = zeros(J), lambda_adj = zeros(1))

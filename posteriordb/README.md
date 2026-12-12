@@ -53,6 +53,15 @@ The [playground collection](../collections.json) includes models that sample qui
 | [radon_variable_intercept_slope_noncentered](radon_variable_intercept_slope_noncentered.flatppl) | Varying intercepts and slopes by county | 175 |
 | [lotka_volterra](lotka_volterra.flatppl) | Hudson's Bay hare and lynx populations | 8 |
 | [one_comp_mm_elim_abs](one_comp_mm_elim_abs.flatppl) | Absorption and saturating elimination in one compartment | 4 |
+| [hmm_drive_0](hmm_drive_0.flatppl) | Basketball drives from speed and distance to the hoop | 6 |
+| [sir](sir.flatppl) | Waterborne transmission and weekly infection counts | 4 |
+| [soil_incubation](soil_incubation.flatppl) | Carbon release from two interacting soil pools | 6 |
+| [ldaK2](ldaK2.flatppl) | Two topics in three documents | 7 |
+| [accel_gp](accel_gp.flatppl) | Motorcycle acceleration with Gaussian processes for mean and log scale | 66 |
+| [election88_full](election88_full.flatppl) | Voting in the 1988 US presidential election | 90 |
+| [uk_drivers_state_space](uk_drivers_state_space.flatppl) | UK road casualties with a local level and seasonal effects | 389 |
+| [grsm_latent_reg_irt](grsm_latent_reg_irt.flatppl) | Science attitudes on a shared rating scale | 408 |
+| [gpcm_latent_reg_irt](gpcm_latent_reg_irt.flatppl) | Partial credit on the TIMSS mathematics assessment | 530 |
 
 Every model exposes `Pi_prior`, `Pi_post`, `Pi_post_domain`, and a starting
 point `Pi_post_input`. For example, save this query beside the models:
@@ -68,16 +77,20 @@ Compile the query with `flatppl stablehlo query.flatppl`, or load it through
 [flatppl-python](https://flatppl.org/flatppl-python/).
 `query.compile_transformed(logdensity=True)` supplies the unconstrained
 target and both coordinate transforms for BlackJAX, including the Jacobian
-inside StableHLO. For either ODE example, run `flatppl prepare <model.flatppl>`
+inside StableHLO. For models that import the ODE module, run `flatppl prepare <model.flatppl>`
 once to cache its pinned community solver.
 
-Both ODE models use fourth-order Runge–Kutta. `lotka_volterra` integrates
+Three models use fourth-order Runge–Kutta. `lotka_volterra` integrates
 log populations in five steps per year. `one_comp_mm_elim_abs` takes 16
 steps concentrated near the dose and two per later observation interval.
 Over 10,000 posteriorDB draws per model, the maximum absolute log-density
 differences from a tight DOP853 solve were 0.00290 and 0.000151, respectively.
 Increase `substeps` to check accuracy elsewhere. For absorption, also
 increase `initial_steps` to refine the first interval.
+
+`sir` takes 28 steps in the first week and seven per week thereafter.
+Across 1,000 pilot draws, its largest absolute log-density difference from
+DOP853 was 0.00027. `soil_incubation` uses the exact two-pool solution.
 
 Use NUTS for the ODE models. Check divergences and compare chains. If the
 absorption fit diverges, try a target acceptance of 0.99. The positive rates
@@ -101,6 +114,17 @@ and `accel_splines`. For butterfly occupancy and motorcycle acceleration, start 
 acceptance 0.90. The motorcycle spline can still produce divergences and reach
 the tree depth limit. Compare chains before interpreting the acceleration curve.
 
+Use NUTS for `hmm_drive_0` and both latent regression IRT models.
+For `accel_gp`, try target acceptance 0.98 and maximum tree depth 11.
+Its level is the mean fitted acceleration over the first 21 observations.
+
+Compare chains before interpreting the fitted word probabilities in `ldaK2`.
+Exchanging the topic labels alone cannot explain all the modes.
+The level and seasonal effects in `uk_drivers_state_space` can mix slowly.
+Use NUTS or RAM for this model because its flat priors preclude AMIS.
+The default NUTS runs for `soil_incubation` and `election88_full` produced
+divergences. Treat their summaries as provisional.
+
 AMIS works well for the Gaussian mixture. RAM can remain in a secondary mode
 from prior initialization, so compare chains before trusting its summaries.
 
@@ -115,11 +139,16 @@ log density exceeds Stan's by `log(2)` for `arK`, `blr`,
 `radon_variable_intercept_slope_noncentered`. Normalizing the bounded Uniform priors adds
 `-log(40) - 3*log(20)` for `GLM_Poisson_model` and `-log(5)` for `Mh_model`.
 The ordered mixture adds `3*log(2)` from its ordered means and two half-Normal scales.
-Stan starts the `hmm_example` forward recursion with weight one per state.
-Its uniform initial distribution adds `-log(2)`.
+Stan starts the forward recursions in `hmm_example` and `hmm_drive_0` with
+weight one per state. Uniform initial probabilities add `-log(2)`.
+Grouping words in `ldaK2` adds multinomial coefficients to the likelihood.
+The two IRT models document the normalizing constants of their zero-sum priors.
 These fixed offsets leave the posterior laws and gradients unchanged.
-Other models use the same coordinates and scores as Stan, apart from
-`garch11`, which fits `variance_fraction = beta1 / (1 - alpha1)`. The
+`uk_drivers_state_space` uses successive scale gaps, seasonal innovations
+and bounded level fractions. `election88_full` groups 11,566 Bernoulli
+observations into 1,458 cells with identical predictors. It preserves the
+individual vote likelihood.
+`garch11` fits `variance_fraction = beta1 / (1 - alpha1)`. The
 score in that coordinate adds `log(2) + log(1 - alpha1)` to Stan's score
 at the matching physical weights. The first term normalizes the uniform
 triangle prior and the second is the coordinate Jacobian.
@@ -136,7 +165,7 @@ Use float64 for gradient comparisons on `diamonds`, `prophet` and `accel_splines
 
 The [testsuite corpus](https://github.com/flatppl/flatppl-testsuite/tree/main/corpora/posteriordb)
 holds original Stan sources and independent density/gradient checks at
-three points per model. It omits `gp_pois_regr`: a jitter of `1e-10` on a
+three points per model for a subset of this collection. It omits `gp_pois_regr`: a jitter of `1e-10` on a
 nearly singular covariance makes its gradients depend on Cholesky roundoff,
 and float32 cannot represent the jitter. Data retain posteriorDB's
 [BSD license](LICENSE).
