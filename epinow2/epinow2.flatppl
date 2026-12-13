@@ -24,7 +24,7 @@ and/or by WHO. This example selects dates and reformats the data as JSON.
 include [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for ECDC-owned material.
 %%%
 flatppl_compat = "0.1"
-gp = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-stats-gaussianprocesses/7c97f29d74b6ab7358d1f0a86d9aaa5daa25ebb8/main.flatppl")
+gp = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-stats-gaussianprocesses/8b52f94598094cad995645bf1111bd573d41d250/main.flatppl")
 delays = load_module("delays.flatppl")
 euler_lotka = load_module("euler-lotka.flatppl", lags = lags)
 transmission = load_module("transmission.flatppl", n_seed = n_seed)
