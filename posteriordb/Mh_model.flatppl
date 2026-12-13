@@ -33,6 +33,16 @@ K_model = kernelof(record(y = y), omega = omega, mean_p = mean_p, sigma = sigma,
 L = likelihoodof(K_model, record(y = data.y))
 Pi_post = bayesupdate(L, Pi_prior)
 
+# A capture proves membership. Otherwise condition on all visits being missed.
+miss = (1 .- p) .^ data.T
+prob_z = ifelse.(data.y .> 0, 1.0, omega .* miss ./ (omega .* miss .+ (1 - omega)))
+expected_N = sum(prob_z)
+
+z ~ Binomial.(1, prob_z)
+N = sum(z)
+K_population = kernelof((z = z, N = N), omega, mean_p, sigma, eps_raw)
+population = kchain(Pi_post, K_population)
+
 Pi_post_domain = cartprod(omega = unitinterval, mean_p = unitinterval,
                           sigma = interval(0, 5), eps_raw = cartpow(reals, M))
 Pi_post_input = record(omega = 0.5, mean_p = 0.3, sigma = 1.0, eps_raw = zeros(M))

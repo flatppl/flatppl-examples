@@ -19,7 +19,8 @@ beta2 ~ Normal(0, 100)
 # The quadratic acts on log odds. The inverse logit turns each year's
 # fitted value into a probability for its own set of trials.
 eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2
-y ~ Binomial.(years.N, invlogit.(eta))
+p = invlogit.(eta)
+y ~ Binomial.(years.N, p)
 
 Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2))
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2)

@@ -50,6 +50,21 @@ K_model = kernelof((u = u, v = v), theta1, theta2, phi, lambda)
 L = likelihoodof(K_model, (u = track.inverse_speed, v = track.hoop_distance))
 Pi_post = bayesupdate(L, Pi_prior)
 
+# Viterbi recursion. Store the difference between the two best log scores.
+# The shared state-2 emission term cancels. Restore it for the final score,
+# using the reference convention of unit initial weight for each state.
+advance(gap, r, p) = r + max(gap + p.a[1], p.b[1]) - max(gap + p.a[2], p.b[2])
+previous_state(k, gap, p) = ifelse(gap + p.a[k] >= p.b[k], 1, 2)
+earlier = indicesof(zeros(N - 1))
+transition = (a = log.(theta1), b = log.(theta2))
+score_gap = cat([evidence[1]], scan(advance, evidence[1], evidence[earlier .+ 1], transition))
+end_state = ifelse(score_gap[N] > 0, 1, 2)
+z_star = cat(reverse(scan(previous_state, end_state, reverse(score_gap[earlier]), transition)), [end_state])
+emission_2 = N * (log(phi[2]) + log(lambda[2])) -
+    phi[2] * sum(track.inverse_speed) - lambda[2] * sum(track.hoop_distance)
+log_p_z_star = emission_2 + sum(max.(score_gap[earlier] .+ log(theta1[2]), log(theta2[2]))) +
+    max(score_gap[N], 0.0)
+
 Pi_post_domain = cartprod(theta1 = stdsimplex(2), theta2 = stdsimplex(2),
     phi = ordered(2), lambda = ordered(2))
 Pi_post_input = (theta1 = [0.99, 0.01], theta2 = [0.035, 0.965],

@@ -35,6 +35,9 @@ K_model = kernelof(record(y = y), sigma_y = sigma_y, sigma_alpha = sigma_alpha, 
                    alpha = alpha, beta = beta, mu_alpha = mu_alpha, mu_beta = mu_beta)
 L = likelihoodof(K_model, record(y = measurements.weight))
 Pi_post = bayesupdate(L, Pi_prior)
+
+alpha0 = mu_alpha - data.xbar * mu_beta   % Population intercept at age zero
+
 Pi_post_domain = cartprod(sigma_y = posreals, sigma_alpha = posreals, sigma_beta = posreals,
     alpha = cartpow(reals, N), beta = cartpow(reals, N), mu_alpha = reals, mu_beta = reals)
 Pi_post_input = record(sigma_y = 6.25, sigma_alpha = 16.0, sigma_beta = 0.62,

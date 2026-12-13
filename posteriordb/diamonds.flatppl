@@ -26,5 +26,8 @@ Pi_prior = lawof(record(b = b, Intercept = Intercept, sigma = sigma))
 K_model = kernelof(log_price, b, Intercept, sigma)
 L = likelihoodof(K_model, observations.log_price)
 Pi_post = bayesupdate(L, Pi_prior)
+
+b_Intercept = Intercept - sum(means_X .* b)   % Intercept on the original predictor scale
+
 Pi_post_domain = cartprod(b = cartpow(reals, K - 1), Intercept = reals, sigma = posreals)
 Pi_post_input = record(b = zeros(K - 1), Intercept = 8.0, sigma = 1.0)
