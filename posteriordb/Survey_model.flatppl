@@ -27,5 +27,16 @@ K_model = kernelof(record(y = y), theta = theta)
 L = likelihoodof(K_model, record(y = data.k))
 Pi_post = bayesupdate(L, Pi_prior)
 
+# Condition the unknown shared size on all five observed returns.
+size_loglik(n, rate) = logdensityof(counts(n, rate), data.k)
+size_prob(rate) = softmax(size_loglik.(possible_sizes, rate))
+prob_n = size_prob(theta)
+
+point = elementof(cartprod(theta = unitinterval))
+conditional_size = size_prob(point.theta)
+n ~ Categorical(conditional_size)
+K_size = kernelof((n = n), point)
+size_posterior = kchain(Pi_post, K_size)
+
 Pi_post_domain = cartprod(theta = unitinterval)
 Pi_post_input = record(theta = 0.1)

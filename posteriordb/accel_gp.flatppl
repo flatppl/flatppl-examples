@@ -55,6 +55,9 @@ K_model = kernelof(acceleration, level, sdgp_1, lscale_1, zgp_1,
 L = likelihoodof(K_model, observations.acceleration)
 Pi_post = bayesupdate(L, Pi_prior)
 
+b_Intercept = level - mean_anchor
+b_sigma_Intercept = Intercept_sigma
+
 Pi_post_domain = cartprod(level = reals, sdgp_1 = posreals, lscale_1 = posreals,
     zgp_1 = cartpow(reals, 40), Intercept_sigma = reals, sdgp_sigma_1 = posreals,
     lscale_sigma_1 = posreals, zgp_sigma_1 = cartpow(reals, 20))

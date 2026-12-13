@@ -41,14 +41,22 @@ theta ~ Normal.(W_adj * lambda_adj, 1)
 # A missing second step gives score 2 zero probability.
 eta = alpha[responses.item] .* theta[responses.student]
 step1 = eta .- beta[first[responses.item]]
-step2 = ifelse.(steps[responses.item] .== 2, eta .- beta[last[responses.item]], -inf)
-score_law(a, b) = Categorical0(softmax([0.0, a, a + b]))
-score ~ score_law.(step1, step2)
+last_step = eta .- beta[last[responses.item]]
+item_steps = steps[responses.item]
+score_law(a, b, m) = Categorical0(softmax([0.0, a, ifelse(m == 2, a + b, -inf)]))
+score ~ score_law.(step1, last_step, item_steps)
 
 Pi_prior = lawof(record(alpha = alpha, beta = beta, theta = theta, lambda_adj = lambda_adj))
 K_model = kernelof(score, alpha, beta, theta, lambda_adj)
 L = likelihoodof(K_model, responses.score)
 Pi_post = bayesupdate(L, Pi_prior)
+
+# Undo the centering and scaling of the four student predictors.
+slope_columns = [2, 3, 4, 5]
+slope_scale = [std(data.W[:, 2]), std(data.W[:, 3]), std(data.W[:, 4]), std(data.W[:, 5])]
+slopes = lambda_adj[slope_columns] ./ (2 .* slope_scale)
+lambda = cat([sum(W_adj[1, :] .* lambda_adj) - sum(data.W[1, slope_columns] .* slopes)], slopes)
+
 Pi_post_domain = cartprod(alpha = cartpow(posreals, I), beta = zerosum(M),
                           theta = cartpow(reals, J), lambda_adj = cartpow(reals, K))
 Pi_post_input = record(alpha = ones(I), beta = zeros(M), theta = zeros(J), lambda_adj = zeros(K))

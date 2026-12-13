@@ -38,5 +38,9 @@ K_model = kernelof(acceleration, Intercept, zs_1_1, sds_1_1, Intercept_sigma,
     zs_sigma_1_1, sds_sigma_1_1, bs, bs_sigma)
 L = likelihoodof(K_model, observations.acceleration)
 Pi_post = bayesupdate(L, Pi_prior)
+
+b_Intercept = Intercept
+b_sigma_Intercept = Intercept_sigma
+
 Pi_post_domain = cartprod(Intercept = reals, zs_1_1 = cartpow(reals, 38), sds_1_1 = posreals, Intercept_sigma = reals, zs_sigma_1_1 = cartpow(reals, 38), sds_sigma_1_1 = posreals, bs = cartpow(reals, 1), bs_sigma = cartpow(reals, 1))
 Pi_post_input = record(Intercept = -8.4, zs_1_1 = fill(0.0, 38), sds_1_1 = 68.8, Intercept_sigma = 2.97, zs_sigma_1_1 = fill(0.0, 38), sds_sigma_1_1 = 1.51, bs = [0.157], bs_sigma = [2.27])

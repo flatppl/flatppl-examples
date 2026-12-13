@@ -17,6 +17,7 @@ n_cohort = 10
 data = load_data("data/loss_curves.json", cartprod(
     growthmodel_id = nonnegintegers, cohort_id = cartpow(posintegers, n_data),
     t_idx = cartpow(posintegers, n_data), t_value = cartpow(posreals, n_time),
+    cohort_maxtime = cartpow(posintegers, n_cohort),
     premium = cartpow(reals, n_cohort), loss = cartpow(reals, n_data)))
 claims = table(cohort = data.cohort_id, time_index = data.t_idx, loss = data.loss)
 time = data.t_value
@@ -41,6 +42,22 @@ K_model = kernelof(record(y = y), omega = omega, theta = theta, LR = LR, mu_LR =
                    sd_LR = sd_LR, loss_sd = loss_sd)
 L = likelihoodof(K_model, record(y = claims.loss))
 Pi_post = bayesupdate(L, Pi_prior)
+
+# Continue each cohort's last observed loss along its fitted growth curve.
+last_time = data.cohort_maxtime
+last_rows = integer.(cumsum(last_time))
+loss_sample = addaxes(LR .* premiums, 0, 1) .* addaxes(growth, 1, 0)
+step_ratio = cat([1.0], growth[indicesof(zeros(n_time - 1)) .+ 1] ./ growth[indicesof(zeros(n_time - 1))])
+observed_cell = (claims.cohort .- 1) .* n_time .+ claims.time_index
+observed_loss = array(scatter(claims.loss, n_cohort * n_time, observed_cell), [n_cohort, n_time], [1, 2])
+future = addaxes(indicesof(time), 1, 0) .> addaxes(last_time, 0, 1)
+loss_prediction = ifelse.(future, addaxes(claims.loss[last_rows] ./ growth[last_time], 0, 1) .*
+    addaxes(growth, 1, 0), observed_loss)
+mu_LR_exp = exp(mu_LR)
+ppc_minLR = minimum(LR)
+ppc_maxLR = maximum(LR)
+ppc_EFC = sum(loss_prediction[:, n_time] .- claims.loss[last_rows])
+
 Pi_post_domain = cartprod(omega = posreals, theta = posreals, LR = cartpow(posreals, n_cohort),
     mu_LR = reals, sd_LR = posreals, loss_sd = posreals)
 Pi_post_input = record(omega = 1.53, theta = 2.13,

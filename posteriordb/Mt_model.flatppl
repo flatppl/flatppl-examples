@@ -28,5 +28,16 @@ K_model = kernelof(record(y = y), omega = omega, p = p)
 L = likelihoodof(K_model, record(y = histories))
 Pi_post = bayesupdate(L, Pi_prior)
 
+# Membership among animals that escaped every visit.
+miss = prod(1 .- p)
+omega_nd = omega * miss / (omega * miss + (1 - omega))
+detected = sum(ifelse.(aggregate(sum, [.i], data.y[.i, .j]) .> 0, 1, 0))
+expected_N = detected + (M - detected) * omega_nd
+
+unseen ~ Binomial(M - detected, omega_nd)
+N = detected + unseen
+K_population = kernelof((N = N), omega, p)
+population = kchain(Pi_post, K_population)
+
 Pi_post_domain = cartprod(omega = unitinterval, p = cartpow(unitinterval, T))
 Pi_post_input = record(omega = 0.401, p = [0.129, 0.6, 0.602])

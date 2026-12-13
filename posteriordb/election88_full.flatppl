@@ -57,13 +57,9 @@ eta = (intercept - offset) .+ beta[1] .* groups.black .+ beta[2] .* groups.femal
     beta[3] .* groups.previous .+ beta[4] .* (groups.black .* groups.female) .+
     a[groups.age] .+ b[groups.edu] .+ c[groups.age_edu] .+ d[groups.state] .+ e[groups.region]
 
-# The reference law assigns probability 2^(-N) to each voting pattern.
-# Adding N log(2) cancels that factor. Grouping the Bernoulli scores
-# preserves each voter's probability even for large log odds.
-log_ratio(y, logits) = N * log(2) +
-    sum(group_sum(integer.(y)) .* logits .- trials .* softplus.(logits))
-votes = logweighted(log_ratio, iid(Bernoulli(0.5), N), eta)
-K_model = functionof(votes, z_a, z_b, z_c, z_d, z_e, intercept, beta,
+# Expand the cell logits in voter order so the same kernel can replicate each vote.
+votes ~ Bernoulli.(invlogit.(eta[group_id]))
+K_model = kernelof(votes, z_a, z_b, z_c, z_d, z_e, intercept, beta,
     sigma_a, sigma_b, sigma_c, sigma_d, sigma_e)
 
 Pi_prior = lawof(record(z_a = z_a, z_b = z_b, z_c = z_c, z_d = z_d, z_e = z_e,

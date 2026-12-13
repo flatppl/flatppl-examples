@@ -19,5 +19,10 @@ K_model = kernelof(record(k = k), theta = theta, thetaprior = thetaprior)
 L = likelihoodof(K_model, record(k = data.k))
 Pi_post = bayesupdate(L, Pi_prior)
 
+postpredk ~ Binomial(data.n, theta)
+priorpredk ~ Binomial(data.n, thetaprior)
+K_counts = kernelof((postpredk = postpredk, priorpredk = priorpredk), theta, thetaprior)
+counts = kchain(Pi_post, K_counts)
+
 Pi_post_domain = cartprod(theta = unitinterval, thetaprior = unitinterval)
 Pi_post_input = record(theta = 0.12, thetaprior = 0.5)

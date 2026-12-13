@@ -45,5 +45,15 @@ K_model = kernelof(record(y = y), a = a, b = b)
 L = likelihoodof(K_model, record(y = array(trials.shock, [J, T], [1, 2])))
 Pi_post = bayesupdate(L, Pi_prior)
 
+# Replicate whole histories. The check for y instead conditions on past observations.
+uniforms ~ iid(Uniform(unitinterval), [J, T])
+next_shock(s, t, p) = ifelse.(p.u[:, t] .< p.a .^ s .* p.b .^ ((t - 1) .- s), 1, 0)
+replicate(s, t, p) = (total = s.total .+ next_shock(s.total, t, p), shock = next_shock(s.total, t, p))
+initial = (total = fill(0, J), shock = fill(0, J))
+simulated = scan(replicate, initial, indicesof(zeros(T)), (u = uniforms, a = a, b = b))
+y_rep = colstack(simulated.shock)
+K_history = kernelof((y_rep = y_rep), a, b)
+replicated_histories = kchain(Pi_post, K_history)
+
 Pi_post_domain = cartprod(a = unitinterval, b = unitinterval)
 Pi_post_input = record(a = 0.8, b = 0.8)

@@ -21,7 +21,8 @@ beta3 ~ Uniform(interval(-10, 10))
 # The coefficients set a cubic trend on the log scale. Exponentiating gives
 # the expected count for each of the 40 years.
 eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2 .+ beta3 .* years.year.^3
-y ~ Poisson.(exp.(eta))
+lambda = exp.(eta)
+y ~ Poisson.(lambda)
 
 Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = beta3))
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = beta3)

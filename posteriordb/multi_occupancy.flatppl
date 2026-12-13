@@ -45,6 +45,23 @@ Pi_prior = lawof(record(alpha = alpha, beta = beta, Omega = Omega, rho01 = rho01
 K_model = kernelof(detections, alpha, beta, Omega, rho01, sigma_uv, z_occ, z_det)
 L = likelihoodof(K_model, counts)
 Pi_post = bayesupdate(L, Pi_prior)
+
+E_N = S * Omega    % Expected number of species in the augmented population
+
+# Species with no detections can still belong to the community.
+unseen = n .+ indicesof(zeros(S - n))
+miss = (invlogit.(-occ[unseen]) .+ invlogit.(occ[unseen]) .* invlogit.(-det[unseen]).^K) .^ J
+available ~ Binomial.(1, Omega .* miss ./ (Omega .* miss .+ (1 - Omega)))
+E_N_2 = n + sum(available)
+noise ~ iid(Normal(0, 1), 2)
+sim_v = mix_effects(correlation(rho01), noise[1], noise[2])
+sim_uv = [sigma_uv[1] * noise[1], sigma_uv[2] * sim_v]
+logit_psi_sim = alpha + sim_uv[1]
+logit_theta_sim = beta + sim_uv[2]
+K_species = kernelof((E_N_2 = E_N_2, sim_uv = sim_uv, logit_psi_sim = logit_psi_sim,
+    logit_theta_sim = logit_theta_sim), alpha, beta, Omega, rho01, sigma_uv, z_occ, z_det)
+species_posterior = kchain(Pi_post, K_species)
+
 Pi_post_domain = cartprod(alpha = reals, beta = reals, Omega = unitinterval, rho01 = unitinterval,
     sigma_uv = cartpow(posreals, 2), z_occ = cartpow(reals, S), z_det = cartpow(reals, S))
 Pi_post_input = record(alpha = 1.19, beta = -1.79, Omega = 0.551, rho01 = 0.913,
