@@ -1,0 +1,39 @@
+flatppl_compat = "0.1"
+
+# Both interactions use the same contact monomials and phase convention.
+# EGM (2005), Eqs. (2.5), (3.2)–(3.4). EKM (2015), Eq. (2.15) and Appendix A.
+# Products of degree at most n. Index 1 selects the leading constant 1.
+two(c, i) = get(c, i[1]) .* get(c, i[2])
+three(c, i) = two(c, i) .* get(c, i[3])
+four(c, i) = three(c, i) .* get(c, i[4])
+six(c, i) = four(c, i) .* get(c, i[5]) .* get(c, i[6])
+quadratic(r, c) = rowstack(r.weights) * two(c, r.terms)
+cubic(r, c) = rowstack(r.weights) * three(c, r.terms)
+quartic(r, c) = rowstack(r.weights) * four(c, r.terms)
+sextic(r, c) = rowstack(r.weights) * six(c, r.terms)
+
+# Eqs. (3.2)–(3.3). The weights include the kinematic factor.
+# The first block holds the denominator. Each later block holds one numerator.
+bins = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+degrees = 180.0 / pi
+phase(r, n) = degrees .* atan.(get(r, bins .+ n) ./ get(r, bins))
+
+# Stapp angles, Eq. (3.4). Write the dimensionless reaction matrix as
+# [[a, -h], [-h, b]] in the PWA basis. See the sign note below Eq. (B.3).
+# The sum and difference fix the two phases. The mixing angle changes
+# sign if the lower phase needs an extra 180° for the deuteron bound state.
+# Work with a common denominator w. This cancels poles of the real
+# reaction matrix when a phase passes through 90°.
+w(r) = get(r, bins)
+x(r) = get(r, bins .+ 9)
+y(r) = get(r, bins .+ 18)
+z(r) = get(r, bins .+ 27)
+det_part(r) = x(r) .* z(r) .- y(r).^2
+# Half-angle form of atan2(y, x). Each input contains all nine energies.
+angle(y, x) = 2.0 .* atan.(y ./ (sqrt.(x.^2 .+ y.^2) .+ x))
+total(r) = angle((x(r) .+ z(r)) .* w(r), w(r).^2 .- det_part(r))
+difference(r) = angle((x(r) .- z(r)) .* w(r), w(r).^2 .+ det_part(r))
+lower(r) = (degrees / 2.0) .* (total(r) .+ difference(r))
+upper(r) = (degrees / 2.0) .* (total(r) .- difference(r))
+mix(r) = (degrees / 2.0) .* angle(-2.0 .* y(r) .* w(r),
+  sqrt.((w(r).^2 .+ det_part(r)).^2 .+ ((x(r) .- z(r)) .* w(r)).^2))

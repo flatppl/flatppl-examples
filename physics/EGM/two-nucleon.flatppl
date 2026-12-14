@@ -1,0 +1,223 @@
+%%%
+# Two-nucleon scattering at fourth order
+
+## Paper
+
+Epelbaum, Glöckle and Meißner (2005).
+[The two-nucleon system at next-to-next-to-next-to-leading order](https://arxiv.org/abs/nucl-th/0405048) (EGM).
+
+When a neutron scatters from a proton, the nuclear force shifts the phase of
+the outgoing wave. In the spin-singlet S wave ($^1S_0$), the shift falls from
+about 41° at 50 MeV to 2° at 250 MeV. Can one set of contact coefficients
+describe the phase shifts and mixing angles across all nine energies?
+
+## Published results
+
+[Nijmegen PWA93, Tables IV–V](https://nn-online.org/eprints/pdf/93.03.pdf#page=36)
+give the proton–proton (pp) and neutron–proton (np) singlet phases.
+Stoks et al. inferred the phases from scattering data across energies up to 350 MeV.
+The quoted errors are [statistical](https://nn-online.org/eprints/pdf/93.03.pdf#page=18).
+EGM fitted phases through 200 MeV. The ranges show how their results vary
+across four cutoff pairs. Our fit includes 250 MeV.
+
+| Quantity | Nijmegen PWA93 | EGM, [§6.1.1](https://arxiv.org/pdf/nucl-th/0405048#page=29) |
+|---|---:|---:|
+| `np_50_deg` | 40.54 ± 0.28° | 40.42–40.72° |
+| `np_150_deg` | 16.94 ± 0.41° | 16.04–17.03° |
+| `np_250_deg` | 1.96 ± 0.37° | 2.22–4.76° |
+| `pp_250_deg` | −0.31 ± 0.18° | — |
+
+Compare `a_np_fm` with [EGM Table 8](https://arxiv.org/pdf/nucl-th/0405048#page=49).
+It quotes −23.739 fm for Nijmegen and −23.736 to −23.585 fm for EGM.
+
+## From the interaction to the data
+
+1. **Read the phases.** [Stoks et al. (1993), Tables IV–V](https://nn-online.org/eprints/pdf/93.03.pdf#page=36)
+   give phase shifts and mixing angles at fixed laboratory energies.
+   In $^{2S+1}L_J$, $S$ denotes spin, $L$ orbital angular momentum and $J$ total angular momentum.
+2. **Check the published calculation.** EGM Eq. (2.5) gives four short-range
+   terms for $^1S_0$. Evaluate each column of [Table 2](https://arxiv.org/pdf/nucl-th/0405048#page=47)
+   with its own cutoffs from Eq. (5.1). The rounded coefficients give 2.23–4.79°
+   at 250 MeV. A change of 0.00005 in the leading coefficient can move the scattering length by 0.09 fm.
+3. **Set the priors.** Fix $(\Lambda,\widetilde\Lambda)=(450,700)$ MeV.
+   The first cutoff limits momenta in the scattering equation. The second limits
+   the two-pion spectrum. Fit all 26 contact coefficients in §5.
+4. **Compute the phases.** [The scattering module](#/files/physics/EGM/scattering.flatppl)
+   shows how to reuse the pion-exchange calculation in Eq. (3.1).
+   Eqs. (3.2)–(3.4) give phase shifts and mixing angles.
+5. **Fit all nine energies jointly.** At each energy from 1 to 250 MeV, use
+   13 phase shifts and mixing angles. The likelihood includes these 117 estimates
+   and the neutron–neutron scattering length from Eq. (6.6).
+6. **Check the fit.** Compare both singlet phases at 250 MeV. The channels
+   share three contact coefficients. The smaller pp error gives that estimate
+   more weight, so the two fitted phases can miss their targets in opposite directions.
+
+The EGM ranges serve only as a reference. All nine energies come from one
+partial-wave analysis, so the Nijmegen comparison checks the fit.
+Independent validation would require separate scattering data.
+For a wave that the interaction describes less well, see $^3D_3$ in §6.1.3 and Fig. 6.
+The [fourth-order](#/files/physics/EGM/ekm-q4.flatppl) and
+[fifth-order](#/files/physics/EGM/ekm-q5.flatppl) models from 2015 revisit
+this wave with a different treatment of short distances.
+
+## Bayesian reinterpretation
+
+The fit uses independent Normal priors with scales from Eq. (6.1).
+It treats the phase estimates as independent and omits the magnetic-moment
+correction in the coupled $^3S_1$–$^3D_1$ channel. The error model below follows
+the distinction between waves in [EGM (2000), §4](https://arxiv.org/pdf/nucl-th/9910064#page=10).
+For the P and D waves and the second mixing angle, we add 3% of each
+wave’s peak magnitude through 250 MeV in quadrature. This scale is our choice.
+The 2005 paper gives the energy range but leaves the exact weights unspecified.
+
+[Epelbaum, Krebs and Meißner (2015), Eq. (2.19) and footnote 3](https://arxiv.org/pdf/1412.0142#page=7)
+correct two terms in EGM Eq. (2.23). The fit uses both corrections with the
+2005 regulator. To recover the 2005 results from the printed coefficients,
+`table2` uses the corrected $g_A^4$ in $V_T$ and the original polynomial in $W_T$.
+Both calculations use $g_A=1.29$ throughout. The fit covers elastic phases and
+mixing angles. Cross sections and deuteron properties lie outside this example.
+
+## Playground
+
+Select `table2` to see the four predictions before fitting.
+Select `Pi_post`, choose **NUTS**, set **Adaptive diagonal** and target
+acceptance **0.99**, then click **Sample**. In **Table**, select the four
+phases and `a_np_fm` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+# Step 1. Load the scattering calculation and the observed phases.
+# The module loads the coefficients computed by prepare.py (EGM §§2–3, Appendix B).
+egm = load_module("scattering.flatppl")
+r = egm.response
+sc = load_module("phase-shifts.flatppl")
+
+# Nijmegen PWA93, Tables IV–V. The module also sets the error scales.
+nij = load_module("nijmegen.flatppl")
+pwa = nij.pwa
+
+# Step 2. Predict the singlet phase from the four columns of EGM Table 2.
+# The leading 1 carries the pion-only term. Each row of ratios contains
+# ten denominators followed by ten numerators (nine energies and threshold).
+singlet(c0, c, d1, d2) = [1.0, c0, c, d1, d2]
+published(i, c0, c, d1, d2) = rowstack(r.table2[i]) * sc.three(singlet(c0, c, d1, d2), r.np_s0.terms)
+ratios = rowstack([
+  published(1, -0.0913, 1.5007, -26.9836,  3.7402),
+  published(2, -0.0892, 1.8075, -16.7678, -2.5565),
+  published(3, -0.1289, 2.1217, -24.7288,  0.8214),
+  published(4, -0.0544, 1.8950, -17.6295, -2.0771)
+])
+published_phase(j) = sc.degrees .* atan.(ratios[:, j + 10] ./ ratios[:, j])
+table2 = table(
+  cutoff_mev = [450, 600, 450, 600],
+  spectral_mev = [500, 600, 700, 700],
+  np_50_deg = published_phase(5),
+  np_150_deg = published_phase(7),
+  np_250_deg = published_phase(9),
+  a_np_fm = -ratios[:, 20] ./ ratios[:, 10]
+)
+
+# Step 3. Assign priors to the 26 contact coefficients at 450 and 700 MeV.
+# Natural sizes from Eq. (6.1) at 500 MeV. In units of Tables 2–4 the
+# independent, zero-centred Normal priors have SDs 0.147, 0.589 and 2.355
+# for C-tilde, C and D. Give the two enhanced S-wave D¹ coefficients
+# ten times the usual D scale to allow the large values discussed in §6.1.1.
+#
+# prepare.py uses a pilot fit to choose sampling coordinates. The first
+# three axes follow weakly constrained S-wave combinations. Moving along
+# them shifts the other S-wave coordinates along a narrow curved ridge.
+# Conditional on z, u + bend has the same Normal law for every z.
+# Undoing the shift and rotation restores the independent contact priors.
+chart = r.chart
+z ~ Normal.(chart.mean, chart.sd)
+shift_terms(s, x, y) = [s^2, s^3, x^2, x*y, y^2, x^3, x^2*y, x*y^2, y^3]
+bend = rowstack(chart.bend) * shift_terms(z[1], z[2], z[3])
+u ~ Normal.(chart.offset .- bend, chart.scale)
+lec = rowstack(chart.axes) * cat(z .- chart.mean, u .+ bend .- chart.offset)
+
+# Step 4. Compute the phases from the sampled coefficients.
+# Only the constant term of the singlet S wave differs between np, pp and nn
+# in Eqs. (2.5), (2.35) and (2.37).
+# In Tables 2–4, C0 is in 10⁴ GeV⁻², C in 10⁴ GeV⁻⁴ and D in 10⁴ GeV⁻⁶.
+C0_np = lec[1]
+C0_pp = lec[2]
+C0_nn = lec[3]
+C_s = lec[4]
+D1_s = lec[5]
+D2_s = lec[6]
+
+# Repeat the calculation in Eq. (6.2) at our cutoff pair. For equal
+# momenta p = p' = Mπ, compare the three orders of the contact potential.
+# Eq. (2.47) averages the two charged pions and the neutral pion.
+pion_mass = (2.0 * 0.1395702 + 0.1349766) / 3.0
+contact_lo = C0_np
+contact_q2 = 2.0 * C_s * pion_mass^2
+contact_q4 = (D1_s + 2.0 * D2_s) * pion_mass^4
+
+np_ratio = sc.cubic(r.np_s0, singlet(C0_np, C_s, D1_s, D2_s))
+pp_ratio = sc.sextic(r.pp_s0, singlet(C0_pp, C_s, D1_s, D2_s))
+nn_ratio = sc.cubic(r.nn_s0, singlet(C0_nn, C_s, D1_s, D2_s))
+np_s0_deg = sc.phase(np_ratio, 10)
+pp_s0_deg = sc.phase(pp_ratio, 9)
+
+# At k = 0 the weights include ℏc. Eq. (D.1) gives a = −lim tan(δ)/k.
+a_np_fm = -np_ratio[20] / np_ratio[10]
+a_nn_fm = -nn_ratio[2] / nn_ratio[1]
+
+# Coupled ³S₁–³D₁. Eq. (2.5) distinguishes D¹ and D² for the mixing
+# term. Table 3 lists a single D for ε₁. Both coefficients vary here.
+C0_t = lec[7]
+C_t = lec[8]
+D1_t = lec[9]
+D2_t = lec[10]
+C_e1 = lec[11]
+D1_e1 = lec[12]
+D2_e1 = lec[13]
+D_3D1 = lec[14]
+sd = sc.quartic(r.np_s1, [1.0, C0_t, C_t, D1_t, D2_t, C_e1, D1_e1, D2_e1, D_3D1])
+raw_s = sc.lower(sd)
+np_s1_deg = ifelse.(raw_s .< 0.0, raw_s .+ 180.0, raw_s)
+np_e1_deg = ifelse.(raw_s .< 0.0, -1.0, 1.0) .* sc.mix(sd)
+np_d1_deg = sc.upper(sd)
+
+# The ³P₂–³F₂ pair has one mixing contact. The remaining P waves
+# have V = p p' [C + D(p² + p'²)]. See §6.1.2 and Tables 3–4.
+C_3P2 = lec[15]
+D_3P2 = lec[16]
+D_e2 = lec[17]
+pf = sc.quartic(r.pp_p2, [1.0, C_3P2, D_3P2, D_e2])
+pp_p2_deg = sc.lower(pf)
+pp_e2_deg = sc.mix(pf)
+pp_p0_deg = sc.phase(sc.quartic(r.pp_p0, [1.0, lec[18], lec[19]]), 9)
+pp_p1_deg = sc.phase(sc.quartic(r.pp_p1, [1.0, lec[20], lec[21]]), 9)
+np_p1_deg = sc.phase(sc.quadratic(r.np_p1, [1.0, lec[22], lec[23]]), 9)
+
+# Each remaining D wave has one coefficient multiplying p² p'².
+# The neutron–proton ³D₃ wave still couples to ³G₃ through pion exchange.
+pp_d2_deg = sc.phase(sc.quadratic(r.pp_d2, [1.0, lec[24]]), 9)
+np_d2_deg = sc.phase(rowstack(r.np_d2.weights) * [1.0, lec[25]], 9)
+dg = rowstack(r.np_d3.weights) * [1.0, lec[26]]
+np_d3_deg = sc.lower(dg)
+
+# Step 5. Condition on 117 phase and mixing estimates plus the nn length.
+# nijmegen.flatppl applies the Coulomb correction and defines the phase errors.
+expected = cat(np_s0_deg, pp_s0_deg,
+  np_s1_deg, np_e1_deg, np_d1_deg, pp_p2_deg, pp_e2_deg, pp_p0_deg, pp_p1_deg,
+  np_p1_deg, pp_d2_deg, np_d2_deg, np_d3_deg)
+observed = nij.observed
+sigma = nij.sigma
+
+phases ~ Normal.(expected, sigma)
+length_nn ~ Normal(a_nn_fm, 0.4)
+Pi_prior = lawof((z = z, u = u))
+K_model = kernelof((phases = phases, length_nn = length_nn), z, u)
+L = likelihoodof(K_model, (phases = observed, length_nn = -18.9))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(z = cartpow(reals, 15), u = cartpow(reals, 11))
+Pi_post_input = (z = zeros(15), u = zeros(11))
+
+# Step 6. Compare the fitted phases with PWA93 Tables IV–V and EGM §6.1.1.
+np_50_deg = np_s0_deg[5]
+np_150_deg = np_s0_deg[7]
+np_250_deg = np_s0_deg[9]
+pp_250_deg = pp_s0_deg[9]

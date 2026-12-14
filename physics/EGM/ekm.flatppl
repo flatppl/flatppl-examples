@@ -1,0 +1,137 @@
+%%%
+# The 2015 scattering calculation
+
+[Epelbaum, Krebs and Meißner, Eq. (2.15)](https://arxiv.org/pdf/1412.0142#page=6)
+specify the contact terms for each partial wave. The two examples differ
+in the long-range potential and in how they share the singlet coefficients.
+
+## Prepare the grid
+
+Run `python orders.py` with NumPy, SciPy and mpmath to rebuild both data files.
+The pion exchange has a local regulator $[1-\exp(-r^2/R^2)]^6$ with $R=0.9$ fm.
+Each contact has a Gaussian factor $\exp[-(pR/2)^2]$ on each leg in natural units.
+See [§III](https://arxiv.org/pdf/1412.0142#page=8).
+
+`semilocal.py` projects the interaction onto partial waves. At fifth order
+it adds [Entem et al., Eqs. (2.12)–(2.18)](https://arxiv.org/pdf/1411.5335#page=3).
+Both orders include the recoil terms in Eqs. (2.19)–(2.23) of that paper.
+The nonrelativistic equation in [EKM Appendix A](https://arxiv.org/pdf/1412.0142)
+gives the reaction matrix. Each row of weights evaluates one numerator
+or denominator. Its columns multiply products of contact coefficients.
+The [phase functions](#/files/physics/EGM/phase-shifts.flatppl) convert these ratios to angles.
+
+## Check against the printed coefficients
+
+At $R=1.0$ fm, the fourth-order coefficients in [Table II](https://arxiv.org/pdf/1412.0142#page=13)
+give 55.042° for the pp singlet at 10 MeV. [Table VII](https://arxiv.org/pdf/1412.0142#page=30)
+reports 55.22°. Rounding the coefficients cannot explain the 0.178° gap.
+Across the five radii, the printed triplet coefficients also give 13–30 keV
+too much deuteron binding. The cause remains unresolved.
+
+## Which coefficients vary?
+
+The [fourth-order fit](#/files/physics/EGM/ekm-q4.flatppl) has 26 coefficients.
+The [fifth-order fit](#/files/physics/EGM/ekm-q5.flatppl) has 27. In both fits,
+three constraints determine three constants.
+
+1. At zero energy the singlet scattering lengths fix the np and nn constants.
+   We use $-23.739$ fm and $-18.9$ fm, respectively
+   ([EGM Table 8 and Eq. (6.6)](https://arxiv.org/pdf/nucl-th/0405048)).
+2. The deuteron is a bound neutron–proton pair. Set the triplet constant so
+   the Hamiltonian has a bound state at $B_d=2.224575$ MeV.
+   `deuteron.py` reduces this equation to five contact amplitudes.
+   Quadratic forms in these amplitudes give the norm, D-state probability,
+   squared matter radius and quadrupole moment.
+
+We give each free contact a zero-mean Normal prior. For a term of degree
+$n$ in momentum, the standard deviation is $4\pi/(F_\pi^2\Lambda_b^n)$
+with $\Lambda_b=600$ MeV. This is our use of the scale estimate in
+[Eq. (4.31)](https://arxiv.org/pdf/1412.0142#page=13).
+The Nijmegen phase weights serve as independent Gaussian scales.
+EKM use them to assess fit quality and caution against a statistical
+interpretation of their $\chi^2$.
+
+## How do the sampling coordinates work?
+
+A pilot fit rotates and scales the free coefficients. Conditional on `z`,
+the sum `u + bend` restores the independent Normal law. For the pp singlet
+constant, solve for a centre that gives the pilot phase at 1 MeV.
+If $v$ has mean $-c/h$ and standard deviation $s/h$, then $c+hv$
+has mean zero and standard deviation $s$ for every centre $c$ and step $h>0$.
+The pilot supplies no observations.
+
+## How large are the omitted terms?
+
+`cross_section.py` sums the partial waves through $J=14$. For the four
+beam energies in the examples, `orders.py` evaluates the cross section at
+orders 0, 2, 3, 4 and 5. The lower orders fit phases through 25, 100 and
+100 MeV, respectively. Higher orders fit through 200 MeV. The cross-section
+measurements enter no fit.
+
+We use the correlated expansion of [Meléndez et al., §§II and V](https://arxiv.org/abs/1904.10581).
+Divide each change in cross section by the leading prediction and the
+corresponding power of the expansion parameter. Model the resulting
+coefficients as independent functions across orders, with a shared
+Gaussian correlation in relative momentum. Integrate over the scale and
+correlation length. The models expose the resulting covariance in mb²
+as `r.omitted` and a Gaussian approximation to the residual law as `truncation`.
+
+At 49.15 MeV the cross section at the fitted mode changes by 0.95 mb
+between orders. The fourth-order estimate gives a standard deviation of
+0.20 mb. Changing the singlet fit alone shifts the fourth-order result
+by 0.88 mb. The estimate misses most of this effect.
+%%%
+flatppl_compat = "0.1"
+sc = load_module("phase-shifts.flatppl")
+
+# The first three sampling directions follow the weakly constrained S waves.
+shift_terms(s, x, y) = [
+  s^2, s^3, s^4, x^2, x*y, y^2, x^3, x^2*y, x*y^2, y^3,
+  x^4, x^3*y, x^2*y^2, x*y^3, y^4]
+ratio(rows, products) = sum(rows[1] .* products) / sum(rows[2] .* products)
+singlet(c0, c, d1, d2) = [1.0, c0, c, d1, d2]
+
+# Coefficients 7–14 give the triplet S and D waves and their mixing.
+triplet(r, c) = sc.quartic(r.np_s1, [1.0, c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14]])
+s_phase(a) = ifelse.(a .< 0.0, a .+ 180.0, a)
+mix_sign(a) = ifelse.(a .< 0.0, -1.0, 1.0)
+p_pair(r, c) = sc.quadratic(r.pp_p2, [1.0, c[15], c[16], c[17]])
+p_wave(block, c, d) = sc.phase(sc.quadratic(block, [1.0, c, d]), 9)
+d_wave(block, d) = sc.phase(rowstack(block.weights) * [1.0, d], 9)
+d_pair(block, d) = sc.lower(rowstack(block.weights) * [1.0, d])
+
+# Keep the same order as in ekm-data.flatppl. The last three blocks are D waves.
+remaining(r, c, sd, pf, d3) = cat(
+  s_phase(sc.lower(sd)), mix_sign(sc.lower(sd)) .* sc.mix(sd), sc.upper(sd),
+  sc.lower(pf), sc.mix(pf),
+  p_wave(r.pp_p0, c[18], c[19]), p_wave(r.pp_p1, c[20], c[21]), p_wave(r.np_p1, c[22], c[23]),
+  d_wave(r.pp_d2, c[24]), d_wave(r.np_d2, c[25]), d3)
+
+quadratic_form(rows, x) = sum(x .* (rowstack(rows) * x))
+
+# An uncoupled wave contributes sin²δ, where tan δ = x/w.
+energies = [1, 2, 3, 4]
+single(w, x) = x.^2 ./ (w.^2 .+ x.^2)
+uncoupled(a) = single(get(a, energies), get(a, energies .+ 4))
+
+# For two coupled waves sum sin²δ over both eigenphases. Use the trace
+# and determinant of the squared reaction matrix to avoid diagonalizing it.
+pair_sum(w2, tr, det2) = (tr .* w2 .+ 2.0 .* det2) ./ (w2.^2 .+ tr .* w2 .+ det2)
+pair(w, x, y, z) = pair_sum(w.^2, x.^2 .+ 2.0 .* y.^2 .+ z.^2, (x .* z .- y.^2).^2)
+coupled(a) = pair(get(a, energies), get(a, energies .+ 4), get(a, energies .+ 8), get(a, energies .+ 12))
+
+# EKM Eq. (7.34). Weight each channel by 2J+1. The factor π/k² includes
+# the spin average. The np calculation reuses the isovector pp contacts
+# without Coulomb. The sum through J = 14 includes waves without contacts.
+cross_sections(r, c) = r.total.unit .* (r.total.outer .+
+  uncoupled(rowstack(r.total.np_s0) * sc.three(singlet(c[1], c[4], c[5], c[6]), r.np_s0.terms)) .+
+  uncoupled(rowstack(r.total.pp_p0) * sc.two([1.0, c[18], c[19]], r.pp_p0.terms)) .+
+  3.0 .* (
+    uncoupled(rowstack(r.total.np_p1) * sc.two([1.0, c[22], c[23]], r.np_p1.terms)) .+
+    uncoupled(rowstack(r.total.pp_p1) * sc.two([1.0, c[20], c[21]], r.pp_p1.terms)) .+
+    coupled(rowstack(r.total.np_s1) * sc.four([1.0, c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14]], r.np_s1.terms))) .+
+  5.0 .* (
+    uncoupled(rowstack(r.total.pp_d2) * [1.0, c[24]]) .+
+    uncoupled(rowstack(r.total.np_d2) * [1.0, c[25]]) .+
+    coupled(rowstack(r.total.pp_p2) * sc.two([1.0, c[15], c[16], c[17]], r.pp_p2.terms))) .+
+  7.0 .* coupled(rowstack(r.total.np_d3) * [1.0, c[26]]))

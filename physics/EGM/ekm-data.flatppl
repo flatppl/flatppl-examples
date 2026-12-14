@@ -1,0 +1,33 @@
+%%%
+# Phase shifts for the EKM fits
+
+[NN-OnLine](https://nn-online.org/NN/?page=nnphs2) gives the nuclear bar phases
+in degrees. Each block contains the same eight laboratory energies, from
+1 to 200 MeV. The order is np and pp singlets, the coupled triplet S wave
+(S, mixing angle, D), the coupled pp P wave (P, mixing angle), the other
+P waves (pp ³P₀, pp ³P₁, np ¹P₁) and the D waves (pp ¹D₂, np ³D₂, np ³D₃).
+
+[EKM Eq. (2)](https://arxiv.org/pdf/1412.4623#page=3) takes the largest of the
+PWA93 statistical error and the three deviations from PWA93. These four
+analyses share data. The deviations set the fit weights. They supply no
+additional observations. We use these scales in a Gaussian likelihood.
+%%%
+flatppl_compat = "0.1"
+
+# NN-OnLine, PWA93, Nijm I, Nijm II and Reid93. Example query for np ³D₃
+# https://nn-online.org/NN/nn.php?program=NNphs2&s=1&s=3&s=4&s=5&r=2&tmin=1&tmax=201&tint=1&ps=3D3&bb=0
+# Stoks et al. (1993), Tables IV–V, omit statistical errors below 0.0005°.
+# https://nn-online.org/eprints/pdf/93.03.pdf#page=36
+data = load_data("ekm-phases.wsv", cartpow(cartprod(
+  lab_mev = posintegers, pwa93 = reals, stat = nonnegreals,
+  nijm1 = reals, nijm2 = reals, reid93 = reals), 104))
+stat = ifelse.(data.stat .> 0.0, data.stat, 0.0005)
+spread = max.(abs.(data.nijm1 .- data.pwa93), abs.(data.nijm2 .- data.pwa93))
+sigma = max.(max.(stat, spread), abs.(data.reid93 .- data.pwa93))
+
+# Convert only the pp singlet to the modified Coulomb convention.
+# Bergervoet et al., Table V, 25 MeV interpolated. https://nn-online.org/eprints/pdf/87.02.pdf
+observed = data.pwa93 .+ cat(zeros(8), [0.1053, 0.0344, 0.0135, 0.001], zeros(92))
+
+# Each calculated wave has a ninth entry for the 250 MeV prediction.
+fit_bins = [1, 2, 3, 4, 5, 6, 7, 8]

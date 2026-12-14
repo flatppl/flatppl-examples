@@ -1,0 +1,92 @@
+%%%
+# From contact interactions to phase shifts
+
+[Epelbaum, Glöckle and Meißner](https://arxiv.org/pdf/nucl-th/0405048), §§2–3 and Appendices A–C.
+
+## Why the same grid works for every draw
+
+In the singlet S wave, Eq. (2.5) gives the short-range potential
+
+$$
+V_{\rm cont}(p',p)=\widetilde C+C(p'^2+p^2)+D^1p'^2p^2+D^2(p'^4+p^4).
+$$
+
+With $B(p)=100 f^\Lambda(p)(1,p^2,p^4)$, the regulated contact term is $B(p') C_s B(p)^T$, where
+
+$$
+C_s = \begin{pmatrix}
+\widetilde C & C & D^2 \\
+C & D^1 & 0 \\
+D^2 & 0 & 0
+\end{pmatrix}.
+$$
+
+The factor 100 on each side converts the units in Tables 2–4.
+The regulator is $f^\Lambda(p)=\exp[-(p/\Lambda)^6]$ from Eq. (2.29).
+The P and D waves use the powers $(p,p^3)$ and $p^2$.
+For coupled waves, Eq. (2.5) adds entries between the two bases.
+
+## Solving the scattering equation
+
+Let $G$ denote the principal-value propagator in Eq. (3.1).
+With $V=V_\pi+B C B^T$, the real reaction matrix solves $K=V+VGK$.
+Solve once for $K_\pi$ at $C=0$ and for $U=(I-V_\pi G)^{-1}B$.
+Then
+
+$$
+K=K_\pi+U(I-CH)^{-1}CU^T,\qquad H=B^T G U.
+$$
+
+Only the on-shell entries enter Eq. (3.2). Each is a ratio of two polynomials
+in the contacts, with common denominator $\det(I-CH)$.
+For protons, Eq. (3.15) introduces a second copy of the contact matrix.
+Matching Coulomb waves at 12 fm (Appendix C) changes the coefficients of the ratio.
+
+The preparation scripts expand these determinants once. Each column of
+the coefficient matrix multiplies one product of contacts. For example,
+the numerator can contain $C^2$ or $\widetilde C D^1$.
+The products in `phase-shifts.flatppl` evaluate the full ratios at each draw.
+
+## Two choices for the tensor interaction
+
+[Eq. (2.19) and footnote 3 of Epelbaum et al. (2015)](https://arxiv.org/pdf/1412.0142#page=7)
+correct Eq. (2.23) of EGM. Both calculations use the corrected factor $9g_A^4$
+in the isoscalar tensor term. They differ in the polynomial multiplying
+$g_A^2$ inside the brackets of the isovector tensor term.
+
+| Calculation | Polynomial | Coefficients |
+|---|---|---|
+| `table2` | $8M_\pi^2 + 5q^2/2$ | EGM Table 2 |
+| `Pi_post` | $4M_\pi^2 + 3q^2/2$ | Fitted to the Nijmegen phases |
+
+Here $q$ is the momentum transfer. At the third cutoff pair, replacing the
+polynomial while keeping the printed coefficients changes the 250 MeV
+prediction from 2.24° to 5.14°. This is why the fit estimates the coefficients again.
+
+## Rebuilding the grid
+
+`prepare.py` uses `pion_exchange.py`, NumPy, SciPy and mpmath to write
+`response.json`. The playground reads this file directly. Use 64-bit floats
+for the small differences between large terms in the scattering equation.
+%%%
+flatppl_compat = "0.1"
+
+# prepare.py and pion_exchange.py implement EGM §§2–3 and Appendix B.
+# Table 2 uses all four cutoff pairs of Eq. (5.1). The refit uses the third.
+response = load_data("response.json", cartprod(
+  table2 = cartpow(cartpow(cartpow(reals, 11), 20), 4),
+  np_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 20)),
+  pp_s0 = cartprod(terms = cartpow(cartpow(posintegers, 50), 6), weights = cartpow(cartpow(reals, 50), 18)),
+  nn_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 2)),
+  np_s1 = cartprod(terms = cartpow(cartpow(posintegers, 66), 4), weights = cartpow(cartpow(reals, 66), 36)),
+  pp_p2 = cartprod(terms = cartpow(cartpow(posintegers, 22), 4), weights = cartpow(cartpow(reals, 22), 36)),
+  pp_p0 = cartprod(terms = cartpow(cartpow(posintegers, 9), 4), weights = cartpow(cartpow(reals, 9), 18)),
+  pp_p1 = cartprod(terms = cartpow(cartpow(posintegers, 9), 4), weights = cartpow(cartpow(reals, 9), 18)),
+  np_p1 = cartprod(terms = cartpow(cartpow(posintegers, 4), 2), weights = cartpow(cartpow(reals, 4), 18)),
+  pp_d2 = cartprod(terms = cartpow(cartpow(posintegers, 3), 2), weights = cartpow(cartpow(reals, 3), 18)),
+  np_d2 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 18)),
+  np_d3 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 36)),
+  chart = cartprod(mean = cartpow(reals, 15), sd = cartpow(posreals, 15),
+    offset = cartpow(reals, 11), scale = cartpow(posreals, 11),
+    bend = cartpow(cartpow(reals, 9), 11),
+    axes = cartpow(cartpow(reals, 26), 26))))
