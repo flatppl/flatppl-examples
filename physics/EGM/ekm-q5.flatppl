@@ -1,0 +1,172 @@
+%%%
+# Two-nucleon scattering at fifth order
+
+## Paper
+
+Epelbaum, Krebs and Meißner (2015).
+[Precision nucleon-nucleon potential at fifth order in the chiral expansion](https://arxiv.org/abs/1412.4623) (EKM).
+
+At 250 MeV the neutron–proton singlet phase is positive and the proton–proton
+phase is slightly negative. Can the same short-range interaction describe
+both? The [fourth-order model](#/files/physics/EGM/ekm-q4.flatppl) gives each
+channel its own constant. At fifth order ($Q^5$, or N⁴LO), EKM also allow
+their momentum dependence to differ.
+
+## Published results
+
+[Stoks et al. (1993), Tables IV–V](https://nn-online.org/eprints/pdf/93.03.pdf#page=36)
+report these phase estimates and statistical errors from the Nijmegen partial-wave
+analysis (PWA93). The singlet S wave has spin and orbital angular momentum zero.
+The triplet D wave below has spin one and total angular momentum three.
+
+| Quantity | Channel | Energy | Nijmegen |
+|---|---|---:|---:|
+| `np_50_deg` | np $^1S_0$ | 50 MeV | 40.54 ± 0.28° |
+| `np_150_deg` | np $^1S_0$ | 150 MeV | 16.94 ± 0.41° |
+| `np_250_deg` | np $^1S_0$ | 250 MeV | 1.96 ± 0.37° |
+| `pp_250_deg` | pp $^1S_0$ | 250 MeV | −0.31 ± 0.18° |
+| `d3_100_deg` | np $^3D_3$ | 100 MeV | 1.457 ± 0.014° |
+| `d3_150_deg` | np $^3D_3$ | 150 MeV | 2.736 ± 0.033° |
+| `d3_250_deg` | np $^3D_3$ | 250 MeV | 4.37 ± 0.09° |
+
+## What changes at fifth order?
+
+1. **Two-pion exchange.** Keep $R=0.9$ fm. Use the pion–nucleon couplings in
+   [Table I and the diagrams in Fig. 1](https://arxiv.org/pdf/1412.4623#page=2).
+   The [scattering module](#/files/physics/EGM/ekm.flatppl) describes both orders.
+2. **One extra contact.** The singlet potential of [Eq. (2.15) in the earlier paper](https://arxiv.org/pdf/1412.0142#page=6)
+   becomes
+
+$$
+V_i(p',p)=\widetilde C_i+C_i(p'^2+p^2)+D^1p'^2p^2+D^2(p'^4+p^4).
+$$
+
+   Here $i$ denotes the charge channel. `C_np` and `C_pp` vary independently,
+   so the model has 27 coefficients. We use `C_np` for the neutron–neutron slope
+   since the only nn observation is a scattering length.
+3. **A separate test of the force.** The extra singlet coefficient has no
+   effect on $^3D_3$. That wave still has one contact. Compare its energy
+   dependence with [Fig. 3](https://arxiv.org/pdf/1412.4623#page=4).
+   The figure shows theory uncertainties. Our posterior spread describes
+   uncertainty in the fitted contact coefficients under the chosen likelihood.
+
+## Bayesian reinterpretation
+
+We fit 13 phases and mixing angles at each of nine energies through 250 MeV
+and the neutron–neutron scattering length. The 2005 and 2015 examples share
+the same prior scales and [error model](#/files/physics/EGM/nijmegen.flatppl).
+The Nijmegen estimates share data across energies. We treat them as independent,
+so their comparison with the fitted phases checks agreement within the fit.
+We omit EKM’s deuteron constraints and the magnetic-moment correction.
+The pilot starts from the fourth-order contacts. The model estimates every
+fifth-order contact from the phases and scattering length.
+
+## Playground
+
+Select `Pi_post` and **NUTS**. Choose the **Unit** metric and target acceptance
+**0.99**. Click **Sample**. In **Table**, select the quantities above under
+**Generated**. Select `np_d3_deg` for the triplet D wave at all nine energies.
+%%%
+flatppl_compat = "0.1"
+
+# Step 1. Load the pion exchange and the Nijmegen phase estimates.
+# prepare_ekm.py implements EKM §III at R = 0.9 fm. Only the pilot coordinates depend on the fit.
+ekm = load_module("ekm.flatppl")
+sc = load_module("phase-shifts.flatppl")
+r = load_data("ekm-q5.json", cartprod(
+  np_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 20)),
+  pp_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 18)),
+  nn_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 2)),
+  np_s1 = cartprod(terms = cartpow(cartpow(posintegers, 66), 4), weights = cartpow(cartpow(reals, 66), 36)),
+  pp_p2 = cartprod(terms = cartpow(cartpow(posintegers, 7), 2), weights = cartpow(cartpow(reals, 7), 36)),
+  pp_p0 = cartprod(terms = cartpow(cartpow(posintegers, 4), 2), weights = cartpow(cartpow(reals, 4), 18)),
+  pp_p1 = cartprod(terms = cartpow(cartpow(posintegers, 4), 2), weights = cartpow(cartpow(reals, 4), 18)),
+  np_p1 = cartprod(terms = cartpow(cartpow(posintegers, 4), 2), weights = cartpow(cartpow(reals, 4), 18)),
+  pp_d2 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 18)),
+  np_d2 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 18)),
+  np_d3 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 36)),
+  chart = cartprod(mean = cartpow(reals, 15), sd = cartpow(posreals, 15),
+    offset = cartpow(reals, 8), scale = cartpow(posreals, 8),
+    bend = cartpow(cartpow(reals, 15), 8),
+    axes_z = cartpow(cartpow(reals, 15), 23),
+    axes_u = cartpow(cartpow(reals, 8), 23),
+    singlets = cartpow(cartpow(cartpow(reals, 11), 2), 3),
+    triplet = cartpow(cartpow(reals, 66), 2),
+    strength = cartpow(posreals, 4), unit = posreals)))
+# Stoks et al. (1993), Tables IV–V. https://nn-online.org/eprints/pdf/93.03.pdf#page=36
+nij = load_module("nijmegen.flatppl")
+
+# Step 2. Draw the 27 contacts in the sampling coordinates described in ekm.flatppl.
+chart = r.chart
+z ~ Normal.(chart.mean, chart.sd)
+bend = rowstack(chart.bend) * ekm.shift_terms(z[1], z[2], z[3])
+u ~ Normal.(chart.offset .- bend, chart.scale)
+higher = rowstack(chart.axes_z) * (z .- chart.mean) .+
+  rowstack(chart.axes_u) * (u .+ bend .- chart.offset)
+
+# The S waves depend sharply on their four constant terms. For each draw,
+# find the constant giving the pilot value at low energy. Draw the offset
+# so the constant itself still has its original zero-centred Normal prior.
+# The first slope is C_np. At fifth order C_pp comes last.
+C_np = higher[1]
+C_pp = higher[23]
+D1 = higher[2]
+D2 = higher[3]
+
+# A 1 in the constant slot leaves the remaining factors of each monomial.
+np_terms = [1.0, 1.0, C_np, D1, D2]
+pp_terms = [1.0, 1.0, C_pp, D1, D2]
+sd_terms = [1.0, 1.0, higher[4], higher[5], higher[6], higher[7],
+  higher[8], higher[9], higher[10]]
+np_products = sc.three(np_terms, r.np_s0.terms)
+pp_products = sc.three(pp_terms, r.pp_s0.terms)
+sd_products = sc.four(sd_terms, r.np_s1.terms)
+np_anchor = ekm.ratio(chart.singlets[1], np_products)
+pp_anchor = ekm.ratio(chart.singlets[2], pp_products)
+nn_anchor = ekm.ratio(chart.singlets[3], np_products)
+sd_anchor = ekm.ratio(chart.triplet, sd_products)
+center = [np_anchor, pp_anchor, nn_anchor, sd_anchor]
+step = chart.unit ./ chart.strength
+inverse_step = -1.0 ./ step
+v ~ Normal.(inverse_step .* center, chart.strength)
+constant = center .+ step .* v
+lec = cat([constant[1], constant[2], constant[3], C_np, D1, D2, constant[4]],
+  get(higher, 3 .+ indicesof(zeros(20))))
+
+# Step 3. Evaluate the singlet S wave using EKM Eq. (2.15).
+# The fifth-order interaction separates the pp slope from the np slope.
+# Use the np slope for nn. We have only a scattering length for nn.
+np_ratio = sc.cubic(r.np_s0, ekm.singlet(lec[1], C_np, D1, D2))
+pp_ratio = sc.cubic(r.pp_s0, ekm.singlet(lec[2], C_pp, D1, D2))
+nn_ratio = sc.cubic(r.nn_s0, ekm.singlet(lec[3], C_np, D1, D2))
+np_s0_deg = sc.phase(np_ratio, 10)
+pp_s0_deg = sc.phase(pp_ratio, 9)
+a_np_fm = -np_ratio[20] / np_ratio[10]
+a_nn_fm = -nn_ratio[2] / nn_ratio[1]
+
+# Step 4. Use the coupled channels for ³S₁–³D₁, ³P₂–³F₂ and ³D₃–³G₃.
+sd = ekm.triplet(r, lec)
+pf = ekm.p_pair(r, lec)
+np_d3_deg = ekm.d_pair(r.np_d3, lec[26])
+expected = cat(np_s0_deg, pp_s0_deg, ekm.remaining(r, lec, sd, pf, np_d3_deg))
+
+# Step 5. Fit all 117 estimates together with the nn length from EGM Eq. (6.6).
+observed = nij.observed
+sigma = nij.sigma
+phases ~ Normal.(expected, sigma)
+length_nn ~ Normal(a_nn_fm, 0.4)
+Pi_prior = lawof((z = z, u = u, v = v))
+K_model = kernelof((phases = phases, length_nn = length_nn), z, u, v)
+L = likelihoodof(K_model, (phases = observed, length_nn = -18.9))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(z = cartpow(reals, 15), u = cartpow(reals, 8), v = cartpow(reals, 4))
+Pi_post_input = (z = zeros(15), u = zeros(8), v = zeros(4))
+
+# Step 6. Compare the fitted phases with PWA93 in degrees.
+np_50_deg = np_s0_deg[5]
+np_150_deg = np_s0_deg[7]
+np_250_deg = np_s0_deg[9]
+pp_250_deg = pp_s0_deg[9]
+d3_100_deg = np_d3_deg[6]
+d3_150_deg = np_d3_deg[7]
+d3_250_deg = np_d3_deg[9]

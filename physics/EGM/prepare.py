@@ -6,7 +6,7 @@ evaluates the nonlinear scattering prediction at each draw.
 """
 
 import json
-from functools import cache
+from functools import cache, partial
 from itertools import combinations, product
 from math import atanh, pi, sqrt
 from pathlib import Path
@@ -17,9 +17,9 @@ from scipy.linalg import block_diag
 from scipy.optimize import least_squares
 from scipy.special import spherical_jn, spherical_yn
 
-from pion_exchange import CUTOFF, MN, MP, SPECTRAL, F, nodes, partial_waves
+import semilocal
+from pion_exchange import CUTOFF, HBARC, MN, MP, SPECTRAL, F, nodes, partial_waves
 
-HBARC = 0.19732698  # GeV fm
 ALPHA = 1 / 137.035999
 RADIUS = 12 / HBARC
 MAX_P = 1.3  # GeV. The regulator at this point is below 10^-250.
@@ -54,16 +54,16 @@ def kinematics(pair):
     return 2 * MP * MN / (MP + MN), np.sqrt(k2)
 
 
-def propagator(q, w, k, mass, pp):
+def propagator(q, w, k, mass, nonrelativistic, upper=MAX_P):
     """Real principal value of Eq. (3.1), or Eq. (3.12) for protons.
 
     Subtract the numerator at q=k before quadrature. The last entry
     integrates this constant analytically and restores the subtraction.
     """
-    energy = mass if pp else np.hypot(mass, k)
-    factor = mass if pp else (np.hypot(mass, q) + energy) / 2
+    energy = mass if nonrelativistic else np.hypot(mass, k)
+    factor = mass if nonrelativistic else (np.hypot(mass, q) + energy) / 2
     weights = w / (k * k - q * q)
-    residual = k * energy * (atanh(k / MAX_P) - k * weights.sum())
+    residual = k * energy * (atanh(k / upper) - k * weights.sum())
     return np.r_[weights * q * q * factor, residual] / (2 * pi) ** 3
 
 
@@ -115,9 +115,9 @@ def nonrelativistic(V, B, e, weights):
     return (e[:, None] + e) * V / (2 * MP) + quadratic @ V, np.column_stack((B, Y)), N
 
 
-def systems(n=80, *, table2=None):
+def systems(n=80, *, table2=None, ekm_order=None, upper=MAX_P):
     """For each wave, keep the large fixed kernel separate from the contact basis."""
-    q, w = nodes(n, MAX_P)
+    q, w = nodes(n, upper)
     # The published comparison needs only the neutron–proton singlet S wave.
     cutoff, spectral = table2 if table2 else (CUTOFF, SPECTRAL)
     channels = [("np", 1)] if table2 else [("np", 1), ("nn", 1), ("np", -3), ("pp", 1)]
@@ -126,19 +126,29 @@ def systems(n=80, *, table2=None):
         if pair == "np" and tau == 1:
             momenta = np.r_[momenta, 0.0]  # Table 8 scattering length
         p = np.r_[q, momenta]
-        regulator = 100 * np.exp(-((p / cutoff) ** 6))  # 10^4 in Tables 2–4
-        waves = partial_waves(p, pair, mass, tau, cutoff, spectral, historical=table2 is not None)
+        # The factor 100 on each leg converts the tabulated contact units.
+        if ekm_order is None:
+            regulator = 100 * np.exp(-((p / cutoff) ** 6))
+            waves = partial_waves(
+                p, pair, mass, tau, cutoff, spectral, historical=table2 is not None
+            )
+        else:
+            regulator = 100 * np.exp(-((p / semilocal.CUTOFF) ** 2))
+            waves = semilocal.partial_waves(p, pair, mass, tau, ekm_order)
+        pp = pair == "pp"
+        nonrel = pp or ekm_order is not None
         for wave, potential in waves.items():
             powers = BASIS[wave]
             count = len(powers)
             basis = block_diag(*(regulator[:, None] * p[:, None] ** ls for ls in powers))
             angular = [ls[0] if ls else 4 for ls in powers]
-            pp = pair == "pp"
             N = None
-            if pp:
+            if pp and ekm_order is None:
+                # EKM already includes recoil in its nonrelativistic potential.
                 energies = np.tile(np.hypot(p, mass), count)
                 measure = np.tile(np.r_[w * q**2 / (2 * pi) ** 3, np.zeros(len(momenta))], count)
                 potential, basis, N = nonrelativistic(potential, basis, energies, measure)
+            if pp:
                 coulomb = block_diag(*(coulomb_matrix(p, l) for l in angular))
 
             for index, k in enumerate(momenta):
@@ -148,8 +158,8 @@ def systems(n=80, *, table2=None):
                 if pp:
                     alpha = ALPHA * (mass**2 + 2 * k**2) / (mass * np.hypot(mass, k))
                     V += alpha * coulomb[np.ix_(rows, rows)]
-                g = np.tile(propagator(q, w, k, mass, pp), count)
-                scale = (k if k else HBARC) * (mass if pp else np.hypot(mass, k)) / (16 * pi**2)
+                g = np.tile(propagator(q, w, k, mass, nonrel, upper), count)
+                scale = (k if k else HBARC) * (mass if nonrel else np.hypot(mass, k)) / (16 * pi**2)
                 yield pair + "_" + wave, k, V, basis[rows], N, g, on, scale, angular
 
 
@@ -203,7 +213,7 @@ def response(name, rows):
     base, X, H = map(np.stack, (base, X, H))
     labels = np.array(CONTACT[name[3:]])
     Z = X
-    if name.startswith("pp"):
+    if norms[0] is not None:
         # Write the quadratic contact of Eq. (3.15) as
         # (I − D blockdiag(0,N))^-1 D, D = [[C,C],[C,0]].
         # Move the fixed blocks to H and X. Only two linear copies of C remain.
@@ -228,10 +238,11 @@ def response(name, rows):
     return {"terms": index.T, "weights": np.vstack([den, *numerators])}
 
 
-def coefficients(n=80, *, table2=None):
+def coefficients(n=80, *, table2=None, ekm_order=None, upper=MAX_P):
     blocks = {}
-    for name, k, V, B, N, g, on, scale, angular in systems(n, table2=table2):
-        block = reduce_system(k, V, B, g, on, scale, angular, N is not None)
+    grid = systems(n, table2=table2, ekm_order=ekm_order, upper=upper)
+    for name, k, V, B, N, g, on, scale, angular in grid:
+        block = reduce_system(k, V, B, g, on, scale, angular, name.startswith("pp"))
         blocks.setdefault(name, []).append((*block, N))
     return {name: response(name, rows) for name, rows in blocks.items()}
 
@@ -253,7 +264,7 @@ START = {
 
 
 def phases(block, group, parameters):
-    """Use the same Stapp phase convention as in scattering.flatppl."""
+    """Use the same Stapp phase convention as in phase-shifts.flatppl."""
     products = np.r_[1, parameters][block["terms"] - 1].prod(axis=0)
     values = block["weights"] @ products
     if group == "nn_s0":
@@ -275,7 +286,7 @@ def phases(block, group, parameters):
     return np.degrees([first, mix, (total - difference) / 2])
 
 
-def bend(residual, pilot, axes, n):
+def bend(residual, center, axes, n, *, quartic=False):
     """Approximate the conditional mode along n weak S-wave directions.
 
     Each block has at most two such directions. Fit a small polynomial
@@ -284,19 +295,26 @@ def bend(residual, pilot, axes, n):
     modes, terms = [], []
 
     def objective(strong, weak):
-        return residual(pilot.x + axes @ np.r_[strong, weak])
+        return residual(center + axes @ np.r_[strong, weak])
 
-    for weak in product((-2.0, -1.0, 0.0, 1.0, 2.0), repeat=n):
-        modes.append(least_squares(objective, np.zeros(len(axes) - n), args=(weak,)).x)
-        x, y = (weak[0], 0.0) if n == 1 else weak
-        terms.append(
-            [x * x, x * y, y * y, x**3, x * x * y, x * y * y, y**3] if n == 2 else [x * x, x**3]
-        )
+    # Use the same monomial order as shift_terms in the respective models.
+    radius = 3 if quartic else 2
+    for weak in product(range(-radius, radius + 1), repeat=n):
+        if quartic and not any(weak):
+            continue
+        x, y = (weak[0], 0) if n == 1 else weak
+        row = [x * x, x**3] if n == 1 else [x * x, x * y, y * y, x**3, x * x * y, x * y * y, y**3]
+        if quartic:
+            row.extend([x**4] if n == 1 else [x**4, x**3 * y, x * x * y * y, x * y**3, y**4])
+        weight = np.exp(-(x * x + y * y) / 9) if quartic else 1.0
+        mode = least_squares(objective, np.zeros(len(axes) - n), args=(weak,)).x
+        modes.append(weight * mode)
+        terms.append(weight * np.asarray(row))
     return np.linalg.lstsq(terms, modes, rcond=None)[0].T
 
 
-def sampling_chart(blocks):
-    """Rotate and scale the independent normal priors without changing them."""
+def fit_groups(blocks, start):
+    """Fit the independent groups of waves to set the sampling coordinates."""
     # Eq. (6.1), in the units of Tables 2–4. Use one natural unit
     # except for the two enhanced S-wave D¹ coefficients (§6.1.1).
     a = 4 * pi / F**2 / 1e4
@@ -312,11 +330,15 @@ def sampling_chart(blocks):
         [d],
         [d],
     ]
+    # At Q⁵ EKM fits a separate derivative contact for the pp singlet.
+    split = len(start["singlet"]) == 7
+    if split:
+        scales[0].append(b)
     # EGM Eq. (5.8), from Bergervoet et al., Table V, 25 MeV interpolated.
     # https://nn-online.org/eprints/pdf/87.02.pdf
     target = dict(PWA, nn_s0=np.array([-18.9]))
     target["pp_s0"] = PWA["pp_s0"] + [0.1053, 0.0344, 0.0135, 0.001, 0, 0, 0, 0, 0]
-    # Match the errors in two-nucleon.flatppl.
+    # Match the errors in nijmegen.flatppl.
     uncertainty = {}
     for key, errors in PWA.items():
         if key.endswith("_sd"):
@@ -327,11 +349,14 @@ def sampling_chart(blocks):
             uncertainty[wave] = np.hypot(errors, extra)
     uncertainty["nn_s0"] = np.array([0.4])  # EGM Eq. (6.6)
 
-    def residual(z):
+    def residual(z, group, width):
         c = z * width
         if group == "singlet":
             names = ["np_s0", "pp_s0", "nn_s0"]
-            pred = [phases(blocks[n], n, np.r_[c[i], c[3:]])[0] for i, n in enumerate(names)]
+            pred = []
+            for i, name in enumerate(names):
+                slope = c[6] if split and name == "pp_s0" else c[3]
+                pred.append(phases(blocks[name], name, [c[i], slope, c[4], c[5]])[0])
         else:
             names = {"np_s1": ["np_s1", "np_e1", "np_d1"], "pp_p2": ["pp_p2", "pp_e2"]}.get(
                 group, [group]
@@ -339,16 +364,23 @@ def sampling_chart(blocks):
             pred = phases(blocks[group], group, c)
         return np.concatenate([z] + [(p - target[n]) / uncertainty[n] for p, n in zip(pred, names)])
 
-    shifts, widths, axes, curves = [], [], [], []
-    for (group, initial), prior in zip(START.items(), scales, strict=True):
+    for (group, initial), prior in zip(start.items(), scales, strict=True):
         width = np.array(prior)
-        pilot = least_squares(residual, initial / width, max_nfev=2000)
+        cost = partial(residual, group=group, width=width)
+        pilot = least_squares(cost, initial / width, max_nfev=2000)
+        yield group, width, pilot, cost
+
+
+def sampling_chart(blocks):
+    """Rotate and scale the independent normal priors without changing them."""
+    shifts, widths, axes, curves = [], [], [], []
+    for group, width, pilot, residual in fit_groups(blocks, START):
         _, s, rotation = np.linalg.svd(pilot.jac, full_matrices=False)
         shifts.extend(-s * (rotation @ pilot.x))
         widths.extend(s)
         axes.append(width[:, None] * rotation.T / s)
         if group in ("singlet", "np_s1"):
-            curves.append(bend(residual, pilot, rotation.T / s, 1 if group == "singlet" else 2))
+            curves.append(bend(residual, pilot.x, rotation.T / s, 1 if group == "singlet" else 2))
 
     # Keep one singlet and two triplet directions in z along with the
     # P and D waves. The conditional Normal in the model shifts the rest.

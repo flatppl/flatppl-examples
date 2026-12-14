@@ -45,7 +45,7 @@ Matching Coulomb waves at 12 fm (Appendix C) changes the coefficients of the rat
 The preparation scripts expand these determinants once. Each column of
 the coefficient matrix multiplies one product of contacts. For example,
 the numerator can contain $C^2$ or $\widetilde C D^1$.
-The products below evaluate the full ratios at each draw.
+The products in `phase-shifts.flatppl` evaluate the full ratios at each draw.
 
 ## Two choices for the tensor interaction
 
@@ -90,39 +90,3 @@ response = load_data("response.json", cartprod(
     offset = cartpow(reals, 11), scale = cartpow(posreals, 11),
     bend = cartpow(cartpow(reals, 9), 11),
     axes = cartpow(cartpow(reals, 26), 26))))
-
-# Products of degree at most n. Index 1 selects the leading constant 1.
-two(c, i) = get(c, i[1]) .* get(c, i[2])
-three(c, i) = two(c, i) .* get(c, i[3])
-four(c, i) = three(c, i) .* get(c, i[4])
-six(c, i) = four(c, i) .* get(c, i[5]) .* get(c, i[6])
-quadratic(r, c) = rowstack(r.weights) * two(c, r.terms)
-cubic(r, c) = rowstack(r.weights) * three(c, r.terms)
-quartic(r, c) = rowstack(r.weights) * four(c, r.terms)
-sextic(r, c) = rowstack(r.weights) * six(c, r.terms)
-
-# Eqs. (3.2)–(3.3). The weights include the factor −k E(k)/(16π²).
-# The first block holds the denominator. Each later block holds one numerator.
-bins = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-degrees = 180.0 / pi
-phase(r, n) = degrees .* atan.(get(r, bins .+ n) ./ get(r, bins))
-
-# Stapp angles, Eq. (3.4). Write the dimensionless reaction matrix as
-# [[a, -h], [-h, b]] in the PWA basis. See the sign note below Eq. (B.3).
-# The sum and difference fix the two phases. The mixing angle changes
-# sign if the lower phase needs an extra 180° for the deuteron bound state.
-# Work with a common denominator w. This cancels poles of the real
-# reaction matrix when a phase passes through 90°.
-w(r) = get(r, bins)
-x(r) = get(r, bins .+ 9)
-y(r) = get(r, bins .+ 18)
-z(r) = get(r, bins .+ 27)
-det_part(r) = x(r) .* z(r) .- y(r).^2
-# Half-angle form of atan2(y, x). Each input contains all nine energies.
-angle(y, x) = 2.0 .* atan.(y ./ (sqrt.(x.^2 .+ y.^2) .+ x))
-total(r) = angle((x(r) .+ z(r)) .* w(r), w(r).^2 .- det_part(r))
-difference(r) = angle((x(r) .- z(r)) .* w(r), w(r).^2 .+ det_part(r))
-lower(r) = (degrees / 2.0) .* (total(r) .+ difference(r))
-upper(r) = (degrees / 2.0) .* (total(r) .- difference(r))
-mix(r) = (degrees / 2.0) .* angle(-2.0 .* y(r) .* w(r),
-  sqrt.((w(r).^2 .+ det_part(r)).^2 .+ ((x(r) .- z(r)) .* w(r)).^2))

@@ -9,6 +9,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.special import eval_legendre, roots_legendre
 
+HBARC = 0.19732698  # GeV fm
+
 # EGM §5, third cutoff pair in Eq. (5.1).
 MP, MN = 0.9382720, 0.9395653
 M0, MC = 0.1349766, 0.1395702
@@ -27,11 +29,25 @@ def nodes(n, upper=1.0):
 
 def dispersion(s, spectral):
     """Subtracted spectral integrals, Eqs. (2.19)–(2.22). Here s = q²."""
-    a, b = GA**2, M**2
-    d12, d3, d5, d145 = 3.06, -3.27, 0.45, -5.65
+    couplings = (3.06, -3.27, 0.45, -5.65)
     y, dy = nodes(80)
     mu = 2 * M + (spectral - 2 * M) * y**2
     dmu = 2 * (spectral - 2 * M) * y * dy
+    rho_c, eta_c, rho_s, eta_s = two_loop(mu, M, GA**2, couplings)
+    # rho_T = rho_S / mu², and analogously for eta_T.
+    kernel = (2 / pi * dmu / mu**5) / (s[:, None] + mu**2)
+    return (
+        -(s**3) * (kernel @ rho_c),
+        -(s**3) * (kernel @ eta_c),
+        s**2 * (kernel @ rho_s),
+        s**2 * (kernel @ eta_s),
+    )
+
+
+def two_loop(mu, M, a, couplings):
+    """Spectral functions common to EGM (2.20) and EKM (2.12). Here a = g_A²."""
+    d12, d3, d5, d145 = couplings
+    b = M**2
     r = np.sqrt(mu**2 - 4 * b) / 2
     t2 = mu**2 - 2 * b
     log = np.log((mu + 2 * M) / (mu - 2 * M))
@@ -78,14 +94,7 @@ def dispersion(s, spectral):
     )
     eta_c += 2 * r / (3 * mu * loop) * (a**3 * t2**2 * j1 - 2 * a**2 * (2 * a - 1) * r**2 * t2 * j2)
 
-    # rho_T = rho_S / mu², and analogously for eta_T.
-    kernel = (2 / pi * dmu / mu**5) / (s[:, None] + mu**2)
-    return (
-        -(s**3) * (kernel @ rho_c),
-        -(s**3) * (kernel @ eta_c),
-        s**2 * (kernel @ rho_s),
-        s**2 * (kernel @ eta_s),
-    )
+    return rho_c, eta_c, rho_s, eta_s
 
 
 def two_pion(q, mass, tau, spectral, historical):

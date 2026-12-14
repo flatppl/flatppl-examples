@@ -1,0 +1,67 @@
+%%%
+# The 2015 scattering calculation
+
+[Epelbaum, Krebs and Meißner, Eq. (2.15)](https://arxiv.org/pdf/1412.0142#page=6)
+specify the contact terms for each partial wave. The two examples differ
+in the long-range potential and in how they share the singlet coefficients.
+
+## Prepare the grid
+
+`python prepare_ekm.py` builds both data files with NumPy, SciPy and mpmath.
+The script uses the same energy grid as the [2005 calculation](#/files/physics/EGM/scattering.flatppl).
+The pion exchange has a local regulator $[1-\exp(-r^2/R^2)]^6$ with $R=0.9$ fm.
+Each contact has a Gaussian factor $\exp[-(pR/2)^2]$ on each leg in natural units.
+See [§III](https://arxiv.org/pdf/1412.0142#page=8).
+
+`semilocal.py` computes the spectral integrals and projects the potential
+onto partial waves. At fifth order it adds [Entem et al., Eqs. (2.12)–(2.18)](https://arxiv.org/pdf/1411.5335#page=3).
+Both orders include the recoil terms in Eqs. (2.19)–(2.23) of that paper.
+
+## Evaluate a draw
+
+The nonrelativistic equation in [Appendix A](https://arxiv.org/pdf/1412.0142)
+uses the same contact basis for protons and neutrons. Each row of weights
+evaluates one numerator or denominator of the reaction matrix. The columns
+multiply products of the sampled coefficients. The [phase functions](#/files/physics/EGM/phase-shifts.flatppl)
+convert these ratios to angles in degrees.
+
+The coordinates follow the same prior as the 2005 example. The independent
+Normal priors on the contacts have zero means and scales 0.147, 0.589 and
+2.355 in the units of Table II. The two enhanced S-wave $D^1$ terms have
+ten times the usual scale. A pilot fit rotates and scales the coordinates.
+Conditional on `z`, the sum `u + bend` restores the independent Normal law.
+The four constant S-wave terms need a second change of coordinates.
+Each enters the numerator and denominator of a reaction-matrix element linearly.
+For a reference value at one low energy, solve $A + B\widetilde C = 0$
+for $\widetilde C$. The function `ratio` computes this centre from the other contacts.
+
+Draw an offset $v$ with mean $-\mathrm{center}/\mathrm{step}$ and standard deviation
+$\mathrm{unit}/\mathrm{step}$. Then $\widetilde C=\mathrm{center}+\mathrm{step}\,v$
+has mean zero and the original standard deviation for every value of the other contacts.
+The pilot affects sampling efficiency. It adds no observations to the likelihood.
+%%%
+flatppl_compat = "0.1"
+sc = load_module("phase-shifts.flatppl")
+
+# The first three sampling directions follow the weakly constrained S waves.
+shift_terms(s, x, y) = [
+  s^2, s^3, s^4, x^2, x*y, y^2, x^3, x^2*y, x*y^2, y^3,
+  x^4, x^3*y, x^2*y^2, x*y^3, y^4]
+ratio(rows, products) = sum(rows[1] .* products) / sum(rows[2] .* products)
+singlet(c0, c, d1, d2) = [1.0, c0, c, d1, d2]
+
+# Coefficients 7–14 give the triplet S and D waves and their mixing.
+triplet(r, c) = sc.quartic(r.np_s1, [1.0, c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14]])
+s_phase(a) = ifelse.(a .< 0.0, a .+ 180.0, a)
+mix_sign(a) = ifelse.(a .< 0.0, -1.0, 1.0)
+p_pair(r, c) = sc.quadratic(r.pp_p2, [1.0, c[15], c[16], c[17]])
+p_wave(block, c, d) = sc.phase(sc.quadratic(block, [1.0, c, d]), 9)
+d_wave(block, d) = sc.phase(rowstack(block.weights) * [1.0, d], 9)
+d_pair(block, d) = sc.lower(rowstack(block.weights) * [1.0, d])
+
+# Keep the same order as in nijmegen.flatppl. The last three blocks are D waves.
+remaining(r, c, sd, pf, d3) = cat(
+  s_phase(sc.lower(sd)), mix_sign(sc.lower(sd)) .* sc.mix(sd), sc.upper(sd),
+  sc.lower(pf), sc.mix(pf),
+  p_wave(r.pp_p0, c[18], c[19]), p_wave(r.pp_p1, c[20], c[21]), p_wave(r.np_p1, c[22], c[23]),
+  d_wave(r.pp_d2, c[24]), d_wave(r.np_d2, c[25]), d3)

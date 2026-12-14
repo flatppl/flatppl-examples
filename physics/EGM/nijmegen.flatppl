@@ -1,0 +1,37 @@
+flatppl_compat = "0.1"
+
+# Stoks et al. (1993), Tables IV (pp) and V (np), 1–250 MeV, in degrees.
+# https://nn-online.org/eprints/pdf/93.03.pdf#page=36
+# A zero in an error column marks a reported error below 0.0005°.
+pwa = load_data("nijmegen.wsv", cartpow(cartprod(
+  lab_mev = posreals,
+  pp_s0 = reals, pp_s0_sd = nonnegreals, pp_d2 = reals, pp_d2_sd = nonnegreals,
+  pp_p0 = reals, pp_p0_sd = nonnegreals, pp_p1 = reals, pp_p1_sd = nonnegreals,
+  pp_p2 = reals, pp_p2_sd = nonnegreals, pp_e2 = reals, pp_e2_sd = nonnegreals,
+  np_s0 = reals, np_s0_sd = nonnegreals, np_p1 = reals, np_p1_sd = nonnegreals,
+  np_d2 = reals, np_d2_sd = nonnegreals, np_s1 = reals, np_s1_sd = nonnegreals,
+  np_e1 = reals, np_e1_sd = nonnegreals, np_d1 = reals, np_d1_sd = nonnegreals,
+  np_d3 = reals, np_d3_sd = nonnegreals), 9))
+
+# EGM Eq. (5.8). Convert the pp singlet phases to the Coulomb reference.
+# Bergervoet et al., Table V, ρ₀ + τ₀ − Δ̃₀. Interpolate at 25 MeV and
+# neglect the correction above 30 MeV. https://nn-online.org/eprints/pdf/87.02.pdf#page=51
+pp_adjustment = [0.1053, 0.0344, 0.0135, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+# Follow the distinction in EGM's earlier fit (nucl-th/9910064, p. 10).
+# Use the reported errors for both S waves and the ε1 mixing angle.
+# For the other waves add a constant 3% of the largest observed magnitude
+# through 250 MeV in quadrature. This keeps the scale finite at a zero.
+wave_sd(phase, err) = sqrt.(err.^2 .+ (0.03 * maximum(abs.(phase)))^2)
+
+# §5 uses the pp phases for isovector waves and np for isoscalar waves.
+# The singlet S wave uses both. Each block contains nine energies.
+observed = cat(pwa.np_s0, pwa.pp_s0 .+ pp_adjustment,
+  pwa.np_s1, pwa.np_e1, pwa.np_d1, pwa.pp_p2, pwa.pp_e2, pwa.pp_p0, pwa.pp_p1,
+  pwa.np_p1, pwa.pp_d2, pwa.np_d2, pwa.np_d3)
+sigma = cat(pwa.np_s0_sd, pwa.pp_s0_sd,
+  pwa.np_s1_sd, pwa.np_e1_sd, wave_sd(pwa.np_d1, pwa.np_d1_sd),
+  wave_sd(pwa.pp_p2, pwa.pp_p2_sd), wave_sd(pwa.pp_e2, pwa.pp_e2_sd),
+  wave_sd(pwa.pp_p0, pwa.pp_p0_sd), wave_sd(pwa.pp_p1, pwa.pp_p1_sd),
+  wave_sd(pwa.np_p1, pwa.np_p1_sd), wave_sd(pwa.pp_d2, pwa.pp_d2_sd),
+  wave_sd(pwa.np_d2, pwa.np_d2_sd), wave_sd(pwa.np_d3, pwa.np_d3_sd))

@@ -56,6 +56,9 @@ The EGM ranges serve only as a reference. All nine energies come from one
 partial-wave analysis, so the Nijmegen comparison checks the fit.
 Independent validation would require separate scattering data.
 For a wave that the interaction describes less well, see $^3D_3$ in §6.1.3 and Fig. 6.
+The [fourth-order](#/files/physics/EGM/ekm-q4.flatppl) and
+[fifth-order](#/files/physics/EGM/ekm-q5.flatppl) models from 2015 revisit
+this wave with a different treatment of short distances.
 
 ## Bayesian reinterpretation
 
@@ -85,21 +88,13 @@ flatppl_compat = "0.1"
 
 # Step 1. Load the scattering calculation and the observed phases.
 # The module loads the coefficients computed by prepare.py (EGM §§2–3, Appendix B).
-sc = load_module("scattering.flatppl")
-r = sc.response
+egm = load_module("scattering.flatppl")
+r = egm.response
+sc = load_module("phase-shifts.flatppl")
 
-# Stoks et al. (1993), Tables IV (pp) and V (np), 1–250 MeV, in degrees.
-# https://nn-online.org/eprints/pdf/93.03.pdf#page=36
-# A zero in an error column marks a reported error below 0.0005°.
-pwa = load_data("nijmegen.wsv", cartpow(cartprod(
-  lab_mev = posreals,
-  pp_s0 = reals, pp_s0_sd = nonnegreals, pp_d2 = reals, pp_d2_sd = nonnegreals,
-  pp_p0 = reals, pp_p0_sd = nonnegreals, pp_p1 = reals, pp_p1_sd = nonnegreals,
-  pp_p2 = reals, pp_p2_sd = nonnegreals, pp_e2 = reals, pp_e2_sd = nonnegreals,
-  np_s0 = reals, np_s0_sd = nonnegreals, np_p1 = reals, np_p1_sd = nonnegreals,
-  np_d2 = reals, np_d2_sd = nonnegreals, np_s1 = reals, np_s1_sd = nonnegreals,
-  np_e1 = reals, np_e1_sd = nonnegreals, np_d1 = reals, np_d1_sd = nonnegreals,
-  np_d3 = reals, np_d3_sd = nonnegreals), 9))
+# Nijmegen PWA93, Tables IV–V. The module also sets the error scales.
+nij = load_module("nijmegen.flatppl")
+pwa = nij.pwa
 
 # Step 2. Predict the singlet phase from the four columns of EGM Table 2.
 # The leading 1 carries the pion-only term. Each row of ratios contains
@@ -205,31 +200,12 @@ dg = rowstack(r.np_d3.weights) * [1.0, lec[26]]
 np_d3_deg = sc.lower(dg)
 
 # Step 5. Condition on 117 phase and mixing estimates plus the nn length.
-# EGM Eq. (5.8). Convert the pp singlet phases to the Coulomb reference.
-# Bergervoet et al., Table V, ρ₀ + τ₀ − Δ̃₀. Interpolate at 25 MeV and
-# neglect the correction above 30 MeV. https://nn-online.org/eprints/pdf/87.02.pdf#page=51
-pp_adjustment = [0.1053, 0.0344, 0.0135, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0]
-
-# Follow the distinction in EGM's earlier fit (nucl-th/9910064, p. 10).
-# Use the reported errors for both S waves and the ε1 mixing angle.
-# For the other waves add a constant 3% of the largest observed magnitude
-# through 250 MeV in quadrature. This keeps the scale finite at a zero.
-wave_sd(phase, err) = sqrt.(err.^2 .+ (0.03 * maximum(abs.(phase)))^2)
-
-# §5 uses the pp phases for isovector waves and np for isoscalar waves.
-# The singlet S wave uses both. Each block contains nine energies.
+# nijmegen.flatppl applies the Coulomb correction and defines the phase errors.
 expected = cat(np_s0_deg, pp_s0_deg,
   np_s1_deg, np_e1_deg, np_d1_deg, pp_p2_deg, pp_e2_deg, pp_p0_deg, pp_p1_deg,
   np_p1_deg, pp_d2_deg, np_d2_deg, np_d3_deg)
-observed = cat(pwa.np_s0, pwa.pp_s0 .+ pp_adjustment,
-  pwa.np_s1, pwa.np_e1, pwa.np_d1, pwa.pp_p2, pwa.pp_e2, pwa.pp_p0, pwa.pp_p1,
-  pwa.np_p1, pwa.pp_d2, pwa.np_d2, pwa.np_d3)
-sigma = cat(pwa.np_s0_sd, pwa.pp_s0_sd,
-  pwa.np_s1_sd, pwa.np_e1_sd, wave_sd(pwa.np_d1, pwa.np_d1_sd),
-  wave_sd(pwa.pp_p2, pwa.pp_p2_sd), wave_sd(pwa.pp_e2, pwa.pp_e2_sd),
-  wave_sd(pwa.pp_p0, pwa.pp_p0_sd), wave_sd(pwa.pp_p1, pwa.pp_p1_sd),
-  wave_sd(pwa.np_p1, pwa.np_p1_sd), wave_sd(pwa.pp_d2, pwa.pp_d2_sd),
-  wave_sd(pwa.np_d2, pwa.np_d2_sd), wave_sd(pwa.np_d3, pwa.np_d3_sd))
+observed = nij.observed
+sigma = nij.sigma
 
 phases ~ Normal.(expected, sigma)
 length_nn ~ Normal(a_nn_fm, 0.4)
