@@ -32,8 +32,7 @@ PWA = dict(
         strict=True,
     )
 )
-# Predict one extra energy without loading its phase estimates or errors.
-ENERGIES = np.append(PWA["lab_mev"], 250.0) / 1000
+ENERGIES = PWA["lab_mev"] / 1000
 BASIS = {
     "s0": [(0, 2, 4)],
     "s1": [(0, 2, 4), (2, 4)],
@@ -316,7 +315,7 @@ def sampling_chart(blocks):
     # EGM Eq. (5.8), from Bergervoet et al., Table V, 25 MeV interpolated.
     # https://nn-online.org/eprints/pdf/87.02.pdf
     target = dict(PWA, nn_s0=np.array([-18.9]))
-    target["pp_s0"] = PWA["pp_s0"] + [0.1053, 0.0344, 0.0135, 0.001, 0, 0, 0, 0]
+    target["pp_s0"] = PWA["pp_s0"] + [0.1053, 0.0344, 0.0135, 0.001, 0, 0, 0, 0, 0]
     # Match the errors in two-nucleon.flatppl.
     uncertainty = {}
     for key, errors in PWA.items():
@@ -338,9 +337,7 @@ def sampling_chart(blocks):
                 group, [group]
             )
             pred = phases(blocks[group], group, c)
-        return np.concatenate(
-            [z] + [(p[: len(target[n])] - target[n]) / uncertainty[n] for p, n in zip(pred, names)]
-        )
+        return np.concatenate([z] + [(p - target[n]) / uncertainty[n] for p, n in zip(pred, names)])
 
     shifts, widths, axes, curves = [], [], [], []
     for (group, initial), prior in zip(START.items(), scales, strict=True):
