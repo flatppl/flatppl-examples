@@ -29,6 +29,12 @@ The triplet D wave below has spin one and total angular momentum three.
 | `d3_150_deg` | np $^3D_3$ | 150 MeV | 2.736 ± 0.033° |
 | `d3_250_deg` | np $^3D_3$ | 250 MeV | 4.37 ± 0.09° |
 
+**Discrepancies at 250 MeV.** The fit predicts 2.66 ± 0.53° for the np
+singlet and 0.16 ± 0.20° for the pp singlet. The pp mean has the opposite
+sign to Nijmegen. The $^3D_3$ phase reaches 5.02 ± 0.29°, about 0.65° too high.
+These predictions give posterior means and one standard deviation from
+the contact fit. All 250 MeV values lie outside the fit.
+
 ## What changes at fifth order?
 
 1. **Two-pion exchange.** Keep $R=0.9$ fm. Use the pion–nucleon couplings in
@@ -52,14 +58,54 @@ $$
 
 ## Bayesian reinterpretation
 
-We fit 13 phases and mixing angles at each of nine energies through 250 MeV
-and the neutron–neutron scattering length. The 2005 and 2015 examples share
-the same prior scales and [error model](#/files/physics/EGM/nijmegen.flatppl).
-The Nijmegen estimates share data across energies. We treat them as independent,
-so their comparison with the fitted phases checks agreement within the fit.
-We omit EKM’s deuteron constraints and the magnetic-moment correction.
-The pilot starts from the fourth-order contacts. The model estimates every
-fifth-order contact from the phases and scattering length.
+Fit 13 phases and mixing angles at eight energies through 200 MeV.
+This leaves 24 free coefficients. The np singlet phases now enter
+the fit. All phases at 250 MeV remain predictions.
+
+Use the np and nn scattering lengths and deuteron binding energy to fix
+three constants. The D-state probability and Wigner spin symmetry constrain
+the fit as in [§IV, Eq. (4.30)](https://arxiv.org/pdf/1412.0142#page=12).
+The D-state probability depends on the potential. It is not an observable.
+
+We use independent Gaussian residuals with [EKM’s weights](#/files/physics/EGM/ekm-data.flatppl).
+The Nijmegen phase estimates share data. Their correlations are absent
+from this likelihood. The published contacts initialize a pilot fit.
+
+## Predictions outside the fit
+
+The binding energy fixes a coefficient. The tails of the S and D
+waves at large distance predict $A_S$ and $\eta$. The remaining two
+quantities integrate the wavefunction over all distances. These estimates
+omit exchange currents and relativistic corrections to the observables.
+
+| Quantity | Deuteron property | [Empirical value, Table III](https://arxiv.org/pdf/1412.4623#page=3) |
+|---|---|---:|
+| `A_S` | S-wave normalization | $0.8846\pm0.0009$ fm$^{-1/2}$ |
+| `eta` | D/S amplitude ratio | $0.0256\pm0.0004$ |
+| `radius_fm` | Matter radius | $1.97535\pm0.00085$ fm |
+| `quadrupole_fm2` | Quadrupole moment | $0.2859\pm0.0003$ fm$^2$ |
+
+The posterior means for the radius (1.9660 fm) and quadrupole moment
+(0.2707 fm²) both fall below the empirical values.
+
+[Abfalterer et al. (2001)](https://doi.org/10.1103/PhysRevC.63.044608)
+measured total neutron–proton cross sections after PWA93. Compare at the
+actual beam energies nearest those in [EKM Fig. 2](https://arxiv.org/pdf/1412.4623#page=4).
+[EXFOR 13753032](https://github.com/IAEA-NDS/exfor_master/blob/61688028e39d695c060c99b57e44b8e8cf5c86d3/exforall/137/13753.x4#L13932-L14048)
+gives statistical errors. One barn equals 1,000 millibarns (mb).
+
+| Quantity | Energy (MeV) | Measured cross section (mb) |
+|---|---:|---:|
+| `sigma_49_15_mb` | 49.15 | 171.00 ± 0.486 |
+| `sigma_97_03_mb` | 97.03 | 77.50 ± 0.357 |
+| `sigma_144_8_mb` | 144.8 | 53.65 ± 0.333 |
+| `sigma_199_4_mb` | 199.4 | 42.58 ± 0.334 |
+
+At 97.03 MeV the posterior mean is 77.02 mb, 0.48 mb below the measurement.
+The spread of `total_mb` reflects the contact fit. The separate law
+`truncation` estimates the contribution from omitted orders. At 49.15 MeV
+the [fourth-order estimate](#/files/physics/EGM/ekm.flatppl) understates
+the change to fifth order.
 
 ## Playground
 
@@ -70,10 +116,18 @@ Select `Pi_post` and **NUTS**. Choose the **Unit** metric and target acceptance
 flatppl_compat = "0.1"
 
 # Step 1. Load the pion exchange and the Nijmegen phase estimates.
-# prepare_ekm.py implements EKM §III at R = 0.9 fm. Only the pilot coordinates depend on the fit.
+# orders.py uses EKM §III at R = 0.9 fm. See ekm-data.flatppl for the fit data.
 ekm = load_module("ekm.flatppl")
 sc = load_module("phase-shifts.flatppl")
 r = load_data("ekm-q5.json", cartprod(
+  total = cartprod(
+    unit = cartpow(posreals, 4), outer = cartpow(reals, 4),
+    np_s0 = cartpow(cartpow(reals, 11), 8), np_s1 = cartpow(cartpow(reals, 66), 16),
+    pp_p0 = cartpow(cartpow(reals, 4), 8), pp_p1 = cartpow(cartpow(reals, 4), 8),
+    np_p1 = cartpow(cartpow(reals, 4), 8), pp_p2 = cartpow(cartpow(reals, 7), 16),
+    pp_d2 = cartpow(cartpow(reals, 2), 8), np_d2 = cartpow(cartpow(reals, 2), 8),
+    np_d3 = cartpow(cartpow(reals, 2), 16)),
+  omitted = cartpow(cartpow(reals, 4), 4),
   np_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 20)),
   pp_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 18)),
   nn_s0 = cartprod(terms = cartpow(cartpow(posintegers, 11), 3), weights = cartpow(cartpow(reals, 11), 2)),
@@ -85,18 +139,21 @@ r = load_data("ekm-q5.json", cartprod(
   pp_d2 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 18)),
   np_d2 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 18)),
   np_d3 = cartprod(terms = cartpow(cartpow(posintegers, 2), 1), weights = cartpow(cartpow(reals, 2), 36)),
+  pole = cartprod(
+    coupling = cartpow(cartpow(reals, 66), 2), modes = cartpow(cartpow(reals, 66), 5),
+    norm = cartpow(cartpow(reals, 5), 5), d_weight = cartpow(cartpow(reals, 5), 5),
+    radius2 = cartpow(cartpow(reals, 5), 5), quadrupole = cartpow(cartpow(reals, 5), 5),
+    s_tail = cartpow(reals, 5), d_tail = cartpow(reals, 5)),
   chart = cartprod(mean = cartpow(reals, 15), sd = cartpow(posreals, 15),
     offset = cartpow(reals, 8), scale = cartpow(posreals, 8),
     bend = cartpow(cartpow(reals, 15), 8),
     axes_z = cartpow(cartpow(reals, 15), 23),
     axes_u = cartpow(cartpow(reals, 8), 23),
-    singlets = cartpow(cartpow(cartpow(reals, 11), 2), 3),
-    triplet = cartpow(cartpow(reals, 66), 2),
-    strength = cartpow(posreals, 4), unit = posreals)))
-# Stoks et al. (1993), Tables IV–V. https://nn-online.org/eprints/pdf/93.03.pdf#page=36
-nij = load_module("nijmegen.flatppl")
+    np_length = cartpow(cartpow(reals, 11), 2), pp_center = cartpow(cartpow(reals, 11), 2),
+    nn_length = cartpow(cartpow(reals, 11), 2), strength = posreals, unit = posreals)))
+nij = load_module("ekm-data.flatppl")
 
-# Step 2. Draw the 27 contacts in the sampling coordinates described in ekm.flatppl.
+# Step 2. Draw the free coefficients in the coordinates described in ekm.flatppl.
 chart = r.chart
 z ~ Normal.(chart.mean, chart.sd)
 bend = rowstack(chart.bend) * ekm.shift_terms(z[1], z[2], z[3])
@@ -104,10 +161,8 @@ u ~ Normal.(chart.offset .- bend, chart.scale)
 higher = rowstack(chart.axes_z) * (z .- chart.mean) .+
   rowstack(chart.axes_u) * (u .+ bend .- chart.offset)
 
-# The S waves depend sharply on their four constant terms. For each draw,
-# find the constant giving the pilot value at low energy. Draw the offset
-# so the constant itself still has its original zero-centred Normal prior.
-# The first slope is C_np. At fifth order C_pp comes last.
+# EKM §VII fixes the np scattering length. We also fix the nn length.
+# The deuteron binding energy fixes the remaining triplet constant.
 C_np = higher[1]
 C_pp = higher[23]
 D1 = higher[2]
@@ -121,16 +176,14 @@ sd_terms = [1.0, 1.0, higher[4], higher[5], higher[6], higher[7],
 np_products = sc.three(np_terms, r.np_s0.terms)
 pp_products = sc.three(pp_terms, r.pp_s0.terms)
 sd_products = sc.four(sd_terms, r.np_s1.terms)
-np_anchor = ekm.ratio(chart.singlets[1], np_products)
-pp_anchor = ekm.ratio(chart.singlets[2], pp_products)
-nn_anchor = ekm.ratio(chart.singlets[3], np_products)
-sd_anchor = ekm.ratio(chart.triplet, sd_products)
-center = [np_anchor, pp_anchor, nn_anchor, sd_anchor]
-step = chart.unit ./ chart.strength
-inverse_step = -1.0 ./ step
-v ~ Normal.(inverse_step .* center, chart.strength)
-constant = center .+ step .* v
-lec = cat([constant[1], constant[2], constant[3], C_np, D1, D2, constant[4]],
+np_constant = ekm.ratio(chart.np_length, np_products)
+nn_constant = ekm.ratio(chart.nn_length, np_products)
+triplet_constant = ekm.ratio(r.pole.coupling, sd_products)
+pp_center = ekm.ratio(chart.pp_center, pp_products)
+step = chart.unit / chart.strength
+v ~ Normal(-pp_center / step, chart.strength)
+pp_constant = pp_center + step * v
+lec = cat([np_constant, pp_constant, nn_constant, C_np, D1, D2, triplet_constant],
   get(higher, 3 .+ indicesof(zeros(20))))
 
 # Step 3. Evaluate the singlet S wave using EKM Eq. (2.15).
@@ -150,19 +203,33 @@ pf = ekm.p_pair(r, lec)
 np_d3_deg = ekm.d_pair(r.np_d3, lec[26])
 expected = cat(np_s0_deg, pp_s0_deg, ekm.remaining(r, lec, sd, pf, np_d3_deg))
 
-# Step 5. Fit all 117 estimates together with the nn length from EGM Eq. (6.6).
-observed = nij.observed
-sigma = nij.sigma
-phases ~ Normal.(expected, sigma)
-length_nn ~ Normal(a_nn_fm, 0.4)
-Pi_prior = lawof((z = z, u = u, v = v))
-K_model = kernelof((phases = phases, length_nn = length_nn), z, u, v)
-L = likelihoodof(K_model, (phases = observed, length_nn = -18.9))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(z = cartpow(reals, 15), u = cartpow(reals, 8), v = cartpow(reals, 4))
-Pi_post_input = (z = zeros(15), u = zeros(8), v = zeros(4))
+# Step 5. Constrain the D-state probability and the spin symmetry breaking.
+# EKM §IV, Eq. (4.30). Both are penalties, expressed as zero residuals.
+mode = rowstack(r.pole.modes) * sd_products
+norm2 = ekm.quadratic_form(r.pole.norm, mode)
+d_percent = 100.0 * ekm.quadratic_form(r.pole.d_weight, mode) / norm2
+spin_residual = 4.0 * (triplet_constant - np_constant) / np_constant
+constraints ~ Normal.([d_percent - 5.0, spin_residual], ones(2))
 
-# Step 6. Compare the fitted phases with PWA93 in degrees.
+# Step 6. Only the first eight energies in each fitted wave enter the likelihood.
+fit_index = indicesof(zeros(104))
+phase_index = fit_index .+ div.(fit_index .- 1, 8)
+phases ~ Normal.(get(expected, phase_index), get(nij.sigma, fit_index))
+Pi_prior = lawof((z = z, u = u, v = v))
+K_model = kernelof((phases = phases, constraints = constraints), z, u, v)
+L = likelihoodof(K_model, (phases = get(nij.observed, fit_index), constraints = zeros(2)))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(z = cartpow(reals, 15), u = cartpow(reals, 8), v = reals)
+Pi_post_input = (z = zeros(15), u = zeros(8), v = 0.0)
+
+# Step 7. Predict the deuteron properties from the normalized S and D waves.
+s_amplitude = sum(r.pole.s_tail .* mode)
+A_S = abs(s_amplitude) / sqrt(norm2)
+eta = sum(r.pole.d_tail .* mode) / s_amplitude
+radius_fm = sqrt(ekm.quadratic_form(r.pole.radius2, mode) / norm2)
+quadrupole_fm2 = ekm.quadratic_form(r.pole.quadrupole, mode) / norm2
+
+# Each 250 MeV phase is a prediction.
 np_50_deg = np_s0_deg[5]
 np_150_deg = np_s0_deg[7]
 np_250_deg = np_s0_deg[9]
@@ -170,3 +237,12 @@ pp_250_deg = pp_s0_deg[9]
 d3_100_deg = np_d3_deg[6]
 d3_150_deg = np_d3_deg[7]
 d3_250_deg = np_d3_deg[9]
+
+# Step 8. Predict the unpolarized np total cross section at the four EXFOR energies.
+# The matrix in mb² estimates the covariance of omitted orders at fixed fit modes.
+total_mb = ekm.cross_sections(r, lec)
+sigma_49_15_mb = total_mb[1]
+sigma_97_03_mb = total_mb[2]
+sigma_144_8_mb = total_mb[3]
+sigma_199_4_mb = total_mb[4]
+truncation = MvNormal(zeros(4), rowstack(r.omitted))

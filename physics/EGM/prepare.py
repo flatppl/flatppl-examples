@@ -44,13 +44,13 @@ BASIS = {
 }
 
 
-def kinematics(pair):
+def kinematics(pair, energies=ENERGIES):
     """Twice the reduced mass and centre-of-mass momenta, Appendix A."""
     if pair == "pp":
-        return MP, np.sqrt(MP * ENERGIES / 2)
+        return MP, np.sqrt(MP * energies / 2)
     if pair == "nn":
         return MN, np.array([0.0])
-    k2 = MP**2 * ENERGIES * (ENERGIES + 2 * MN) / ((MP + MN) ** 2 + 2 * MP * ENERGIES)
+    k2 = MP**2 * energies * (energies + 2 * MN) / ((MP + MN) ** 2 + 2 * MP * energies)
     return 2 * MP * MN / (MP + MN), np.sqrt(k2)
 
 
@@ -115,7 +115,7 @@ def nonrelativistic(V, B, e, weights):
     return (e[:, None] + e) * V / (2 * MP) + quadratic @ V, np.column_stack((B, Y)), N
 
 
-def systems(n=80, *, table2=None, ekm_order=None, upper=MAX_P):
+def systems(n=80, *, table2=None, ekm_order=None, upper=MAX_P, radius_fm=0.9):
     """For each wave, keep the large fixed kernel separate from the contact basis."""
     q, w = nodes(n, upper)
     # The published comparison needs only the neutron–proton singlet S wave.
@@ -133,8 +133,8 @@ def systems(n=80, *, table2=None, ekm_order=None, upper=MAX_P):
                 p, pair, mass, tau, cutoff, spectral, historical=table2 is not None
             )
         else:
-            regulator = 100 * np.exp(-((p / semilocal.CUTOFF) ** 2))
-            waves = semilocal.partial_waves(p, pair, mass, tau, ekm_order)
+            regulator = 100 * np.exp(-((p * radius_fm / (2 * HBARC)) ** 2))
+            waves = semilocal.partial_waves(p, pair, mass, tau, ekm_order, radius_fm)
         pp = pair == "pp"
         nonrel = pp or ekm_order is not None
         for wave, potential in waves.items():
@@ -238,9 +238,9 @@ def response(name, rows):
     return {"terms": index.T, "weights": np.vstack([den, *numerators])}
 
 
-def coefficients(n=80, *, table2=None, ekm_order=None, upper=MAX_P):
+def coefficients(n=80, *, table2=None, ekm_order=None, upper=MAX_P, radius_fm=0.9):
     blocks = {}
-    grid = systems(n, table2=table2, ekm_order=ekm_order, upper=upper)
+    grid = systems(n, table2=table2, ekm_order=ekm_order, upper=upper, radius_fm=radius_fm)
     for name, k, V, B, N, g, on, scale, angular in grid:
         block = reduce_system(k, V, B, g, on, scale, angular, name.startswith("pp"))
         blocks.setdefault(name, []).append((*block, N))

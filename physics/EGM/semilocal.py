@@ -14,8 +14,6 @@ from pion_exchange import HBARC, F, nodes, two_loop
 
 M, M0, MC = 0.13803, 0.13498, 0.13957
 GA, GPI = 1.267, 1.29
-R = 0.9 / HBARC
-CUTOFF = 2 / R
 
 # Pion–nucleon constants from arXiv:1412.4623, Table I.
 C4 = (-0.81, 3.28, -4.69, 3.40)
@@ -130,21 +128,27 @@ def static(mu, order):
     L = -pi * np.sqrt(-w) / (2 * mu)
     A = pi / (4 * mu)
     a = GA**2
-    vc, wc, vs, ws = two_loop(mu, M, a, D5 if order == 5 else D4)
-    vt, wt = vs / mu**2, ws / mu**2
+    vc = wc = vt = wt = 0
+    if order >= 4:
+        vc, wc, vs, ws = two_loop(mu, M, a, D5 if order == 5 else D4)
+        vt, wt = vs / mu**2, ws / mu**2
     # Eq. (4.28) shifts the axial coupling in the leading two-pion
     # exchange at fourth order and also in the Q³ terms at fifth order.
-    g = GPI**2
+    g = GPI**2 if order >= 4 else GA**2
     wc -= (
         L
         / (384 * pi**2 * F**4)
         * (4 * b * (5 * g**2 - 4 * g - 1) + s * (23 * g**2 - 10 * g - 1) + 48 * g**2 * b**2 / w)
     )
     vt -= 3 * g**2 * L / (64 * pi**2 * F**4)
+    if order == 2:
+        return vc, wc, vt, wt
     if order == 5:
         a = g
     vc -= 3 * a * A / (16 * pi * F**4) * (2 * b * (2 * c1 - c3) - c3 * s) * u
     wt -= a * c4 * w * A / (32 * pi * F**4)
+    if order == 3:
+        return vc, wc, vt, wt
     vc += (
         3 * L / (16 * pi**2 * F**4) * ((c2 * w / 6 + c3 * u - 4 * c1 * b) ** 2 + c2**2 * w**2 / 45)
     )
@@ -208,12 +212,15 @@ def radial(r, pair, mass, tau, order):
     def transform(c, t):
         return yukawa @ c, yukawa @ (2 * mu**2 * t / 3), tensor @ t
 
-    vc, wc, vt, wt = static(mu, order)
-    central, spin, mix = transform(vc + tau * wc, vt + tau * wt)
+    central = spin = mix = np.zeros_like(r)
+    if order >= 2:
+        vc, wc, vt, wt = static(mu, order)
+        central, spin, mix = transform(vc + tau * wc, vt + tau * wt)
 
     def one_pion(m):
         x = r * m
-        u = (GPI / (2 * F)) ** 2 * np.exp(-x) / (12 * pi * r**3)
+        coupling = GA if order == 0 else GPI
+        u = (coupling / (2 * F)) ** 2 * np.exp(-x) / (12 * pi * r**3)
         return u * x**2, u * (x**2 + 3 * x + 3)
 
     # Eq. (2.3) keeps both pion masses, also in the isoscalar channel.
@@ -221,21 +228,23 @@ def radial(r, pair, mass, tau, order):
     if pair == "np":
         cs, ct = one_pion(MC)
         os, ot = (1 + tau) * cs - os, (1 + tau) * ct - ot
+    if order < 4:
+        return (central, spin + os, mix + ot), (0, 0, 0, 0)
     vc, wc, vt, wt, vls, wls, pole = recoil(mu, mass, order)
     c, s, t = transform(vc + tau * wc, vt + tau * wt)
     c += pole * (1 + 2 * tau) * np.exp(-2 * M * r) / (4 * pi * r)
     return (central, spin + os, mix + ot), (c, s, t, orbit @ (vls + tau * wls))
 
 
-def partial_waves(p, pair, mass, tau, order):
+def partial_waves(p, pair, mass, tau, order, radius_fm=0.9, *, total_j=None):
     """Project the local potential onto spin-angular waves with spherical Bessel functions."""
     r, dr = nodes(340, 165.0)
-    weight = (4 * pi * r) ** 2 * dr * (-np.expm1(-((r / R) ** 2))) ** 6
+    weight = (4 * pi * r) ** 2 * dr * (-np.expm1(-((r * HBARC / radius_fm) ** 2))) ** 6
     (c, s, t), (dc, ds, dt, ls) = radial(r, pair, mass, tau, order)
-    j = [spherical_jn(l, np.outer(p, r)) for l in range(5)]
+    j = [spherical_jn(l, np.outer(p, r)) for l in range(total_j + 2 if total_j else 5)]
     # Eq. (2.23) acts on the static pion exchange on both external legs.
     half = mass / (2 * np.hypot(mass, p))
-    factor = half[:, None] + half
+    factor = half[:, None] + half if order >= 4 else 1.0
 
     def project(l1, l2, radial_strength):
         return factor * ((j[l1] * weight * radial_strength) @ j[l2].T)
@@ -253,6 +262,20 @@ def partial_waves(p, pair, mass, tau, order):
         off = -6 * sqrt(J * (J + 1)) / den * project(J - 1, J + 1, t + dt)
         return np.block([[lo, off], [off.T, hi]])
 
+    if total_j is not None:
+        # Sum over both isospins for an unpolarized np beam. Keys are
+        # (total angular momentum, spin, coupled). Pauli symmetry fixes T.
+        waves = {}
+        for J in range(total_j + 1):
+            if (J % 2 == 0) == (tau == 1):
+                waves[J, 0, False] = diagonal(J, -3, 0, 0)
+                if J:
+                    waves[J, 1, True] = coupled(J)
+                else:
+                    waves[0, 1, False] = diagonal(1, 1, -4, -2)
+            elif J:
+                waves[J, 1, False] = diagonal(J, 1, 2, -1)
+        return waves
     if pair != "pp" and tau == 1:
         return {"s0": diagonal(0, -3, 0, 0)}
     if tau == -3:
