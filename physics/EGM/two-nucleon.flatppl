@@ -13,15 +13,20 @@ predict the last point?
 
 ## Published results
 
-| Quantity | EGM | Nijmegen | Source |
-|---|---:|---:|---|
-| `np_50_deg`, phase at 50 MeV | 40.42–40.72° | 40.54° | [§6.1.1](https://arxiv.org/pdf/nucl-th/0405048#page=29) |
-| `np_150_deg`, phase at 150 MeV | 16.04–17.03° | 16.94° | §6.1.1 |
-| `np_250_deg`, prediction at 250 MeV | 2.22–4.76° | 1.96° | §6.1.1 |
-| `a_np_fm`, scattering length | −23.736 to −23.585 fm | −23.739 fm | [Table 8](https://arxiv.org/pdf/nucl-th/0405048#page=49) |
+[Nijmegen PWA93, Table V](https://nn-online.org/eprints/pdf/93.03.pdf#page=37)
+gives the empirical reference for the neutron–proton singlet phase.
+Stoks et al. inferred the phases from scattering data across energies up to 350 MeV.
+The quoted errors are [statistical](https://nn-online.org/eprints/pdf/93.03.pdf#page=18).
+The EGM ranges show the variation across four cutoff pairs.
 
-Each EGM range spans four cutoff pairs. The posterior below describes
-uncertainty at one pair.
+| Quantity | Nijmegen PWA93 | EGM, [§6.1.1](https://arxiv.org/pdf/nucl-th/0405048#page=29) | Role in this fit |
+|---|---:|---:|---|
+| `np_50_deg` | 40.54 ± 0.28° | 40.42–40.72° | Fitted |
+| `np_150_deg` | 16.94 ± 0.41° | 16.04–17.03° | Fitted |
+| `np_250_deg` | 1.96 ± 0.37° | 2.22–4.76° | Prediction |
+
+Compare `a_np_fm` with [EGM Table 8](https://arxiv.org/pdf/nucl-th/0405048#page=49).
+It quotes −23.739 fm for Nijmegen and −23.736 to −23.585 fm for EGM.
 
 ## From the interaction to the data
 
@@ -40,8 +45,13 @@ uncertainty at one pair.
    Eqs. (3.2)–(3.4) give phase shifts and mixing angles.
 5. **Condition on the observations.** Use 13 phases and mixing angles at eight energies
    through 200 MeV, plus the neutron–neutron scattering length from Eq. (6.6).
-6. **Predict at 250 MeV.** Compare the ninth row with the fit. The $^3D_3$ wave
-   is a useful check on the model’s limits. EGM discuss its shape in §6.1.3 and Fig. 6.
+6. **Predict at 250 MeV.** The grid includes this energy. The fit omits its phase
+   estimates and errors. Compare `np_250_deg` with the Nijmegen estimate above.
+
+The 250 MeV comparison checks extrapolation within PWA93. All nine energies
+share one analysis, and the 250 MeV result was known during model development.
+Independent validation would require separate scattering data.
+For a wave that the interaction describes less well, see $^3D_3$ in §6.1.3 and Fig. 6.
 
 ## Bayesian reinterpretation
 
@@ -74,7 +84,7 @@ flatppl_compat = "0.1"
 sc = load_module("scattering.flatppl")
 r = sc.response
 
-# Stoks et al. (1993), Tables IV (pp) and V (np), in degrees.
+# Stoks et al. (1993), Tables IV (pp) and V (np), 1–200 MeV, in degrees.
 # https://nn-online.org/eprints/pdf/93.03.pdf#page=36
 # A zero in an error column marks a reported error below 0.0005°.
 pwa = load_data("nijmegen.wsv", cartpow(cartprod(
@@ -85,7 +95,7 @@ pwa = load_data("nijmegen.wsv", cartpow(cartprod(
   np_s0 = reals, np_s0_sd = nonnegreals, np_p1 = reals, np_p1_sd = nonnegreals,
   np_d2 = reals, np_d2_sd = nonnegreals, np_s1 = reals, np_s1_sd = nonnegreals,
   np_e1 = reals, np_e1_sd = nonnegreals, np_d1 = reals, np_d1_sd = nonnegreals,
-  np_d3 = reals, np_d3_sd = nonnegreals), 9))
+  np_d3 = reals, np_d3_sd = nonnegreals), 8))
 
 # Step 2. Predict the singlet phase from the four columns of EGM Table 2.
 # The leading 1 carries the pion-only term. Each row of ratios contains
@@ -194,15 +204,15 @@ np_d3_deg = sc.lower(dg)
 # EGM Eq. (5.8). Convert the pp singlet phases to the Coulomb reference.
 # Bergervoet et al., Table V, ρ₀ + τ₀ − Δ̃₀. Interpolate at 25 MeV and
 # neglect the correction above 30 MeV. https://nn-online.org/eprints/pdf/87.02.pdf#page=51
-pp_adjustment = [0.1053, 0.0344, 0.0135, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0]
+pp_adjustment = [0.1053, 0.0344, 0.0135, 0.001, 0.0, 0.0, 0.0, 0.0]
 
 # Follow the distinction in EGM's earlier fit (nucl-th/9910064, p. 10).
 # Use the reported errors for both S waves and the ε1 mixing angle.
 # For the other waves add a constant 3% of the largest observed magnitude
 # through 200 MeV in quadrature. Our choice keeps the scale finite at a zero.
-fit = [1, 2, 3, 4, 5, 6, 7, 8]  % The ninth energy, 250 MeV, stays out of the fit.
-training(v) = get(v, fit)
-wave_sd(phase, err) = sqrt.(training(err).^2 .+ (0.03 * maximum(abs.(training(phase))))^2)
+# The scattering grid adds 250 MeV after the eight rows in nijmegen.wsv.
+training(v) = get(v, indicesof(pwa.lab_mev))
+wave_sd(phase, err) = sqrt.(err.^2 .+ (0.03 * maximum(abs.(phase)))^2)
 
 # §5 uses the pp phases for isovector waves and np for isoscalar waves.
 # The singlet S wave uses both. Each block contains eight energies.
@@ -210,12 +220,11 @@ expected = cat(training(np_s0_deg), training(pp_s0_deg),
   training(np_s1_deg), training(np_e1_deg), training(np_d1_deg),
   training(pp_p2_deg), training(pp_e2_deg), training(pp_p0_deg), training(pp_p1_deg),
   training(np_p1_deg), training(pp_d2_deg), training(np_d2_deg), training(np_d3_deg))
-observed = cat(training(pwa.np_s0), training(pwa.pp_s0 .+ pp_adjustment),
-  training(pwa.np_s1), training(pwa.np_e1), training(pwa.np_d1),
-  training(pwa.pp_p2), training(pwa.pp_e2), training(pwa.pp_p0), training(pwa.pp_p1),
-  training(pwa.np_p1), training(pwa.pp_d2), training(pwa.np_d2), training(pwa.np_d3))
-sigma = cat(training(pwa.np_s0_sd), training(pwa.pp_s0_sd),
-  training(pwa.np_s1_sd), training(pwa.np_e1_sd), wave_sd(pwa.np_d1, pwa.np_d1_sd),
+observed = cat(pwa.np_s0, pwa.pp_s0 .+ pp_adjustment,
+  pwa.np_s1, pwa.np_e1, pwa.np_d1, pwa.pp_p2, pwa.pp_e2, pwa.pp_p0, pwa.pp_p1,
+  pwa.np_p1, pwa.pp_d2, pwa.np_d2, pwa.np_d3)
+sigma = cat(pwa.np_s0_sd, pwa.pp_s0_sd,
+  pwa.np_s1_sd, pwa.np_e1_sd, wave_sd(pwa.np_d1, pwa.np_d1_sd),
   wave_sd(pwa.pp_p2, pwa.pp_p2_sd), wave_sd(pwa.pp_e2, pwa.pp_e2_sd),
   wave_sd(pwa.pp_p0, pwa.pp_p0_sd), wave_sd(pwa.pp_p1, pwa.pp_p1_sd),
   wave_sd(pwa.np_p1, pwa.np_p1_sd), wave_sd(pwa.pp_d2, pwa.pp_d2_sd),
@@ -231,7 +240,7 @@ Pi_post_domain = cartprod(z = cartpow(reals, 15), u = cartpow(reals, 11))
 Pi_post_input = (z = zeros(15), u = zeros(11))
 
 # Step 6. Compare the fitted phases and the prediction with §6.1.1 and Fig. 3.
-# The 50, 150 and 250 MeV entries are rows 5, 7 and 9 of the Nijmegen table.
+# Rows 5 and 7 refer to the fitted data. Row 9 holds the prediction alone.
 np_50_deg = np_s0_deg[5]
 np_150_deg = np_s0_deg[7]
 np_250_deg = np_s0_deg[9]

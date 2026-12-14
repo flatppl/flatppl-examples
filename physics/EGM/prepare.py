@@ -32,7 +32,8 @@ PWA = dict(
         strict=True,
     )
 )
-ENERGIES = PWA["lab_mev"] / 1000
+# Predict one extra energy without loading its phase estimates or errors.
+ENERGIES = np.append(PWA["lab_mev"], 250.0) / 1000
 BASIS = {
     "s0": [(0, 2, 4)],
     "s1": [(0, 2, 4), (2, 4)],
@@ -315,17 +316,14 @@ def sampling_chart(blocks):
     # EGM Eq. (5.8), from Bergervoet et al., Table V, 25 MeV interpolated.
     # https://nn-online.org/eprints/pdf/87.02.pdf
     target = dict(PWA, nn_s0=np.array([-18.9]))
-    target["pp_s0"] = PWA["pp_s0"] + [0.1053, 0.0344, 0.0135, 0.001, 0, 0, 0, 0, 0]
-    # Match the errors in two-nucleon.flatppl. Only the first eight energies
-    # enter the fit or set the scale of a partial wave.
+    target["pp_s0"] = PWA["pp_s0"] + [0.1053, 0.0344, 0.0135, 0.001, 0, 0, 0, 0]
+    # Match the errors in two-nucleon.flatppl.
     uncertainty = {}
     for key, errors in PWA.items():
         if key.endswith("_sd"):
             wave = key[:-3]
             extra = (
-                0
-                if wave in ("np_s0", "pp_s0", "np_s1", "np_e1")
-                else 0.03 * max(abs(PWA[wave][:8]))
+                0 if wave in ("np_s0", "pp_s0", "np_s1", "np_e1") else 0.03 * max(abs(PWA[wave]))
             )
             uncertainty[wave] = np.hypot(errors, extra)
     uncertainty["nn_s0"] = np.array([0.4])  # EGM Eq. (6.6)
@@ -341,7 +339,7 @@ def sampling_chart(blocks):
             )
             pred = phases(blocks[group], group, c)
         return np.concatenate(
-            [z] + [((p - target[n]) / uncertainty[n])[:8] for p, n in zip(pred, names)]
+            [z] + [(p[: len(target[n])] - target[n]) / uncertainty[n] for p, n in zip(pred, names)]
         )
 
     shifts, widths, axes, curves = [], [], [], []
