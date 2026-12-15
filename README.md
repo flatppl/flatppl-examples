@@ -2,7 +2,8 @@
 
 Examples of FlatPPL, the Flat Portable Probabilistic Language.
 
-- [`examples/`](examples): introductory and applied models.
+- [`examples/`](examples): introductory and applied models, including
+  [five queries for one detector response](examples/hs3-response/response.flatppl).
 - [`statistics/`](statistics): statistical case studies with data and comparisons to published results.
 - [`posteriordb/`](posteriordb): posteriorDB models with separate data files
   and links to independent density checks.

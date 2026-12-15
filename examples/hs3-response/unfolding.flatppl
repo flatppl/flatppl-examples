@@ -1,0 +1,29 @@
+%%%
+# Unfold a two-point truth distribution
+
+Suppose a source produces true values of 110 and 130. What fraction
+comes from the upper line? Each line gives a different distribution
+of detector readings. Mix these distributions before scoring the
+reading of 123.
+
+The two lines and the uniform prior are illustrative choices. The reading
+is closer to 130. It shifts the mean fraction from 0.5 to about 0.549.
+Sample `Pi_post` to see how much uncertainty remains after one reading.
+%%%
+flatppl_compat = "0.1"
+
+m = load_module("response.flatppl")
+low = m.response(110.0)
+high = m.response(130.0)
+
+fraction = elementof(unitinterval)
+# The weights sum to one and each detector response has unit mass.
+readings = superpose(weighted(fraction, high), weighted(1.0 - fraction, low))
+K_model = functionof(readings, fraction)
+L = likelihoodof(K_model, m.reco_data)
+
+Pi_prior = joint(fraction = Uniform(unitinterval))
+Pi_post = bayesupdate(L, Pi_prior)
+
+inputs = fraction
+outputs = logdensityof(L, (fraction = fraction))
