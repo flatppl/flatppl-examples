@@ -1,6 +1,9 @@
 %%%
 # Logical error suppression in the Willow surface code
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Google Quantum AI (2025). [Quantum error correction below the surface code threshold](https://doi.org/10.1038/s41586-024-08449-y). The [public Willow archive](https://doi.org/10.5281/zenodo.13273331) supplies the observed flips and the Libra decoder predictions.

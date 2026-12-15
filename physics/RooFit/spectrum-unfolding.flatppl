@@ -1,6 +1,9 @@
 %%%
 # RooUnfold: Bayesian spectrum unfolding
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Brenner, Burgard and Croft (2025). [Systematic Uncertainties in Unfolding Considering the Likelihood Formalism](https://arxiv.org/abs/2510.15129).

@@ -1,6 +1,9 @@
 %%%
 # Counting light neutrinos at LEP
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 ALEPH Collaboration (1989). [Determination of the Number of Light Neutrino Species](https://doi.org/10.1016/0370-2693(89)90704-1).

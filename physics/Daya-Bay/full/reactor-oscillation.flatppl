@@ -1,6 +1,9 @@
 %%%
 # Daya Bay reactor oscillations with 173 parameters
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Bayesian reinterpretation
 
 This Bayesian reinterpretation uses the Daya Bay Collaboration’s [full data release](https://doi.org/10.5281/zenodo.17587229).

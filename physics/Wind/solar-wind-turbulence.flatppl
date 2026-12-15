@@ -1,6 +1,9 @@
 %%%
 # The outer scale of solar-wind turbulence measured by Wind
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Wicks et al. (2013). [Alignment and scaling of large-scale fluctuations in solar wind turbulence](https://ntrs.nasa.gov/citations/20120016842). The [NASA Wind archive](https://wind.nasa.gov/data_sources.php) supplies the magnetic-field, proton-velocity, and density observations for days 13–19 of 2008.

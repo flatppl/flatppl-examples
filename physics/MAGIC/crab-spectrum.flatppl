@@ -1,6 +1,9 @@
 %%%
 # MAGIC: the Crab Nebula gamma-ray spectrum
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Nigro et al. (2019). [Towards open and reproducible multi-instrument analysis in gamma-ray astronomy](https://arxiv.org/abs/1903.06621).

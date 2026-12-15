@@ -1,6 +1,9 @@
 %%%
 # The Pierre Auger cosmic-ray spectrum
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Pierre Auger Collaboration (2020). [Measurement of the Cosmic-Ray Energy Spectrum above $2.5\times10^{18}$ eV](https://arxiv.org/abs/2008.06486v2). Tables V and VI give the detector response and reconstructed counts for all 215,030 events.

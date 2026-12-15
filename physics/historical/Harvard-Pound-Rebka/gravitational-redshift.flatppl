@@ -1,6 +1,9 @@
 %%%
 # Pound and Rebka's gravitational redshift
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Pound and Rebka (1960). [Apparent Weight of Photons](https://fisica.unipv.it/percorsi/pdf/rebka_1960.pdf).

@@ -1,6 +1,9 @@
 %%%
 # Daya Bay detector-summed fit
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 The [full Bayesian reinterpretation](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post) includes the Poisson posterior and both reference χ² values.
 Existing links to `fit_target` evaluate the released CNP fit weight. Use `Pi_post` for posterior samples.
 %%%

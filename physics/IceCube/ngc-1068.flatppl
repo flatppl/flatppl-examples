@@ -1,6 +1,9 @@
 %%%
 # IceCube's ten-year NGC 1068 point-source search
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 IceCube Collaboration (2020). [Time-Integrated Neutrino Source Searches with 10 Years of IceCube Data](https://arxiv.org/abs/1910.08488).

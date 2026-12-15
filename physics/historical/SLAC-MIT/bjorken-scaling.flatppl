@@ -1,6 +1,9 @@
 %%%
 # Bjorken scaling in the SLAC–MIT scattering data
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Breidenbach et al. (1969). [Observed Behavior of Highly Inelastic Electron-Proton Scattering](https://doi.org/10.1103/PhysRevLett.23.935). [Open report](https://slac.stanford.edu/pubs/slacpubs/0500/slac-pub-0650.pdf). [1990 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1990/summary/)

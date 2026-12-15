@@ -1,6 +1,9 @@
 %%%
 # GW150914 chirp mass from public LIGO strain
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 LIGO and Virgo Collaborations (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). [Strain and reference waveform](https://gwosc.org/events/GW150914/). [2017 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2017/summary/)

@@ -1,6 +1,9 @@
 %%%
 # JADE and the running of the strong coupling
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 JADE Collaboration (2009). [Determination of the Strong Coupling from Hadronic Event Shapes and NNLO QCD Predictions using JADE Data](https://arxiv.org/abs/0810.1389).

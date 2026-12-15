@@ -1,6 +1,9 @@
 %%%
 # MePS positron lifetimes in implanted gallium oxide
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 At 6 keV, the long lifetime increases by **7.9 ± 2.9 ps** in this fit.
 [Bektas et al., Fig. 4(a)](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9)
 show an increase of about **15 ps**. The fit captures about half of that change.

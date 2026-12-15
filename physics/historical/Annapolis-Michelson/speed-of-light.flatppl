@@ -1,6 +1,9 @@
 %%%
 # Michelson's rotating-mirror speed of light
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Michelson (1880). [Experimental Determination of the Velocity of Light](https://www.gutenberg.org/files/11753/11753-h/11753-h.htm). Observations from June and July 1879. [1907 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1907/summary/)

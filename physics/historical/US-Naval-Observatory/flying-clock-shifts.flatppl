@@ -1,6 +1,9 @@
 %%%
 # Hafele–Keating flying clocks
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Hafele and Keating (1972). [Observed Relativistic Time Gains](https://download.itp3.uni-stuttgart.de/rt2324/Hafele_Keating-Experiment.pdf).

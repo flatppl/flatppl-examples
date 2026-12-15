@@ -1,6 +1,9 @@
 %%%
 # Millikan's oil-drop measurement
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Millikan (1913). [On the Elementary Electrical Charge and the Avogadro Constant](https://doi.org/10.1103/PhysRev.2.109).

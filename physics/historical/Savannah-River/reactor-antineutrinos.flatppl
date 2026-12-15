@@ -1,6 +1,9 @@
 %%%
 # Cowan–Reines reactor antineutrinos
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Reines, Cowan, Harrison, McGuire and Kruse (1960). [Detection of the Free Antineutrino](https://doi.org/10.1103/PhysRev.117.159). This report gives the counts behind the [1956 discovery](https://doi.org/10.1126/science.124.3212.103). [1995 Nobel Prize](https://www.nobelprize.org/prizes/physics/1995/summary/)

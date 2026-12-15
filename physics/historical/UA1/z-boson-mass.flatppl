@@ -1,6 +1,9 @@
 %%%
 # The Z boson at UA1
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 UA1 Collaboration (1983). [Experimental observation of lepton pairs of invariant mass around 95 GeV/c² at the CERN SPS collider](https://doi.org/10.1016/0370-2693(83)90188-0). [Open CERN report](https://inspirehep.net/files/c15afcc500d8e6247336d2e5598db78f). [1984 Nobel Prize](https://www.nobelprize.org/prizes/physics/1984/summary/)

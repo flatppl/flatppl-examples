@@ -1,6 +1,9 @@
 %%%
 # The kaon-to-pion horn in the NA49 energy scan
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 NA49 Collaboration (2008). [Pion and kaon production in central Pb+Pb collisions at 20A and 30A GeV](https://arxiv.org/abs/0710.0118). The earlier [40A, 80A and 158A GeV measurement](https://arxiv.org/abs/nucl-ex/0205002) supplies the high-energy yields.

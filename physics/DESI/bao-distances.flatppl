@@ -1,6 +1,9 @@
 %%%
 # DESI DR2 baryon acoustic oscillations
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 DESI Collaboration (2025). [DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints](https://arxiv.org/abs/2503.14738). The [public likelihood files](https://github.com/CobayaSampler/bao_data/tree/master/desi_bao_dr2) give the 13 distance measurements and their covariance.

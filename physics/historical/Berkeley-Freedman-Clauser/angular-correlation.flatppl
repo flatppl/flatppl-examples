@@ -1,6 +1,9 @@
 %%%
 # Freedman–Clauser coincidence rates by angle
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938).

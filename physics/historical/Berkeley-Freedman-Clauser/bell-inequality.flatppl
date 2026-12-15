@@ -1,6 +1,9 @@
 %%%
 # The Freedman–Clauser Bell test
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938). [Freedman's dissertation with tabulated rates](https://escholarship.org/uc/item/2f18n5nk). [2022 Nobel Prize](https://www.nobelprize.org/prizes/physics/2022/summary/)

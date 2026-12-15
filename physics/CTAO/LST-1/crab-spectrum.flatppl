@@ -1,6 +1,9 @@
 %%%
 # The Crab Nebula spectrum from CTAO LST-1
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 LST Collaboration (2023). [Observations of the Crab Nebula and Pulsar with the Large-Sized Telescope Prototype](https://arxiv.org/abs/2306.12960). [Public DL3 commissioning sample](https://doi.org/10.5281/zenodo.11445184).

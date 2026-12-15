@@ -1,6 +1,9 @@
 %%%
 # Orbital decay of the Hulse–Taylor binary pulsar
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Taylor and Weisberg (1989). [Further experimental tests of relativistic gravity using the binary pulsar PSR 1913+16](https://articles.adsabs.harvard.edu/pdf/1989ApJ...345..434T). [1993 Nobel Prize](https://www.nobelprize.org/prizes/physics/1993/summary/)

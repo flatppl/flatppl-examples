@@ -1,6 +1,9 @@
 %%%
 # Leavitt's period–luminosity relation
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Leavitt (1912), communicated by Pickering. [Periods of 25 Variable Stars in the Small Magellanic Cloud](https://articles.adsabs.harvard.edu/pdf/1912HarCi.173....1L).

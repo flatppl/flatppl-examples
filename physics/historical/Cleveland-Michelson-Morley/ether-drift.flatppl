@@ -1,6 +1,9 @@
 %%%
 # The Michelson–Morley interferometer
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Michelson and Morley (1887). [On the relative motion of the Earth and the luminiferous ether](https://ajsonline.org/article/62505-on-the-relative-motion-of-the-earth-and-the-luminiferous-ether). [1907 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1907/summary/)

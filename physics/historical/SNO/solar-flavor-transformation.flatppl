@@ -1,6 +1,9 @@
 %%%
 # Solar neutrino flavor transformation at SNO
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 SNO Collaboration (2002). [Direct Evidence for Neutrino Flavor Transformation from Neutral-Current Interactions](https://arxiv.org/abs/nucl-ex/0204008). [2015 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2015/summary/)

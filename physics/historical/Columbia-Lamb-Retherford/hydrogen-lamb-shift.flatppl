@@ -1,6 +1,9 @@
 %%%
 # The Lamb shift in atomic hydrogen
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Lamb and Retherford (1947). [Fine Structure of the Hydrogen Atom by a Microwave Method](https://doi.org/10.1103/PhysRev.72.241). [Open scan](https://isidore.co/misc/Physics%20papers%20and%20books/Classic%20Papers/Lamb%20shift%20original%20paper.pdf). [1955 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1955/summary/)

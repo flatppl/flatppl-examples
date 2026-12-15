@@ -1,6 +1,9 @@
 %%%
 # Joule's water paddle-wheel experiment
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Joule (1850). [On the Mechanical Equivalent of Heat](https://doi.org/10.1098/rstl.1850.0004).

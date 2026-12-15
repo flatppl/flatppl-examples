@@ -1,6 +1,9 @@
 %%%
 # The Rutherford scattering law
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Geiger and Marsden (1913). [The Laws of Deflexion of α Particles Through Large Angles](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf).

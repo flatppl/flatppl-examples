@@ -1,6 +1,9 @@
 %%%
 # GERDA combined neutrinoless double-beta decay search
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 GERDA Collaboration (2013). [Results on Neutrinoless Double-β Decay of $^{76}$Ge from Phase I](https://arxiv.org/abs/1307.4720). Tables I and II give sideband counts and candidate energies.

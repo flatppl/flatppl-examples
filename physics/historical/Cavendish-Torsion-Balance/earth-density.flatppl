@@ -1,6 +1,9 @@
 %%%
 # Cavendish's measurement of Earth's density
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Cavendish (1798). [Experiments to determine the Density of the Earth](https://doi.org/10.1098/rstl.1798.0022). [Open scan](https://www.famaf.unc.edu.ar/~wolf/FisicaI/Phil.%20Trans.%20R.%20Soc.%20Lond.-1798-Cavendish-rstl.1798.0022.pdf#page=53)

@@ -1,6 +1,9 @@
 %%%
 # Thomson's cathode-ray mass-to-charge ratio
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 J. J. Thomson (1897). [Cathode Rays](https://doi.org/10.1080/14786449708621070). [Open scan](https://www.nssp.uni-saarland.de/lehre/Vorlesung/Kernphysik_SS19/History/Papers/Thomson-Cathode_Rays.pdf). [1906 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1906/summary/)
