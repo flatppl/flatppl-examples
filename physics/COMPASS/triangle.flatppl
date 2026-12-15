@@ -1,0 +1,142 @@
+%%%
+# Published triangle shape
+
+[Fig. 3](https://arxiv.org/pdf/2006.05342#page=8) gives the predicted
+contributions of different sources before the fit. The HEPData tables
+contain no numerical version. The columns in `fig3.json` are the mass
+in GeV, triangle and direct intensities, then triangle and direct phases
+in degrees. Interpolate the solid blue and red PDF paths linearly at
+each mass. Keep the plotted scales. The normalization at 1.43 GeV
+cancels the factor of 20 on blue. The free complex coupling absorbs
+any constant phase offset.
+
+Take the square root of the intensity ratio. Use half the plotted
+phase difference. The paper does not state this convention. The signal
+in Figs. 5–15 suggested it. The plotted difference changes by 176°
+across the fit range. Half gives 88°. The integral below gives about 97°.
+
+Check the convention using the red theory curve alone. Assume a direct
+propagator $B = 1/(M^2-m^2-i g m I_S)$ with intensity $C m I_P |B|^2$.
+Here $I_S$ and $I_P$ are the released phase spaces. The magnitude of
+the imaginary part of $1/B$ divided by $m I_S$ must be constant up to
+rounding. With the red phase $\phi$ in degrees, take
+$\arg B = 90^\circ + \phi/2$. The resulting
+`direct_width_ratio` varies by less than 0.08% over the 25 masses.
+This tests the red phase convention. Applying it to blue assumes the
+same convention for both curves. The check never enters the fit.
+
+# Independent calculation of the spin-dependent $K^*\bar K$ triangle
+
+Use [COMPASS, arXiv supplement, Eqs. (3)–(7)](https://arxiv.org/pdf/2006.05342#page=9)
+at the 990 MeV $f_0$ mass of Fig. 3. Take the charged pion mass and
+the rounded mean of the charged and neutral kaon masses from
+[Wagner, Table A.1](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=64).
+Fix the $K^*$ mass and width to 891.66 and 50.8 MeV. The paper does
+not list the exact constants used for the fit. These choices matter
+near the two-kaon threshold. The coupling absorbs constant factors.
+This is a sensitivity check. Increasing both quadrature orders from
+16 to 64 changes the phase by less than 0.04° at each mass. That
+numerical error cannot explain the difference from Fig. 3.
+
+1. Form the Chew–Mandelstam propagator in Eq. (7). Its subtraction
+   cancels at the pole. Use the physical upper edge of the $K\pi$ cut.
+2. Collect Eq. (6) by powers of $z=\sqrt{\sigma_3}$ with $m_2=m_3=m_K$.
+   Integrate Eq. (4) between the endpoints in Eq. (5).
+3. For Eq. (3), set $w=\sigma_1$ and combine the phase space, breakup
+   momentum and projection factors. The product is proportional to
+   $2m/\lambda(m^2,w,m_\pi^2)^{3/2}$. Keep the external P-wave barrier.
+4. Integrate first on the physical axis. Use the $K^*$ pole angle as
+   the inner variable. Bend the outer contour into the lower half-plane
+   before the pseudothreshold. Continue the inner contour through the
+   $K\pi$ threshold. The two square roots of the Källén function retain
+   the $s+i0$ prescription. Both integrations use Gauss–Legendre nodes.
+
+See also [Mikhasenko’s dispersive example](https://github.com/mmikhasenko/TriangleSingularity.jl/blob/e3cd6be2356497d0a902762253138d2653b339cd/notebooks/Dispersive_triangle.ipynb)
+for the cut and contour conventions.
+%%%
+flatppl_compat = "0.1"
+# Figure 3 in the preprint and Fig. 1 of the journal supplement show
+# the theory curves before the fit. Read the solid blue triangle and
+# red direct decay on the same mass grid. Use their ratio to cancel
+# the common a1 propagator. A constant complex multiplier is free.
+theory = load_data("fig3.json", cartprod(curves = cartpow(reals, [25, 5])))
+curves = theory.curves
+mass = curves[:, 1]
+width_ratio(s, p) = sqrt.(mass .* p ./ curves[:, 3]) .* cos.(curves[:, 5] .* (pi / 360.0)) ./ (mass .* s)
+relative_size = sqrt.(curves[:, 2] ./ curves[:, 3])
+relative_angle = (curves[:, 4] .- curves[:, 5]) .* (pi / 360.0)
+modulus = relative_size ./ relative_size[7]
+published_re = modulus .* cos.(relative_angle)
+published_im = modulus .* sin.(relative_angle)
+
+# Independent calculation of Eqs. (3)–(7).
+space = load_module("phase-space.flatppl")
+n = space.n
+node = space.node
+weight = space.weight
+k = 0.49565
+p = 0.13957
+m_star = 0.89166
+width_star = 0.0508
+f = 0.990
+a = p^2
+b = k^2
+kk = 4.0 * b
+kp = (k + p)^2
+pole = m_star^2
+gamma = m_star * width_star
+upper = complex(0.0, 1e-14)
+pivot = complex(kp, 0.5)
+
+# The additive real constant and overall scale cancel in Eq. (7).
+cm_value(t, h, l) = (2.0 * h * l * log((h + l) / (2.0 * sqrt(k * p))) - (b - a) * log(k / p)) / (pi * t)
+cm(t) = cm_value(t, sqrt(kp - t), sqrt((k - p)^2 - t))
+at_pole = cm(pole + upper)
+denominator(t) = pole - t - gamma * (cm(t + upper) - real(at_pole)) / imag(at_pole)
+
+q0(s, w) = a^2 * (b + s) - a * b * (b + 2.0 * s + w) +
+  a * s * (w - s) + b^2 * (s + w) + b * s * (s - w)
+q1(m, s, w) = 2.0 * m * (a^2 + a * (b - s - w) + b * (w - s))
+q2(s, w) = a^2 + 2.0 * a * b - 2.0 * a * s - 3.0 * a * w -
+  2.0 * b * (s + w) + s^2 - 3.0 * s * w + 2.0 * w^2
+q3(m, s, w) = 2.0 * m * (s - w - a)
+polynomial(m, s, w, z) = q0(s, w) + z * (q1(m, s, w) +
+  z * (q2(s, w) + z * (q3(m, s, w) + z * (s + w - a))))
+project(m, w, t, z) = polynomial(m, m^2, w, z) / (((z + m)^2 - b) * denominator(t))
+kernel(m, w, t) = project(m, w, t, sqrt(t + upper))
+
+# Outer invariant w below the endpoints of the physical region.
+center(m, w) = b + (a + m^2 - w) / 2.0
+root(m, w) = sqrt((m - p)^2 - w) * sqrt((m + p)^2 - w)
+span(w, r) = 0.5 * r * sqrt(1.0 - kk / w)
+angle(t) = atan((t - pole) / gamma)
+at_angle(m, w, phi) = kernel(m, w, pole + gamma * tan(phi)) * gamma / cos(phi)^2
+along_cut(m, w, lo, hi, v) = (hi - lo) * at_angle(m, w, lo + (hi - lo) * v)
+physical(m, w, c, d, v) = along_cut(m, w, angle(c - d), angle(c + d), v)
+
+# Complex continuation. Split t = sigma_3 at the threshold and a point above the cut.
+segment(m, w, start, stop, v) = kernel(m, w, start + (stop - start) * v^2) * (stop - start) * (2.0 * v)
+continued(m, w, c, d, v) = segment(m, w, kp, pivot, v) +
+  segment(m, w, pivot, c + d, v) - segment(m, w, kp, c - d, v)
+
+# Bend between the maximum upper endpoint and the minimum lower endpoint.
+bend(m) = 0.5 * (m^2 - a) * k * (1.0 / (m - k) + 1.0 / (p + k))
+dispersion(m, w, dw, r) = 2.0 * m * dw / ((w - f^2) * r^3)
+physical_piece(m, w, dw, r, v) =
+  dispersion(m, w, dw, r) * physical(m, w, center(m, w), span(w, r), v)
+continued_piece(m, w, dw, r, v) =
+  dispersion(m, w, dw, r) * continued(m, w, center(m, w), span(w, r), v)
+on_axis(m, w, dw, v) = physical_piece(m, w, dw, root(m, w), v)
+off_axis(m, w, dw, v) = continued_piece(m, w, dw, root(m, w), v)
+ray = complex(1.0, -1.0)
+integrand(m, u, v) =
+  on_axis(m, kk + (bend(m) - kk) * u^2, 2.0 * (bend(m) - kk) * u, v) +
+  off_axis(m, bend(m) + ray * (u / (1.0 - u))^2, ray * 2.0 * u / (1.0 - u)^3, v)
+momentum(m) = root(m, f^2) / (2.0 * m)
+barrier(q) = q / sqrt(1.0 + 25.0 * q^2)
+
+grid = indicesof(zeros(n * n)) .- 1
+rows = div.(grid, n) .+ 1
+cols = mod.(grid, n) .+ 1
+weights = weight[rows] .* weight[cols]
+amplitude(m) = barrier(momentum(m)) * sum(weights .* integrand.(m, node[rows], node[cols]))
