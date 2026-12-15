@@ -1,6 +1,9 @@
 %%%
 # The SN 1987A neutrino burst
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Exponential cooling in three detectors
 
 | Model name | Quantity | Table IV | Best fit here | Posterior mean ± SD |

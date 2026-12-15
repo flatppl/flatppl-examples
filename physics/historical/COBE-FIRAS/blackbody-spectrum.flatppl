@@ -1,6 +1,9 @@
 %%%
 # COBE/FIRAS dipole spectrum
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Fixsen et al. (1996). [The Cosmic Microwave Background Spectrum from the Full COBE/FIRAS Data Set](https://arxiv.org/abs/astro-ph/9605054). [2006 Nobel Prize](https://www.nobelprize.org/prizes/physics/2006/summary/)

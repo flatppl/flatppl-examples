@@ -1,6 +1,9 @@
 %%%
 # The Supernova Cosmology Project and cosmic acceleration
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Perlmutter et al. (1999). [Measurements of Ω and Λ from 42 High-Redshift Supernovae](https://arxiv.org/abs/astro-ph/9812133). [2011 Nobel Prize](https://www.nobelprize.org/prizes/physics/2011/summary/)

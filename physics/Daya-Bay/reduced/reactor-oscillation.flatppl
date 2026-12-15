@@ -1,6 +1,9 @@
 %%%
 # Daya Bay reactor antineutrino oscillations
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Daya Bay Collaboration (2023). [Precision Measurement of Reactor Antineutrino Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/abs/2211.14988).

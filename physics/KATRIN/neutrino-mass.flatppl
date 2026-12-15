@@ -1,6 +1,9 @@
 %%%
 # KATRIN neutrino mass from the tritium endpoint spectrum
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days of KATRIN data](https://arxiv.org/abs/2406.13516).

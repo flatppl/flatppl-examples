@@ -1,6 +1,9 @@
 %%%
 # The Sagittarius A* emission ring from EHT visibilities
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Event Horizon Telescope Collaboration (2022). [First Sagittarius A* Event Horizon Telescope Results. IV. Variability, Morphology, and Black Hole Mass](https://arxiv.org/abs/2311.08697). [Calibrated April 7 HOPS data](https://github.com/eventhorizontelescope/2022-D02-01/tree/main/csv_norm)

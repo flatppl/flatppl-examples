@@ -1,6 +1,9 @@
 %%%
 # Perrin's Brownian sedimentation experiment
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Perrin (1909). [Mouvement brownien et réalité moléculaire](https://fr.wikisource.org/wiki/Mouvement_brownien_et_r%C3%A9alit%C3%A9_mol%C3%A9culaire).

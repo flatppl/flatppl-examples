@@ -1,6 +1,9 @@
 %%%
 # H1 and the rise of the proton structure function at low Bjorken x
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 H1 Collaboration (2001). [On the Rise of the Proton Structure Function F₂ Towards Low x](https://arxiv.org/abs/hep-ex/0108035).

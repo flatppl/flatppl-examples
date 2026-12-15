@@ -1,6 +1,9 @@
 %%%
 # CRESST-III and low-mass dark matter
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 At a dark-matter mass of **1 GeV/c²**, the 90% upper limit on the
 spin-independent nucleon cross section depends on the background model.
 

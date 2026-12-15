@@ -1,6 +1,9 @@
 %%%
 # MADMAX and axion dark matter
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX prototype](https://arxiv.org/abs/2409.11777).

@@ -1,6 +1,9 @@
 %%%
 # Colloidal relaxation near the glass transition
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Weeks et al. (2000). [Three-dimensional direct imaging of structural relaxation near the colloidal glass transition](https://doi.org/10.1126/science.287.5453.627). The [Weeks lab data archive](https://faculty.college.emory.edu/sites/weeks/data/mono.html) supplies the measured particle tracks.

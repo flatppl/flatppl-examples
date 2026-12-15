@@ -1,6 +1,9 @@
 %%%
 # The Higgs boson mass in the ATLAS Run 2 diphoton spectrum
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 | Model name | ATLAS quantity | [Published fit](https://arxiv.org/pdf/2308.07216#page=12) | Posterior mean ± SD |
 | --- | --- | ---: | ---: |
 | `mass_gev` | Higgs boson mass from two photons | 125.17 ± 0.14 GeV | 125.110 ± 0.154 GeV |

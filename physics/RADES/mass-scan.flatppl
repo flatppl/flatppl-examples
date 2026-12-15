@@ -1,6 +1,9 @@
 %%%
 # CAST–RADES axion search at 34.67 µeV
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Álvarez Melcón et al. (2021). [First results of the CAST-RADES haloscope search for axions at 34.67 µeV](https://arxiv.org/abs/2104.13798v2).

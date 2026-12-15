@@ -1,6 +1,9 @@
 %%%
 # Event-by-event elliptic flow in CMS lead–lead collisions
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 CMS Collaboration (2019). [Non-Gaussian elliptic-flow fluctuations in PbPb collisions at 5.02 TeV](https://arxiv.org/abs/1711.05594). [HEPData](https://www.hepdata.net/record/ins1636197) supplies the unfolded distribution and the published fit values.

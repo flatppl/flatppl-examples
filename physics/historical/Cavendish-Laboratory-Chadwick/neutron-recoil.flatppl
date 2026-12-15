@@ -1,6 +1,9 @@
 %%%
 # Chadwick's neutron mass estimate from recoil speeds
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Chadwick (1932). [The existence of a neutron](https://www.cloudylabs.fr/wp/wp-content/uploads/2014/06/The-existence-of-a-neutron-1932-Chadwick.pdf). [1935 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1935/summary/)

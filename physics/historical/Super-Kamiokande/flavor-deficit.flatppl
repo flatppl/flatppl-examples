@@ -1,6 +1,9 @@
 %%%
 # Super-Kamiokande atmospheric neutrino flavor ratios
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Fukuda et al. (1998). [Evidence for Oscillation of Atmospheric Neutrinos](https://arxiv.org/abs/hep-ex/9807003). [2015 Nobel Prize](https://www.nobelprize.org/prizes/physics/2015/summary/)

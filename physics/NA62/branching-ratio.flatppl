@@ -1,6 +1,9 @@
 %%%
 # NA62's rare charged kaon decay
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 NA62 Collaboration (2026). [Measurement of the $K^+\to\pi^+\nu\bar\nu$ branching ratio](https://arxiv.org/abs/2607.16413).

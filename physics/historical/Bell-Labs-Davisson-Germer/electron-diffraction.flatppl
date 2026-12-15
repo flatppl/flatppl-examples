@@ -1,6 +1,9 @@
 %%%
 # Electron diffraction from nickel
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Davisson and Germer (1927). [Diffraction of Electrons by a Crystal of Nickel](https://doi.org/10.1103/PhysRev.30.705). [Open scan](https://www.if.ufrj.br/~maximo/Lab-1_arquivos/Davisson-Germer_Diffraction-Electrons-1927.pdf). [1937 Nobel Prize](https://www.nobelprize.org/prizes/physics/1937/summary/)

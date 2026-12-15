@@ -1,6 +1,9 @@
 %%%
 # Carbon dioxide in the atmosphere of WASP-39b
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 JWST Transiting Exoplanet Community Early Release Science Team (2023). [Identification of carbon dioxide in an exoplanet atmosphere](https://arxiv.org/abs/2208.11692). The [public release](https://doi.org/10.5281/zenodo.6959427) supplies the FIREFLy transmission spectrum and the matched ScCHIMERA spectrum without CO₂.

@@ -1,6 +1,9 @@
 %%%
 # CUPID-Mo and neutrinoless double-beta decay
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Augier et al. (CUPID-Mo Collaboration, 2022). [Final results on the $0\nu\beta\beta$ decay half-life limit of $^{100}$Mo from the CUPID-Mo experiment](https://arxiv.org/abs/2202.08716).

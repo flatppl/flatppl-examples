@@ -1,6 +1,9 @@
 %%%
 # Top-quark production at DØ
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 DØ Collaboration (1995). [Observation of the Top Quark](https://arxiv.org/abs/hep-ex/9503003).

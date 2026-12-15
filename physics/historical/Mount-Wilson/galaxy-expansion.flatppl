@@ -1,6 +1,9 @@
 %%%
 # The 1929 galaxy velocity–distance relation
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Hubble (1929). [A relation between distance and radial velocity among extra-galactic nebulae](https://doi.org/10.1073/pnas.15.3.168).

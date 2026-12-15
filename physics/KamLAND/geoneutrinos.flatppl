@@ -1,6 +1,9 @@
 %%%
 # KamLAND geoneutrinos from uranium and thorium
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Abe et al. (KamLAND Collaboration, 2022). [Abundances of uranium and thorium elements in Earth estimated by geoneutrino spectroscopy](https://arxiv.org/abs/2205.14934).

@@ -1,6 +1,9 @@
 %%%
 # Rubens and Kurlbaum's long-wave blackbody measurements
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Rubens and Kurlbaum (1900). *Über die Emission langwelliger Wärmestrahlen durch den schwarzen Körper bei verschiedenen Temperaturen*. [English version (1901)](https://www.adsabs.harvard.edu/pdf/1901ApJ....14..335R). The measurements helped motivate Planck's radiation law and the work honored by the [1918 Nobel Prize](https://www.nobelprize.org/prizes/physics/1918/summary/).

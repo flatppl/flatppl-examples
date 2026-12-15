@@ -1,6 +1,9 @@
 %%%
 # The J particle at Brookhaven
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Aubert et al. (1974). [Experimental Observation of a Heavy Particle J](https://doi.org/10.1103/PhysRevLett.33.1404). [1976 Nobel Prize](https://www.nobelprize.org/prizes/physics/1976/summary/)

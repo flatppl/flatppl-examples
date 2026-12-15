@@ -1,6 +1,9 @@
 %%%
 # Wu's cobalt-60 test of parity
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Wu, Ambler, Hayward, Hoppes and Hudson (1957). [Experimental Test of Parity Conservation in Beta Decay](https://doi.org/10.1103/PhysRev.105.1413). Lee and Yang's theoretical work on parity received the [1957 Nobel Prize](https://www.nobelprize.org/prizes/physics/1957/summary/).

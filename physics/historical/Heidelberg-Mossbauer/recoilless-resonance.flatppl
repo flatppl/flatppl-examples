@@ -1,6 +1,9 @@
 %%%
 # Recoilless resonance in iridium-191
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Mössbauer (1959). [Kernresonanzabsorption von γ-Strahlung in Ir191](https://doi.org/10.1515/zna-1959-0303). [1961 Nobel Prize](https://www.nobelprize.org/prizes/physics/1961/summary/)

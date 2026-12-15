@@ -1,6 +1,9 @@
 %%%
 # LEGEND-200 and neutrinoless double-beta decay
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Acharya et al. (LEGEND Collaboration, 2025). [First Results on the Search for Lepton Number Violating Neutrinoless Double Beta Decay with the LEGEND-200 Experiment](https://arxiv.org/abs/2505.10440).

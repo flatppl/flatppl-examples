@@ -1,6 +1,9 @@
 %%%
 # Diphoton peak in the 2016 ATLAS open data
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 This inclusive fit uses 10 fb⁻¹ from 2016. It gives a posterior mean
 and standard deviation of **124.5 ± 1.2 GeV** for `mass_gev`. Its central
 90% interval spans 122.6–126.6 GeV.

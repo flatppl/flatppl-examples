@@ -1,6 +1,9 @@
 %%%
 # Large-angle CMB anisotropy from COBE DMR
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Smoot et al. (1992). [Structure in the COBE DMR First-Year Maps](https://articles.adsabs.harvard.edu/pdf/1992ApJ...396L...1S).

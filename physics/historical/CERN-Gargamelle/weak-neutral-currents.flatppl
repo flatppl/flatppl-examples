@@ -1,6 +1,9 @@
 %%%
 # Weak neutral currents at Gargamelle
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Hasert et al. (1973). [Observation of Neutrino-Like Interactions Without Muon or Electron in the Gargamelle Neutrino Experiment](https://doi.org/10.1016/0370-2693(73)90499-1).

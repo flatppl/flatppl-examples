@@ -1,6 +1,9 @@
 %%%
 # SN 1987A with cooling and accretion
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Displaced power-law cooling and truncated accretion
 
 | Model name | Quantity | Table V | Best fit here | Posterior mean ± SD |

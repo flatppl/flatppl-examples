@@ -1,6 +1,9 @@
 %%%
 # Deflection of starlight at the 1919 solar eclipse
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Dyson, Eddington and Davidson (1920). [A determination of the deflection of light by the Sun's gravitational field](https://w.astro.berkeley.edu/~kalas/labs/documents/dyson1920.pdf). [Independent transcription](https://artwaste.land/strata/the-plates-that-were-set-aside/)

@@ -1,39 +1,75 @@
 %%%
-# COMPASS three-wave data
+# From COMPASS amplitudes to spin-density matrix elements
 
-[HEPData 82958](https://www.hepdata.net/record/82958) supplies the transition
-amplitudes, covariance matrices, and decay phase-space volumes. This example
-uses the lowest $t'$ bin, $0.100$ to $0.113\,\mathrm{GeV}^2$, and the 25 mass
-bins with centers from 1.19 to 1.67 GeV.
+[HEPData 82958, Table 1](https://doi.org/10.17182/hepdata.82958.v1/t1)
+gives the transition amplitudes in units of the square root of the
+acceptance-corrected event count. Each group of 28 columns after the mass covers
+one momentum-transfer bin. In `data.json`, concatenate the eleven
+bins in the order of the table. Within each bin the 70 masses run
+from 0.91 to 2.29 GeV in 20 MeV steps. `t_low` gives the lower edges.
 
-Each row contains the real reference amplitude, then the real and imaginary
-parts of the $f_0\pi$ P-wave and the $\rho\pi$ D-wave. Divide amplitudes by
-100 and covariances by $10^4$. Each whitener is the inverse Cholesky factor of
-that bin's reduced covariance. The fixed reference phase leaves five entries
-per bin.
-
-The scalar triangle template uses the Feynman-parameter integral over
-$x,y,z\ge 0$, $x+y+z=1$, with denominator
-$x(m_{K^*}^2-i m_{K^*}\Gamma_{K^*})+(y+z)m_K^2-xy m_{3\pi}^2-yz m_{f_0}^2-zx m_\pi^2$.
-The masses in GeV are 0.89166, 0.493677, 0.980 and 0.13957039. The $K^*$
-width is 0.0508 GeV. The archived template uses 768-point Gauss–Legendre
-quadrature on each axis after setting $y=(1-x)u$. It has unit modulus at
-1.41 GeV.
+1. Read amplitude columns 3, 5, 6, 11 and 12 (one-based, within each group).
+   These are $S$, $\Re P$, $\Im P$, $\Re D$, $\Im D$ for the three waves
+   in [Fig. 5](https://arxiv.org/pdf/2006.05342#page=11). The reference
+   $\rho\pi$ S wave has zero phase. Use the same rows and columns of
+   [each covariance matrix](https://www.hepdata.net/record/resource/731180?view=true).
+2. Read columns 2, 3 and 6 of the $I_{aa}$ values for S, P and D from
+   [Table 2](https://doi.org/10.17182/hepdata.82958.v1/t2).
+   Match by mass in GeV. Its grid has 10 MeV spacing and the
+   volumes equal one at 2.5 GeV. Use the tabulated central values.
+   Retain the S volume at 1.26 GeV and the D volume at 1.32 GeV
+   for the running widths.
+3. Form $T_a T_b^*$ and propagate each real component's error as
+   $\sqrt{J C J^T}$ using its gradient with respect to the five amplitudes.
+   Keep the intersection of each pair's fit ranges. Use one diagonal
+   weight per component as in [Eqs. (33)–(34)](https://arxiv.org/pdf/1802.05913#page=20).
+   The nine elements share five inputs. Their errors are correlated.
 %%%
 flatppl_compat = "0.1"
-n_bins = 25
-mass_vector = cartpow(posreals, n_bins)
-# COMPASS HEPData Tables 1 (amplitudes and covariances) and 2 (phase-space volumes).
-# In the lowest t′ bin, divide amplitudes by 100 and covariances by 10⁴ before whitening.
-# https://doi.org/10.17182/hepdata.82958.v1
+n_t = 11
+n_m = 70
+n = n_t * n_m
 data = load_data("data.json", cartprod(
-  mass = mass_vector,
-  amplitudes = cartpow(reals, [n_bins, 5]),
-  whitener = cartpow(reals, [n_bins, 5, 5]),
-  sqrt_phase_rho_s = mass_vector,
-  sqrt_phase_f0_p = mass_vector,
-  sqrt_phase_rho_d = mass_vector,
-  triangle_real = cartpow(reals, n_bins),
-  triangle_imag = cartpow(reals, n_bins),
+  mass = cartpow(posreals, n_m),
+  t_low = cartpow(posreals, n_t),
+  amplitudes = cartpow(reals, [n, 5]),
+  covariance = cartpow(reals, [n, 5, 5]),
+  phase_space = cartpow(posreals, [n_m, 3]),
+  phase_rho_d_1_32 = posreals,
+  phase_rho_s_1_26 = posreals,
 ))
-whiten(values) = aggregate(sum, [.i, .a], data.whitener[.i, .a, .b] * values[.i, .b])
+
+# Saturated fit regions in Figs. 2 and 5, in order of increasing mass.
+# S covers (0.90, 2.30), P (1.30, 1.80) and D (1.10, 1.60) GeV.
+# Keep mass as the fast index within each wave.
+bins(width) = div.(indicesof(zeros(n_t * width)) .- 1, width) .+ 1
+positions(width) = mod.(indicesof(zeros(n_t * width)) .- 1, width) .+ 1
+subset(stride, width, offset) = stride .* (bins(width) .- 1) .+ positions(width) .+ offset
+p_rows = subset(n_m, 25, 20)
+d_rows = subset(n_m, 25, 10)
+overlap = subset(n_m, 15, 20)
+s = data.amplitudes[:, 1]
+x = data.amplitudes[:, 2]
+y = data.amplitudes[:, 3]
+u = data.amplitudes[:, 4]
+v = data.amplitudes[:, 5]
+
+select_bins(ss, pp, dd, sp_re, sp_im, sd_re, sd_im, pd_re, pd_im) = cat(
+  ss, pp[p_rows], dd[d_rows], sp_re[p_rows], sp_im[p_rows],
+  sd_re[d_rows], sd_im[d_rows], pd_re[overlap], pd_im[overlap],
+)
+measured = select_bins(s.^2, x.^2 .+ y.^2, u.^2 .+ v.^2,
+  s .* x, -s .* y, s .* u, -s .* v, x .* u .+ y .* v, y .* u .- x .* v)
+
+variance(j) = aggregate(sum, [.i], j[.i, .a] * data.covariance[.i, .a, .b] * j[.i, .b])
+sd(ds, dx, dy, du, dv) = sqrt.(variance(colstack([ds, dx, dy, du, dv])))
+z = zeros(n)
+uncertainty = select_bins(
+  sd(2.0 .* s, z, z, z, z), sd(z, 2.0 .* x, 2.0 .* y, z, z), sd(z, z, z, 2.0 .* u, 2.0 .* v),
+  sd(x, s, z, z, z), sd(-y, z, -s, z, z),
+  sd(u, z, z, s, z), sd(-v, z, z, z, -s),
+  sd(z, u, v, x, y), sd(z, -v, u, y, -x),
+)
+
+# Phase of the P wave relative to the real, positive S wave, in radians.
+phase_sd = sd(z, -y, x, z, z)[p_rows] ./ (x[p_rows].^2 .+ y[p_rows].^2)

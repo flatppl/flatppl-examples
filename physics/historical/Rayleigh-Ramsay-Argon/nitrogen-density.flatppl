@@ -1,6 +1,9 @@
 %%%
 # The nitrogen density discrepancy and argon
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Rayleigh and Ramsay (1895). [Argon, a new constituent of the atmosphere](https://doi.org/10.1098/rsta.1895.0006). [1904 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/1904/summary/) and [1904 Nobel Prize in Chemistry](https://www.nobelprize.org/prizes/chemistry/1904/summary/)

@@ -1,6 +1,9 @@
 %%%
 # The discovery of CP violation in neutral kaons
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 ## Paper
 
 Christenson, Cronin, Fitch and Turlay (1964). [Evidence for the 2π Decay of the K₂⁰ Meson](https://doi.org/10.1103/PhysRevLett.13.138). [1980 Nobel Prize](https://www.nobelprize.org/prizes/physics/1980/summary/)
