@@ -4,15 +4,44 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+## Sources
 
+The default is the revised analysis in chapter 4 of Mathias Wagner's
+[Bonn dissertation (2024)](https://doi.org/10.48565/bonndoc-273).
+He distinguishes it from the original publication in §4.4, p. 85.
+
+Set `use_wagner_2024 = false` for the earlier reconstruction of
 G. D. Alexeev et al. (COMPASS), [Triangle Singularity as the Origin of the $a_1(1420)$](https://doi.org/10.1103/PhysRevLett.127.082501),
 Phys. Rev. Lett. **127**, 082501 (2021).
 [Paper and supplement](https://arxiv.org/pdf/2006.05342).
-The input is the released partial-wave analysis. The event reconstruction
-and the partial-wave fit precede this analysis.
+
+Both analyses start from the published partial waves. Event reconstruction
+and the partial-wave decomposition precede this fit.
 
 ## Published results
+
+[Wagner, Table C.1, p. 234](https://bonndoc.ulb.uni-bonn.de/xmlui/bitstream/handle/20.500.11811/11513/7593.pdf?sequence=2&isAllowed=y#page=246)
+reports the full objective $\chi^2$, the P-wave score $R^2$ and the
+reduced score $R^2_{\rm red}$. Read `*_residual_sum`, `*_r2` and
+`*_reduced_r2` at maximum likelihood. The last column uses 505 degrees
+of freedom for the triangle and 503 for the Breit–Wigner.
+
+| Model | `kstar_case` | $\chi^2$ | $R^2$ | $R^2_{\rm red}$ |
+| --- | ---: | ---: | ---: | ---: |
+| Triangle | 1 | 19831 | 2319 | 4.59 |
+| Breit–Wigner | any | 19977 | 2448 | 4.87 |
+| Wider $K^*$ | 2 | 19909 | 2357 | 4.67 |
+| Narrower $K^*$ | 3 | 19799 | 2298 | 4.55 |
+| Heavier $K^*$ | 4 | 19671 | 2298 | 4.40 |
+| Lighter $K^*$ | 5 | 20053 | 2444 | 4.84 |
+
+The heavier row is internally inconsistent. $2298/505$ rounds to
+4.55. The table prints 4.40. We keep both published numbers here.
+The reduced scores agree to the displayed precision. The full
+objectives differ by about 0.2%. The cause remains open.
+
+The **2021 paper** reports different values. Compare this table only
+with `use_wagner_2024 = false`.
 
 | Quantity | Triangle | Breit–Wigner | Source |
 | --- | ---: | ---: | --- |
@@ -24,10 +53,10 @@ and the partial-wave fit precede this analysis.
 
 The first bin's **measurement** at 1.43 GeV is $2381 \pm 164$ events with
 phase $21.26^\circ \pm 2.26^\circ$. The different intensities in Figs. 2
-and 5 are fitted values. The likelihood uses the released measurements
-and a theory input from Fig. 3. The fitted plots helped identify the
-phase convention and display normalization in steps 4 and 7.
-No fitted points or published scores enter the likelihood.
+and 5 are fitted values. The original reconstruction uses a theory
+input from Fig. 3. The fitted plots helped identify a phase convention
+and a display normalization. Neither fit uses published scores or
+fitted points as observations.
 
 ## Analysis
 
@@ -39,51 +68,72 @@ No fitted points or published scores enter the likelihood.
 2. Fit all eleven $t'$ bins together using the ranges marked by saturated colors in
    [Figs. 5–15](https://arxiv.org/pdf/2006.05342#page=11). Use each pair's
    overlap for interference. This gives 2,750 components from 770 mass cells.
-3. Scale each amplitude by $\sqrt{m I_{aa}}$ as in
-   [COMPASS (2018), Eq. (19)](https://arxiv.org/pdf/1802.05913#page=13).
-   Use bin-dependent complex couplings without a further production factor.
-   Use the tabulated volumes in the running widths at fixed reference
-   masses. Follow [Wagner, §§4.1.2–3](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=42)
-   for the coherent backgrounds. Use his two-body integral for their
-   momenta. This choice tracks the supplementary curves more closely
-   than using Eq. (28) of the 2018 analysis. The 2021 paper describes
-   Bose-symmetrized momenta. Our integral omits this effect. We also
-   omit the extra width factor in Eq. (24) of the 2018 analysis.
-4. Multiply the $a_1(1260)$ propagator by the relative triangle amplitude.
-   `triangle.flatppl` reads the two theoretical sources in
+3. Use $\sqrt{m I_{aa}}$ for each amplitude and independent complex
+   strengths in each bin. See Wagner, Eqs. (4.17)–(4.19) and §§4.4.2–6.
+   Use the tabulated S volume for the $a_1$ width. For the $a_2$, mix
+   80% D volume with 20% $\eta\pi$ D phase space. Normalize the widths
+   at fixed reference masses 1.26 and 1.32 GeV. This approximates the
+   pole normalization of §3.3.2. Fix the S resonance phase to zero.
+   A common rotation gives Wagner's real D convention without changing
+   the measured intensities or interferences.
+4. For the 2024 backgrounds, compute a separate effective momentum
+   for each wave from its Bose-symmetrized phase space using
+   [COMPASS (2018), Eq. (28)](https://arxiv.org/pdf/1802.05913#page=17).
+   Use the lower edge of each $t'$ bin in the slope polynomial.
+   Use one positive slope across all bins for P. For S and D the
+   fit allows either sign of the threshold power. Wagner describes
+   positive powers. Both fitted powers are positive at the minimum.
+5. For the default triangle, multiply the $a_1(1260)$ propagator by the
+   coherent sum of the two kaon loops. `triangle.flatppl` evaluates
+   the dispersion integrals in §§4.3.3–5. The finite imaginary offset
+   `epsilon` is our reconstruction from the theoretical curves in
+   Fig. 4.9. Its exact value is unspecified and affects the result.
+   No digitized curve enters this fit. Cases 2–5 change only the
+   $K^*$ masses or widths by the amounts in §4.6.2. The alternative
+   model replaces the entire P signal with a constant-width pole.
+   Normalize the triangle magnitude at 1.43 GeV. The complex coupling
+   absorbs this common scale.
+6. Fit all nine components with the diagonal weights of Eq. (4.20).
+   These components share five inputs. The Gaussian likelihood ignores
+   their correlations. The priors and shared error scale are our
+   choices. Profiling that scale preserves the objective minimum.
+   Use a simultaneous fit in place of Wagner's staged initialization
+   in §4.4.7. Center S and D near their measured magnitudes. Translate
+   the slope coordinates separately for the two fits. Opposite shifts
+   of the prior means preserve the physical priors.
+7. Compute the full sum with the original errors. For the separate
+   score keep only the P intensity and $\arg(P S^*)$. The P–D phase
+   follows from P–S and S–D. Wrap each residual to $[-\pi,\pi]$.
+   This takes the shortest difference across the phase cut, exactly
+   as in [Eq. (4.21) and footnote 13, p. 90](https://bonndoc.ulb.uni-bonn.de/xmlui/bitstream/handle/20.500.11811/11513/7593.pdf?sequence=2&isAllowed=y#page=102).
+   Subtract four real P couplings per bin and one shared slope from
+   550 observations. The alternative pole costs two more parameters.
+
+## 2021 reconstruction
+
+The original analysis uses the same inputs and wrapped score here.
+Its reduced scores differ from the paper's. The following choices
+apply only to this reconstruction or to the Fig. 2 displays.
+
+1. For the backgrounds use the two-body integrals in
+   [Wagner (2017), §§4.1.2–3](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=42).
+   These track the supplementary curves more closely. The paper
+   describes Bose-symmetrized momenta. This approximation omits
+   that effect and the extra width factor in Eq. (24) of COMPASS (2018).
+2. Read the two theoretical sources in
    [Fig. 3](https://arxiv.org/pdf/2006.05342#page=8) from `fig3.json`.
-   Use the square root of the intensity ratio and half the plotted phase
-   difference. The signal plots suggested the factor of two. Check it
-   independently with the direct decay in Fig. 3 using `direct_width_ratio`
-   as described in `triangle.flatppl`. Set `use_figure_3 = false`
-   to test the independent dispersion integral in Eqs. (3)–(7) instead.
-   That calculation differs from the published line shape. Normalize
-   either triangle factor to unit magnitude at 1.43 GeV to give the
-   coupling prior the same scale. The alternative resonance model
-   uses a constant-width pole over the P fit range.
-5. Use Eq. (2) as a Gaussian working likelihood. Fit a shared error scale.
-   The diagonal weights ignore dependence among the nine components
-   made from five inputs. The priors and error scale are our choices.
-   Profiling the scale preserves the minimum of Eq. (2).
-   Center the S and D coordinates near their observed resonance magnitudes.
-   Translate the priors oppositely to keep the physical priors unchanged.
-   Start the log P slope one prior standard deviation above its mean.
-6. Compute `*_residual_sum` over the full fit with the original errors.
-   For `*_reduced_r2` keep only the P intensity and $\arg(P S^*)$.
-   See [Wagner, slide 14](https://wwwcompass.cern.ch/compass/publications/talks/t2022/Wagner_20220819.pdf#page=29)
-   and [Mikhasenko, §4.3, p. 66](https://wwwcompass.cern.ch/compass/publications/theses/2019_phd_mikhasenko.pdf#page=78).
-   The P–D phase follows from P–S and S–D. Drop it only from this score.
-   Wrap each angular residual to $[-\pi,\pi]$. Subtract four real P
-   couplings per bin and one shared slope from 550 observations. This
-   leaves 505 degrees of freedom for the triangle. The extra pole costs
-   two more. The resulting scores differ from the published values.
-7. Use the released P-wave volume, normalized at 2.5 GeV, for the fit,
+   Use the square root of the intensity ratio and half the plotted
+   phase difference. The signal plots suggested the factor of two.
+   Check the red curve with `direct_width_ratio` in `triangle.flatppl`.
+   Set `use_figure_3 = false` to test the independent dispersion
+   integral of Eqs. (3)–(7). It differs from the published line shape.
+3. Use the released P-wave volume, normalized at 2.5 GeV, for the fit,
    score and Fig. 5. Change only the display scale for Fig. 2(a).
    Replace that volume with Wagner's two-body integral divided by its
    value at 2.4 GeV. Eq. (28) in the 2018 paper uses this reference for
    momentum. Its use here to explain the two intensity scales is our
    assumption. Fig. 2(c) uses the same display convention.
-8. For the Argand coordinates in Fig. 2(c), follow
+4. For the Argand coordinates in Fig. 2(c), follow
    [Wagner, p. 40](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=46).
    Rotate the D resonance coupling to the positive real axis. Divide out
    $\sqrt{m \Phi}$, where $\Phi$ includes $1/(4\pi)$.
@@ -97,7 +147,7 @@ Select `Pi_triangle` or `Pi_breit_wigner`.
 - For a point fit, choose **Fit…**, **Maximum likelihood**, then **Minuit · MIGRAD**.
   In **Minuit settings**, set **Strategy** to **High**. Select **Fit**.
   Check convergence. This nonlinear fit can have multiple local minima.
-  Compare `*_reduced_r2` under **Generated at MLE** with the paper.
+  Compare `*_reduced_r2` under **Generated at MLE** with the selected source.
   The joint fit uses Cartesian interference components. Only the
   separate score needs an angular residual. Inspect index 26 of
   `*_phase_residual_deg` for the first mass in the second $t'$ bin.
@@ -109,7 +159,7 @@ Select `Pi_triangle` or `Pi_breit_wigner`.
   draws and need not equal its value at the optimum.
 - In **Intervals by index**, open **Curves**. Clear the initial selection.
   Compare `observed_intensity` with `triangle_intensity` or
-  `breit_wigner_intensity` for the fit. Use `*_figure_2_intensity`
+  `breit_wigner_intensity` for the fit. In 2021 mode use `*_figure_2_intensity`
   for Fig. 2(a). Compare `observed_phase_deg` with `*_phase_deg` for
   Fig. 2(b). These curves show the first $t'$ bin from 1.31 to 1.79
   GeV in 20 MeV steps. Index 7 is 1.43 GeV.
@@ -121,11 +171,17 @@ Select `Pi_triangle` or `Pi_breit_wigner`.
 %%%
 flatppl_compat = "0.1"
 
+# Use the Wagner (2024) main fit. Set kstar_case to 2–5 for Table C.1.
+# Set use_wagner_2024 to false for the 2021 reconstruction.
+use_wagner_2024 = true
+kstar_case = 1
+epsilon = 0.010
+use_figure_3 = true
+
 observations = load_module("observations.flatppl")
 triangle = load_module("triangle.flatppl")
 space = load_module("phase-space.flatppl")
 data = observations.data
-use_figure_3 = true
 t_low = data.t_low
 n_t = observations.n_t
 mass = data.mass
@@ -155,13 +211,17 @@ s_factor = sqrt.(data.phase_space[s_index, 1]) .* production
 p_factor = sqrt.(data.phase_space[index .+ 20, 2]) .* production[p_rows]
 d_factor = sqrt.(data.phase_space[index .+ 10, 3]) .* production[d_rows]
 
-# Wagner §4.1.3. Center the exponent at 1.39 GeV, absorbing the
-# constant into each complex coupling. Both rho backgrounds use L = 0.
-centered_q2(q) = q.^2 .- q[25]^2
-s_q2 = centered_q2(space.rho_momentum.(mass))
+# Center at 1.39 GeV. Eq. (28) uses a separate volume for each wave.
+q28(m, v, m0, v0) = m .* v .* (sqrt(space.q2(2.4, m0^2)) / (2.4 * v0))
+s_eff = q28(mass, data.phase_space[:, 1], space.rho, data.phase_2_40[1])
+p_eff = q28(p_mass, data.phase_space[first .+ 20, 2], space.f0, data.phase_2_40[2])
+d_eff = q28(d_mass, data.phase_space[first .+ 10, 3], space.rho, data.phase_2_40[3])
+rho_q = space.rho_momentum.(mass)
 p_q = space.f0_momentum.(p_mass)
-p_q2 = p_q.^2 .- p_q[5]^2
-d_q2 = s_q2[first .+ 10]
+centered_q2(q, i) = q.^2 .- q[i]^2
+s_q2 = centered_q2(ifelse(use_wagner_2024, s_eff, rho_q), 25)
+p_q2 = centered_q2(ifelse(use_wagner_2024, p_eff, p_q), 5)
+d_q2 = centered_q2(ifelse(use_wagner_2024, d_eff, rho_q[first .+ 10]), 15)
 threshold = log.((mass .- 0.5) ./ 0.89)
 s_log = threshold[s_index]
 d_log = s_log[d_rows]
@@ -240,17 +300,22 @@ direction = [tilt(threshold, s_q2), tilt(threshold[first .+ 10], d_q2)]
 shift = direction .* (4.0 .+ c_left)
 bg_tilt ~ Normal.(-shift, 3.0)
 bg_power = bg_tilt .+ shift
-# Start the optimizer one prior standard deviation above the median slope
-# to avoid a secondary optimum. The log slope retains mean log(4) and SD 1.
-p_slope_z ~ Normal(-2.0, 2.0)
+# Each slope has log-mean log(4) and log-SD 1. Translate the coordinates
+# for MIGRAD without changing these priors. The starts are different
+# because the two signals have different local minima.
+ts_start = ifelse(use_wagner_2024, 4.0, 2.0)
+bw_start = ifelse(use_wagner_2024, 0.0, 2.0)
+p_slope_z ~ Normal(-ts_start, 2.0)
+bw_slope_z ~ Normal(-bw_start, 2.0)
 error_scale ~ LogNormal(0.0, 0.7)
 
 c_s = 4.0 .+ slope(c_left[1], c_middle[1], c_right[1])
 c_d = 4.0 .+ slope(c_left[2], c_middle[2], c_right[2])
 # Eq. (29) for the weak P wave, with a single slope and zero threshold exponent.
-c_p = 4.0 * exp(0.5 * (p_slope_z + 2.0))
+p_background(z, start) = exp.((-4.0 * exp(0.5 * (z + start))) .* p_q2[index])
 s_bg = background(s_log, s_q2[s_index], bg_power[1], c_s[s_bin])
-p_bg = exp.(-c_p .* p_q2[index])
+p_bg = p_background(p_slope_z, ts_start)
+bw_bg = p_background(bw_slope_z, bw_start)
 d_bg = background(d_log, d_q2[index], bg_power[2], c_d[p_bin])
 s_t = detuning(mass, rho_mass, rho_width)
 a1_re = bw_re(s_t, s_running)
@@ -266,17 +331,18 @@ d_im = wave_im(a2_re, a2_im, d_real, d_imag, 0.25 .* d_bg_im, d_bg, d_factor)
 # Both choices share the fitted a1 propagator. Use a constant normalization
 # for each theory shape. The complex production couplings remain free.
 direct_width_ratio = triangle.width_ratio(data.phase_space[first .+ 20, 1], data.phase_space[first .+ 20, 2])
-loop = triangle.amplitude.(p_mass)
+from_plot = ifelse(use_wagner_2024, false, use_figure_3)
+loop = ifelse(use_wagner_2024, triangle.wagner.(p_mass, epsilon, kstar_case), triangle.amplitude.(p_mass))
 loop_scale = sqrt(real(loop[7])^2 + imag(loop[7])^2)
-loop_re = ifelse(use_figure_3, triangle.published_re, real.(loop) ./ loop_scale)
-loop_im = ifelse(use_figure_3, triangle.published_im, imag.(loop) ./ loop_scale)
+loop_re = ifelse(from_plot, triangle.published_re, real.(loop) ./ loop_scale)
+loop_im = ifelse(from_plot, triangle.published_im, imag.(loop) ./ loop_scale)
 ts_re = product_re(a1_re[first .+ 20], a1_im[first .+ 20], loop_re, loop_im)
 ts_im = product_im(a1_re[first .+ 20], a1_im[first .+ 20], loop_re, loop_im)
 p_ts_re = wave_re(ts_re, ts_im, 0.5 .* triangle_re, 0.5 .* triangle_im, 0.25 .* p_bg_re, p_bg, p_factor)
 p_ts_im = wave_im(ts_re, ts_im, 0.5 .* triangle_re, 0.5 .* triangle_im, 0.25 .* p_bg_im, p_bg, p_factor)
 bw_t = detuning(p_mass, resonance_mass, resonance_width)
-p_bw_re = wave_re(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_re, p_bg, p_factor)
-p_bw_im = wave_im(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_im, p_bg, p_factor)
+p_bw_re = wave_re(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_re, bw_bg, p_factor)
+p_bw_im = wave_im(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_im, bw_bg, p_factor)
 
 # Eqs. (33)–(34). Fit S P*, S D* and P D*. Figure 2(b) shows the phase of P S*.
 sp_re(sr, si, x, y) = product_re(sr[p_rows], si[p_rows], x, -y)
@@ -339,7 +405,9 @@ breit_wigner_residual_sum = residual_sum(bw_mean)
 # Their squared magnitudes omit the interference term.
 triangle_figure_2_signal = 2500.0 .* figure_2_ratio .* p_factor[first].^2 .* intensity(ts_re, ts_im) .* (triangle_re[1]^2 + triangle_im[1]^2)
 breit_wigner_figure_2_signal = 2500.0 .* figure_2_ratio .* p_factor[first].^2 .* (bw_real[1]^2 + bw_imag[1]^2) ./ (1.0 .+ bw_t.^2)
-figure_2_background = 625.0 .* figure_2_ratio .* (p_factor[first] .* p_bg[first]).^2 .* (p_bg_re[1]^2 + p_bg_im[1]^2)
+background_intensity = 625.0 .* figure_2_ratio .* p_factor[first].^2 .* (p_bg_re[1]^2 + p_bg_im[1]^2)
+figure_2_background = background_intensity .* p_bg[first].^2
+breit_wigner_figure_2_background = background_intensity .* bw_bg[first].^2
 
 # The comparison after Eq. (2) uses one phase, arg(P S*), and one intensity.
 # Use the original weights. The two complex P couplings per bin cost four
@@ -354,8 +422,10 @@ breit_wigner_phase_residual_deg = phase_residual(breit_wigner_phase) .* (180.0 /
 p_residual(predicted, angle) = p_intensity_score(predicted) +
   sum((phase_residual(angle) ./ observations.phase_sd).^2)
 p_dof = 2 * 25 * n_t - (4 * n_t + 1)
-triangle_reduced_r2 = p_residual(ts_mean, triangle_phase) / p_dof
-breit_wigner_reduced_r2 = p_residual(bw_mean, breit_wigner_phase) / (p_dof - 2)
+triangle_r2 = p_residual(ts_mean, triangle_phase)
+breit_wigner_r2 = p_residual(bw_mean, breit_wigner_phase)
+triangle_reduced_r2 = triangle_r2 / p_dof
+breit_wigner_reduced_r2 = breit_wigner_r2 / (p_dof - 2)
 
 observed_ts ~ Normal.(ts_mean, error_scale .* sigma)
 observed_bw ~ Normal.(bw_mean, error_scale .* sigma)
@@ -373,7 +443,7 @@ prior_bw = lawof(record(
   s_strength_z = s_strength_z, s_bg_re = s_bg_re, s_bg_im = s_bg_im, d_shift = d_shift,
   d_imag = d_imag, d_bg_re = d_bg_re, d_bg_im = d_bg_im, p_bg_re = p_bg_re,
   p_bg_im = p_bg_im, c_left = c_left, c_middle = c_middle, c_right = c_right,
-  bg_tilt = bg_tilt, p_slope_z = p_slope_z, error_scale = error_scale, bw_real = bw_real, bw_imag = bw_imag,
+  bg_tilt = bg_tilt, bw_slope_z = bw_slope_z, error_scale = error_scale, bw_real = bw_real, bw_imag = bw_imag,
   resonance_mass = resonance_mass, width_z = width_z,
 ))
 K_ts = kernelof(record(observed = observed_ts),
@@ -382,7 +452,7 @@ K_ts = kernelof(record(observed = observed_ts),
   triangle_re, triangle_im)
 K_bw = kernelof(record(observed = observed_bw),
   s_mass_z, d_mass_z, s_width_z, d_width_z, s_strength_z, s_bg_re, s_bg_im, d_shift, d_imag,
-  d_bg_re, d_bg_im, p_bg_re, p_bg_im, c_left, c_middle, c_right, bg_tilt, p_slope_z, error_scale,
+  d_bg_re, d_bg_im, p_bg_re, p_bg_im, c_left, c_middle, c_right, bg_tilt, bw_slope_z, error_scale,
   bw_real, bw_imag, resonance_mass, width_z)
 L_ts = likelihoodof(K_ts, record(observed = observed_data))
 L_bw = likelihoodof(K_bw, record(observed = observed_data))
