@@ -1,5 +1,39 @@
 %%%
-# Published triangle shape
+# Two kaon channels in Wagner (2024)
+
+The default model evaluates both spin-dependent loops in FlatPPL.
+See [Wagner, §§4.3.3–5, pp. 75–81](https://bonndoc.ulb.uni-bonn.de/xmlui/bitstream/handle/20.500.11811/11513/7593.pdf?sequence=2&isAllowed=y#page=87),
+[§4.4.4, p. 88](https://doi.org/10.48565/bonndoc-273) and Eq. (A.42).
+Use GeV throughout.
+
+1. For a charged kaon pair use a neutral $K^*$. For a neutral pair
+   use a charged $K^*$. Use the [PDG 2022 meson table, p. 16](https://pdg.lbl.gov/encoder_listings/mxxx005-mxxx055-2022-03-13-sumtab.pdf#page=16),
+   including the hadroproduction values for the charged state. Apply
+   the shifts in §4.6.2, p. 98, only for the four systematic studies.
+2. Take $w=\sigma_1'$ and $t=\sigma_3$. Use the Chew–Mandelstam
+   denominator and the spin polynomial below. After cancellation
+   of the breakup momentum, retain $M_*\Gamma_* /(2\sqrt t)$ in
+   the inner integral (p. 78). The sign of the whole polynomial
+   can be absorbed in the common coupling.
+3. Start the dispersion integral at the physical $K\bar K$ threshold
+   $4m_K^2$ of Fig. 4.8. The displayed lower bound on p. 80 reads
+   $4m_\pi^2$. We include only the open kaon cut. Multiply by the
+   real external $s=m^2$ as on p. 80. Add the two complex results
+   with equal weights before taking the squared magnitude.
+4. Use $s+i\epsilon$ inside the integral and $m_{f_0}^2+i\epsilon$
+   for the external subenergy, with $m_{f_0}=0.990$ GeV. We chose
+   $\epsilon=0.010$ GeV$^2$ by checking the real and imaginary parts
+   of both loops against the solid theory curves in Fig. 4.9.
+   Fig. 4.8 illustrates a shift of $\sqrt s$ in GeV. It does not fix
+   our prescription. This finite offset affects the line shape.
+   Halving or doubling it shifts the main reduced score by about
+   −0.13 or +0.37. The measured waves and fit scores do not set it.
+5. Deform the integration contours as described below. This replaces
+   the interpolation grid on p. 80. Compare 12 inner and 24 outer
+   Gauss–Legendre nodes with an independent 80-by-80 calculation.
+   The maximum phase difference is below 0.005° over the 25 masses.
+
+# Published triangle shape for the 2021 reconstruction
 
 [Fig. 3](https://arxiv.org/pdf/2006.05342#page=8) gives the predicted
 contributions of different sources before the fit. The HEPData tables
@@ -34,8 +68,8 @@ the rounded mean of the charged and neutral kaon masses from
 Fix the $K^*$ mass and width to 891.66 and 50.8 MeV. The paper does
 not list the exact constants used for the fit. These choices matter
 near the two-kaon threshold. The coupling absorbs constant factors.
-This is a sensitivity check. Increasing both quadrature orders from
-16 to 64 changes the phase by less than 0.04° at each mass. That
+This is a sensitivity check. Increasing both quadrature orders to 80
+changes the phase by less than 0.005° at each mass. That
 numerical error cannot explain the difference from Fig. 3.
 
 1. Form the Chew–Mandelstam propagator in Eq. (7). Its subtraction
@@ -45,8 +79,8 @@ numerical error cannot explain the difference from Fig. 3.
 3. For Eq. (3), set $w=\sigma_1$ and combine the phase space, breakup
    momentum and projection factors. The product is proportional to
    $2m/\lambda(m^2,w,m_\pi^2)^{3/2}$. Keep the external P-wave barrier.
-4. Integrate first on the physical axis. Use the $K^*$ pole angle as
-   the inner variable. Bend the outer contour into the lower half-plane
+4. Integrate first on the physical axis. Take a semicircle
+   above the cut for the inner integral. Bend the outer contour into the lower half-plane
    before the pseudothreshold. Continue the inner contour through the
    $K\pi$ threshold. The two square roots of the Källén function retain
    the $s+i0$ prescription. Both integrations use Gauss–Legendre nodes.
@@ -55,7 +89,7 @@ See also [Mikhasenko’s dispersive example](https://github.com/mmikhasenko/Tria
 for the cut and contour conventions.
 %%%
 flatppl_compat = "0.1"
-# Figure 3 in the preprint and Fig. 1 of the journal supplement show
+# For 2021 only. Figure 3 in the preprint and Fig. 1 of the journal supplement show
 # the theory curves before the fit. Read the solid blue triangle and
 # red direct decay on the same mass grid. Use their ratio to cancel
 # the common a1 propagator. A constant complex multiplier is free.
@@ -69,74 +103,107 @@ modulus = relative_size ./ relative_size[7]
 published_re = modulus .* cos.(relative_angle)
 published_im = modulus .* sin.(relative_angle)
 
-# Independent calculation of Eqs. (3)–(7).
-space = load_module("phase-space.flatppl")
-n = space.n
-node = space.node
-weight = space.weight
-k = 0.49565
+# Common masses and upper edge of the K-pi cut.
 p = 0.13957
-m_star = 0.89166
-width_star = 0.0508
 f = 0.990
 a = p^2
-b = k^2
-kk = 4.0 * b
-kp = (k + p)^2
-pole = m_star^2
-gamma = m_star * width_star
 upper = complex(0.0, 1e-14)
-pivot = complex(kp, 0.5)
+ray = complex(1.0, -1.0)
 
 # The additive real constant and overall scale cancel in Eq. (7).
-cm_value(t, h, l) = (2.0 * h * l * log((h + l) / (2.0 * sqrt(k * p))) - (b - a) * log(k / p)) / (pi * t)
-cm(t) = cm_value(t, sqrt(kp - t), sqrt((k - p)^2 - t))
-at_pole = cm(pole + upper)
-denominator(t) = pole - t - gamma * (cm(t + upper) - real(at_pole)) / imag(at_pole)
+cm_value(t, h, l, k) = (2.0 * h * l * log((h + l) / (2.0 * sqrt(k * p))) - (k^2 - a) * log(k / p)) / (pi * t)
+cm(t, k) = cm_value(t, sqrt((k + p)^2 - t), sqrt((k - p)^2 - t), k)
+channel(k, star, width) = record(
+  kaon = k, kk = 4.0 * k^2, kp = (k + p)^2, pivot = complex((k + p)^2, 0.5),
+  pole = star^2, gamma = star * width, at_pole = cm(star^2 + upper, k),
+)
+denominator(t, ch) = ch.pole - t - ch.gamma * (cm(t + upper, ch.kaon) - real(ch.at_pole)) / imag(ch.at_pole)
 
-q0(s, w) = a^2 * (b + s) - a * b * (b + 2.0 * s + w) +
+q0(s, w, b) = a^2 * (b + s) - a * b * (b + 2.0 * s + w) +
   a * s * (w - s) + b^2 * (s + w) + b * s * (s - w)
-q1(m, s, w) = 2.0 * m * (a^2 + a * (b - s - w) + b * (w - s))
-q2(s, w) = a^2 + 2.0 * a * b - 2.0 * a * s - 3.0 * a * w -
+q1(m, s, w, b) = 2.0 * m * (a^2 + a * (b - s - w) + b * (w - s))
+q2(s, w, b) = a^2 + 2.0 * a * b - 2.0 * a * s - 3.0 * a * w -
   2.0 * b * (s + w) + s^2 - 3.0 * s * w + 2.0 * w^2
 q3(m, s, w) = 2.0 * m * (s - w - a)
-polynomial(m, s, w, z) = q0(s, w) + z * (q1(m, s, w) +
-  z * (q2(s, w) + z * (q3(m, s, w) + z * (s + w - a))))
-project(m, w, t, z) = polynomial(m, m^2, w, z) / (((z + m)^2 - b) * denominator(t))
-kernel(m, w, t) = project(m, w, t, sqrt(t + upper))
+polynomial(m, s, w, z, b) = q0(s, w, b) + z * (q1(m, s, w, b) +
+  z * (q2(s, w, b) + z * (q3(m, s, w) + z * (s + w - a))))
+# The 2024 projection includes a K* numerator that depends on t.
+project(m, w, t, z, ch, revised) = polynomial(m, m^2, w, z, ch.kaon^2) *
+  ifelse(revised, ch.gamma / (2.0 * z), 1.0) / (((z + m)^2 - ch.kaon^2) * denominator(t, ch))
+kernel(m, w, t, ch, revised) = project(m, w, t, sqrt(t + upper), ch, revised)
 
-# Outer invariant w below the endpoints of the physical region.
-center(m, w) = b + (a + m^2 - w) / 2.0
+# The inner variable t follows a semicircle above the physical cut.
+center(m, w, ch) = ch.kaon^2 + (a + m^2 - w) / 2.0
 root(m, w) = sqrt((m - p)^2 - w) * sqrt((m + p)^2 - w)
-span(w, r) = 0.5 * r * sqrt(1.0 - kk / w)
-angle(t) = atan((t - pole) / gamma)
-at_angle(m, w, phi) = kernel(m, w, pole + gamma * tan(phi)) * gamma / cos(phi)^2
-along_cut(m, w, lo, hi, v) = (hi - lo) * at_angle(m, w, lo + (hi - lo) * v)
-physical(m, w, c, d, v) = along_cut(m, w, angle(c - d), angle(c + d), v)
+span(w, r, ch) = 0.5 * r * sqrt(1.0 - ch.kk / w)
+arc(v) = complex(-cos(pi * v), sin(pi * v))
+darc(v) = pi * complex(sin(pi * v), cos(pi * v))
+physical(m, w, c, d, v, ch, revised) = kernel(m, w, c + d * arc(v), ch, revised) * d * darc(v)
 
-# Complex continuation. Split t = sigma_3 at the threshold and a point above the cut.
-segment(m, w, start, stop, v) = kernel(m, w, start + (stop - start) * v^2) * (stop - start) * (2.0 * v)
-continued(m, w, c, d, v) = segment(m, w, kp, pivot, v) +
-  segment(m, w, pivot, c + d, v) - segment(m, w, kp, c - d, v)
+# Continue t through the K-pi threshold when the outer contour bends.
+segment(m, w, start, stop, v, ch, revised) =
+  kernel(m, w, start + (stop - start) * v^2, ch, revised) * (stop - start) * (2.0 * v)
+continued(m, w, c, d, v, ch, revised) = segment(m, w, ch.kp, ch.pivot, v, ch, revised) +
+  segment(m, w, ch.pivot, c + d, v, ch, revised) - segment(m, w, ch.kp, c - d, v, ch, revised)
 
 # Bend between the maximum upper endpoint and the minimum lower endpoint.
-bend(m) = 0.5 * (m^2 - a) * k * (1.0 / (m - k) + 1.0 / (p + k))
-dispersion(m, w, dw, r) = 2.0 * m * dw / ((w - f^2) * r^3)
-physical_piece(m, w, dw, r, v) =
-  dispersion(m, w, dw, r) * physical(m, w, center(m, w), span(w, r), v)
-continued_piece(m, w, dw, r, v) =
-  dispersion(m, w, dw, r) * continued(m, w, center(m, w), span(w, r), v)
-on_axis(m, w, dw, v) = physical_piece(m, w, dw, root(m, w), v)
-off_axis(m, w, dw, v) = continued_piece(m, w, dw, root(m, w), v)
-ray = complex(1.0, -1.0)
-integrand(m, u, v) =
-  on_axis(m, kk + (bend(m) - kk) * u^2, 2.0 * (bend(m) - kk) * u, v) +
-  off_axis(m, bend(m) + ray * (u / (1.0 - u))^2, ray * 2.0 * u / (1.0 - u)^3, v)
+bend(m, k) = real(0.5 * (m^2 - a) * k * (1.0 / (m - k) + 1.0 / (p + k)))
+on_axis(m, w, dw, r, v, ch, pf, revised) =
+  physical(m, w, center(m, w, ch), span(w, r, ch), v, ch, revised) * dw / ((w - pf) * r^3)
+off_axis(m, w, dw, r, v, ch, pf, revised) =
+  continued(m, w, center(m, w, ch), span(w, r, ch), v, ch, revised) * dw / ((w - pf) * r^3)
+integrand(m, x, y, dx, dy, v, ch, pf, revised) =
+  on_axis(m, x, dx, root(m, x), v, ch, pf, revised) + off_axis(m, y, dy, root(m, y), v, ch, pf, revised)
+path(m, point, u, v, ch, pf, revised) = integrand(m,
+  ch.kk + (point - ch.kk) * u^2, point + ray * (u / (1.0 - u))^2,
+  2.0 * (point - ch.kk) * u, ray * 2.0 * u / (1.0 - u)^3, v, ch, pf, revised)
+
+# Gauss–Legendre nodes on [0,1]. Use 12 points for t and 24 for w.
+inner_node = [0.00921968287664038, 0.0479413718147626, 0.115048662902848, 0.206341022856691,
+  0.316084250500910, 0.437383295744266, 0.562616704255734, 0.683915749499090,
+  0.793658977143309, 0.884951337097152, 0.952058628185237, 0.990780317123360]
+inner_weight = [0.0235876681932559, 0.0534696629976592, 0.0800391642716731, 0.101583713361533,
+  0.116746268269177, 0.124573522906701, 0.124573522906701, 0.116746268269177,
+  0.101583713361533, 0.0800391642716731, 0.0534696629976592, 0.0235876681932559]
+
+node = [0.00240639000148934, 0.0126357220143453, 0.0308627239986336, 0.0567922364977995,
+  0.0899990070130485, 0.129937904210723, 0.175953174031512, 0.227289264305580,
+  0.283103246186977, 0.342478660151918, 0.404440566263192, 0.467971553568697,
+  0.532028446431303, 0.595559433736808, 0.657521339848082, 0.716896753813023,
+  0.772710735694420, 0.824046825968488, 0.870062095789277, 0.910000992986951,
+  0.943207763502201, 0.969137276001366, 0.987364277985655, 0.997593609998511]
+weight = [0.00617061489999339, 0.0142656943144668, 0.0221387194087097, 0.0296492924577183,
+  0.0366732407055401, 0.0430950807659767, 0.0488093260520570, 0.0537221350579829,
+  0.0577528340268629, 0.0608352364639018, 0.0629187281734143, 0.0639690976733762,
+  0.0639690976733762, 0.0629187281734143, 0.0608352364639018, 0.0577528340268629,
+  0.0537221350579829, 0.0488093260520570, 0.0430950807659767, 0.0366732407055401,
+  0.0296492924577183, 0.0221387194087097, 0.0142656943144668, 0.00617061489999339]
+n_inner = 12
+grid = indicesof(zeros(24 * n_inner)) .- 1
+rows = div.(grid, n_inner) .+ 1
+cols = mod.(grid, n_inner) .+ 1
+weights = weight[rows] .* inner_weight[cols]
+at_node(m, point, u, v, k, star, width, pf, revised) =
+  path(m, point, u, v, channel(k, star, width), pf, revised)
+integral(m, k, star, width, pf, revised) =
+  sum(weights .* at_node.(m, bend(m, k), node[rows], inner_node[cols], k, star, width, pf, revised))
+
+# 2021 supplement, Eqs. (3)–(7), with the external P-wave barrier.
 momentum(m) = root(m, f^2) / (2.0 * m)
 barrier(q) = q / sqrt(1.0 + 25.0 * q^2)
+amplitude(m) = 2.0 * m * barrier(momentum(m)) * integral(m, 0.49565, 0.89166, 0.0508, f^2, false)
 
-grid = indicesof(zeros(n * n)) .- 1
-rows = div.(grid, n) .+ 1
-cols = mod.(grid, n) .+ 1
-weights = weight[rows] .* weight[cols]
-amplitude(m) = barrier(momentum(m)) * sum(weights .* integrand.(m, node[rows], node[cols]))
+# Wagner (2024), §§4.3.5 and 4.6.2. Columns are shifts in MeV for
+# neutral K* mass and width, then charged K* mass and width.
+kstar_shift = [
+  [ 0.0,  0.0,  0.0,  0.0],
+  [ 0.0,  8.5,  0.0,  3.0],
+  [ 0.0, -3.3,  0.0, -5.6],
+  [ 2.9,  0.0,  3.8,  0.0],
+  [-1.9,  0.0, -5.1,  0.0],
+]
+delta(i, j) = kstar_shift[i, j] / 1000.0
+charged_pair(m, pf, i) = integral(m, 0.493677, 0.89555 + delta(i, 1), 0.0473 + delta(i, 2), pf, true)
+neutral_pair(m, pf, i) = integral(m, 0.497611, 0.89167 + delta(i, 3), 0.0514 + delta(i, 4), pf, true)
+loops(m, pf, i) = charged_pair(m, pf, i) + neutral_pair(m, pf, i)
+wagner(m, eps, i) = m^2 * loops(sqrt(complex(m^2, eps)), complex(f^2, eps), i)

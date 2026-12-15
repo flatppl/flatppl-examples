@@ -12,7 +12,7 @@ All masses and momenta use GeV.
 2. Weight the allowed part of this density by the breakup momentum
    of the pion and isobar. The upper endpoint is $(m-m_\pi)^2$.
    The $\rho$ decay has a P-wave barrier. The $f_0$ decay has none.
-3. For the background, use the resulting effective momentum without
+3. For the 2021 backgrounds, use the effective momentum without
    a bachelor-pion barrier. For the separate P-wave intensity convention
    in Fig. 2(a), include the external P-wave barrier as well.
 
@@ -21,7 +21,7 @@ The fit itself uses the three Bose-symmetrized phase-space columns from
 %%%
 flatppl_compat = "0.1"
 
-# Standard 16-point Gauss–Legendre rule on [0,1] in both coordinates.
+# Standard 16-point Gauss–Legendre rule on [0,1].
 n = 16
 node = [0.00529953250417503, 0.0277124884633837, 0.0671843988060841, 0.122297795822499,
   0.191061877798678, 0.270991611171386, 0.359198224610371, 0.452493745081181,

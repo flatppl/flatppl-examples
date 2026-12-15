@@ -18,7 +18,8 @@ from 0.91 to 2.29 GeV in 20 MeV steps. `t_low` gives the lower edges.
    Match by mass in GeV. Its grid has 10 MeV spacing and the
    volumes equal one at 2.5 GeV. Use the tabulated central values.
    Retain the S volume at 1.26 GeV and the D volume at 1.32 GeV
-   for the running widths.
+   for the running widths. Retain all three volumes at 2.40 GeV
+   for the background momenta in Eq. (28) of COMPASS (2018).
 3. Form $T_a T_b^*$ and propagate each real component's error as
    $\sqrt{J C J^T}$ using its gradient with respect to the five amplitudes.
    Keep the intersection of each pair's fit ranges. Use one diagonal
@@ -35,6 +36,7 @@ data = load_data("data.json", cartprod(
   amplitudes = cartpow(reals, [n, 5]),
   covariance = cartpow(reals, [n, 5, 5]),
   phase_space = cartpow(posreals, [n_m, 3]),
+  phase_2_40 = cartpow(posreals, 3),
   phase_rho_d_1_32 = posreals,
   phase_rho_s_1_26 = posreals,
 ))
