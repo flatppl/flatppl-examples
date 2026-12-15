@@ -1,0 +1,34 @@
+%%%
+# One detector response, four uses
+
+The detector measures a true value `truth` and reports a reading `reco`.
+The resolution is 10. Only readings between 0 and 200 enter the sample,
+so the response must integrate to one on that interval.
+
+Each query loads this module and declares its own `inputs` and `outputs`.
+The first four queries follow [Carsten Burgard's DEMOS talk, slide 8](https://docs.google.com/presentation/d/1ZoHpckqUoW7koOtH77Q8H9-EU9Q09k6P8zhZiEKQK_k/edit?slide=id.p8#slide=id.p8).
+
+| Query | Inputs | Outputs |
+| --- | --- | --- |
+| `simulation.flatppl` | True value and seed | Simulated reading |
+| `calibration.flatppl` | Candidate truth | Log likelihood of observing 123 |
+| `unfolding.flatppl` | Fraction in the upper line | Log likelihood of observing 123 |
+| `response-study.flatppl` | True value and reading | Residual in units of resolution and log density |
+| `reverse-likelihood.flatppl` | Candidate reading | Log likelihood of observing truth 118 |
+
+The [HS3 file](https://gist.github.com/cburgard/cd27b5037ad811fc9020eec5fefced20#file-response_model-json)
+specifies two separate one-entry datasets. Calibration uses `simRecoObs`.
+The fifth query uses `simTruthObs` to exchange the observed and fitted
+quantities. The [RooFit scans](https://github.com/hep-statistics-serialization-standard/HS3TestSuite/blob/59bcbda705ccfa08a85cf0337777faec2b6da791/fixtures/response_model/expected.json)
+give reference results for both likelihoods.
+%%%
+flatppl_compat = "0.1"
+
+# response_model.json, gaussian_dist "response" and the two unbinned axes.
+sigma = 10.0
+window = interval(0.0, 200.0)
+response(center) = normalize(truncate(Normal(center, sigma), window))
+
+# The single entry in each HS3 dataset.
+reco_data  = 123.0  % dataRecoObs_response
+truth_data = 118.0  % dataTruthObs_response

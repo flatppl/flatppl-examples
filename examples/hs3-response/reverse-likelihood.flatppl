@@ -1,0 +1,23 @@
+%%%
+# Exchange the observed and fitted quantities
+
+HS3's second likelihood, `simTruthObs`, observes a true value of 118
+and varies the reconstructed value. The Gaussian factor is symmetric in
+the two values because the width is fixed. Here the normalization integral
+runs over truth. Its value depends on the proposed reading near either edge.
+
+The result is a likelihood for `reco`. A posterior for `truth` given
+a reading requires a prior, as in `calibration.flatppl`.
+%%%
+flatppl_compat = "0.1"
+
+m = load_module("response.flatppl")
+fit_range = interval(0.0, 200.0)  % simTruthObs_parameters_of_interest
+reco = elementof(fit_range)
+truth ~ m.response(reco)
+
+K_model = kernelof((truth = truth), reco)
+simTruthObs = likelihoodof(K_model, (truth = m.truth_data))
+
+inputs = reco
+outputs = logdensityof(simTruthObs, (reco = reco))

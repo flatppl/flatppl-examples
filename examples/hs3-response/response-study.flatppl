@@ -1,0 +1,19 @@
+%%%
+# Check a known truth and a detector reading
+
+Supply a pair from a detector study. The pull measures the signed
+difference in units of the resolution. For example, a reading of 123
+at a true value of 118 gives a pull of 0.5. The second output scores
+the reading given the truth. Neither output requires a fit.
+%%%
+flatppl_compat = "0.1"
+
+m = load_module("response.flatppl")
+truth = 118.0
+reco = 123.0
+
+pull = (reco - truth) / m.sigma
+log_response = logdensityof(m.response(truth), reco)
+
+inputs = (truth, reco)
+outputs = (pull, log_response)
