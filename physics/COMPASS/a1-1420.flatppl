@@ -178,6 +178,12 @@ Select `Pi_triangle` or `Pi_breit_wigner`.
   separate score needs an angular residual. Inspect index 26 of
   `*_phase_residual_deg` for the first mass in the second $t'$ bin.
   A full turn must leave this residual unchanged.
+- In **Plot curves**, use `p_mass` for X. For Fig. 2(a), plot the fitted
+  `*_figure_2_intensity` and add `observed_intensity` as **Points with
+  errors**. Choose `observed_intensity_sd` for the uncertainty.
+  For Fig. 2(b) use `*_phase_deg`, `observed_phase_deg` and
+  `observed_phase_sd_deg`. For Fig. 2(c), pair `*_argand_re` with
+  `*_argand_im` and add the corresponding data coordinates as points.
 - To check the 2021 score without editing the model, fit either
   `*_2021_direct` target with the same settings. Read
   `*_2021_wrapped_reduced_r2` for the physical result. Use
@@ -232,8 +238,10 @@ d_overlap = observations.subset(25, 15, 10)
 x_data = observations.x[p_rows[first]]
 y_data = observations.y[p_rows[first]]
 observed_intensity = x_data.^2 .+ y_data.^2
+observed_intensity_sd = observations.uncertainty[observations.n .+ first]
 observed_angle = atan2.(y_data, x_data)
 observed_phase_deg = observed_angle .* (180.0 / pi)
+observed_phase_sd_deg = observations.phase_sd[first] .* (180.0 / pi)
 
 # Eq. (19) with the common mass dependence of Figs. 5–15. The production
 # strengths vary by t' bin. No extra Regge factor multiplies these curves.
