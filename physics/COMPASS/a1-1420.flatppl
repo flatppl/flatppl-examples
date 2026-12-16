@@ -41,7 +41,7 @@ The reduced scores agree to the displayed precision. The full
 objectives differ by about 0.2%. The cause remains open.
 
 The **2021 paper** reports different values. Compare this table only
-with `use_wagner_2024 = false`.
+with the 2021 reconstruction below.
 
 | Quantity | Triangle | Breit–Wigner | Source |
 | --- | ---: | ---: | --- |
@@ -111,9 +111,34 @@ fitted points as observations.
 
 ## 2021 reconstruction
 
-The original analysis uses the same inputs and wrapped score here.
-Its reduced scores differ from the paper's. The following choices
-apply only to this reconstruction or to the Fig. 2 displays.
+Report the wrapped score. A phase is defined modulo a full turn.
+For example, +178° and −58° differ by −124° along the shortest arc.
+Direct subtraction gives +236°. It assigns a different penalty to
+the same physical phases if the phase origin changes.
+
+The paper does not specify how it handles the phase cut. The graph
+targets `Pi_triangle_2021_direct` and `Pi_breit_wigner_2021_direct`
+isolate a historical check. Both fix the 2021 shapes regardless of
+`use_wagner_2024`. Each uses the same Cartesian likelihood and priors
+as its 2021 wrapped counterpart. Only the diagnostic changes. Adding a
+phase term to the fit would count the same interference twice.
+
+To check the convention independently, use the centre column of
+[supplementary Figs. 3–13](https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.127.082501/material_16.04.2021.pdf#page=4)
+([preprint Figs. 5–15](https://arxiv.org/pdf/2006.05342#page=11)).
+At each mass, divide the vertical distance from the red curve to the
+point by its error bar. Use the upper bar where the lower bar is clipped.
+Sum the 550 squared ratios and divide by 505.
+
+One phase crosses the cut in [preprint Fig. 6](https://arxiv.org/pdf/2006.05342#page=12).
+At 1.31 GeV the curve ends near +177° and the point lies near −58°.
+Across all bins these published curves give about 4.80 with direct
+subtraction and 4.40 with wrapping. Only direct subtraction agrees with
+the [main point in preprint Fig. 4](https://arxiv.org/pdf/2006.05342#page=9).
+The supplement shows only the triangle fit across all eleven bins.
+The Breit–Wigner score discrepancy remains unresolved.
+
+The following choices apply only to this reconstruction or to the Fig. 2 displays.
 
 1. For the backgrounds use the two-body integrals in
    [Wagner (2017), §§4.1.2–3](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=42).
@@ -147,11 +172,17 @@ Select `Pi_triangle` or `Pi_breit_wigner`.
 - For a point fit, choose **Fit…**, **Maximum likelihood**, then **Minuit · MIGRAD**.
   In **Minuit settings**, set **Strategy** to **High**. Select **Fit**.
   Check convergence. This nonlinear fit can have multiple local minima.
-  Compare `*_reduced_r2` under **Generated at MLE** with the selected source.
+  Under **Generated at MLE**, compare `*_reduced_r2` with Wagner's Table C.1
+  in 2024 mode. For the 2021 curves set `use_wagner_2024 = false`.
   The joint fit uses Cartesian interference components. Only the
   separate score needs an angular residual. Inspect index 26 of
   `*_phase_residual_deg` for the first mass in the second $t'$ bin.
   A full turn must leave this residual unchanged.
+- To check the 2021 score without editing the model, fit either
+  `*_2021_direct` target with the same settings. Read
+  `*_2021_wrapped_reduced_r2` for the physical result. Use
+  `*_direct_reduced_r2` only to check preprint Fig. 4. Inspect index
+  26 of `*_direct_phase_residual_deg` to see the spurious turn.
 - For the Bayesian fit use **NUTS**, **Adaptive dense**, four chains,
   1,000 warmup steps, 1,000 draws per chain, maximum tree depth 8,
   target acceptance 0.9 and seed 20261215.
@@ -219,9 +250,12 @@ d_eff = q28(d_mass, data.phase_space[first .+ 10, 3], space.rho, data.phase_2_40
 rho_q = space.rho_momentum.(mass)
 p_q = space.f0_momentum.(p_mass)
 centered_q2(q, i) = q.^2 .- q[i]^2
-s_q2 = centered_q2(ifelse(use_wagner_2024, s_eff, rho_q), 25)
-p_q2 = centered_q2(ifelse(use_wagner_2024, p_eff, p_q), 5)
-d_q2 = centered_q2(ifelse(use_wagner_2024, d_eff, rho_q[first .+ 10]), 15)
+s_q2_2021 = centered_q2(rho_q, 25)
+p_q2_2021 = centered_q2(p_q, 5)
+d_q2_2021 = centered_q2(rho_q[first .+ 10], 15)
+s_q2 = ifelse(use_wagner_2024, centered_q2(s_eff, 25), s_q2_2021)
+p_q2 = ifelse(use_wagner_2024, centered_q2(p_eff, 5), p_q2_2021)
+d_q2 = ifelse(use_wagner_2024, centered_q2(d_eff, 15), d_q2_2021)
 threshold = log.((mass .- 0.5) ./ 0.89)
 s_log = threshold[s_index]
 d_log = s_log[d_rows]
@@ -296,7 +330,8 @@ c_left ~ iid(Normal(-4.0, 8.0), 2)
 c_middle ~ iid(Normal(-4.0, 8.0), 2)
 c_right ~ iid(Normal(-4.0, 8.0), 2)
 tilt(h, q) = sum(q .* h) / sum(h.^2)
-direction = [tilt(threshold, s_q2), tilt(threshold[first .+ 10], d_q2)]
+tilt_direction(qs, qd) = [tilt(threshold, qs), tilt(threshold[first .+ 10], qd)]
+direction = tilt_direction(s_q2, d_q2)
 shift = direction .* (4.0 .+ c_left)
 bg_tilt ~ Normal.(-shift, 3.0)
 bg_power = bg_tilt .+ shift
@@ -312,16 +347,18 @@ error_scale ~ LogNormal(0.0, 0.7)
 c_s = 4.0 .+ slope(c_left[1], c_middle[1], c_right[1])
 c_d = 4.0 .+ slope(c_left[2], c_middle[2], c_right[2])
 # Eq. (29) for the weak P wave, with a single slope and zero threshold exponent.
-p_background(z, start) = exp.((-4.0 * exp(0.5 * (z + start))) .* p_q2[index])
+p_background(z, start, q) = exp.((-4.0 * exp(0.5 * (z + start))) .* q[index])
 s_bg = background(s_log, s_q2[s_index], bg_power[1], c_s[s_bin])
-p_bg = p_background(p_slope_z, ts_start)
-bw_bg = p_background(bw_slope_z, bw_start)
+p_bg = p_background(p_slope_z, ts_start, p_q2)
+bw_bg = p_background(bw_slope_z, bw_start, p_q2)
 d_bg = background(d_log, d_q2[index], bg_power[2], c_d[p_bin])
 s_t = detuning(mass, rho_mass, rho_width)
 a1_re = bw_re(s_t, s_running)
 a1_im = bw_im(s_t, s_running)
-s_re = s_factor .* (rho_strength[s_bin] .* a1_re[s_index] .+ s_bg_re[s_bin] .* s_bg)
-s_im = s_factor .* (rho_strength[s_bin] .* a1_im[s_index] .+ s_bg_im[s_bin] .* s_bg)
+s_component(strength, pole, bg, shape) =
+  s_factor .* (strength[s_bin] .* pole[s_index] .+ bg[s_bin] .* shape)
+s_re = s_component(rho_strength, a1_re, s_bg_re, s_bg)
+s_im = s_component(rho_strength, a1_im, s_bg_im, s_bg)
 d_t = detuning(d_mass, a2_mass, a2_width)
 a2_re = bw_re(d_t, d_running)
 a2_im = bw_im(d_t, d_running)
@@ -331,11 +368,13 @@ d_im = wave_im(a2_re, a2_im, d_real, d_imag, 0.25 .* d_bg_im, d_bg, d_factor)
 # Both choices share the fitted a1 propagator. Use a constant normalization
 # for each theory shape. The complex production couplings remain free.
 direct_width_ratio = triangle.width_ratio(data.phase_space[first .+ 20, 1], data.phase_space[first .+ 20, 2])
-from_plot = ifelse(use_wagner_2024, false, use_figure_3)
-loop = ifelse(use_wagner_2024, triangle.wagner.(p_mass, epsilon, kstar_case), triangle.amplitude.(p_mass))
-loop_scale = sqrt(real(loop[7])^2 + imag(loop[7])^2)
-loop_re = ifelse(from_plot, triangle.published_re, real.(loop) ./ loop_scale)
-loop_im = ifelse(from_plot, triangle.published_im, imag.(loop) ./ loop_scale)
+loop_scale(z) = sqrt(real(z[7])^2 + imag(z[7])^2)
+loop_2021 = triangle.amplitude.(p_mass)
+loop_2021_re = ifelse(use_figure_3, triangle.published_re, real.(loop_2021) ./ loop_scale(loop_2021))
+loop_2021_im = ifelse(use_figure_3, triangle.published_im, imag.(loop_2021) ./ loop_scale(loop_2021))
+loop_2024 = triangle.wagner.(p_mass, epsilon, kstar_case)
+loop_re = ifelse(use_wagner_2024, real.(loop_2024) ./ loop_scale(loop_2024), loop_2021_re)
+loop_im = ifelse(use_wagner_2024, imag.(loop_2024) ./ loop_scale(loop_2024), loop_2021_im)
 ts_re = product_re(a1_re[first .+ 20], a1_im[first .+ 20], loop_re, loop_im)
 ts_im = product_im(a1_re[first .+ 20], a1_im[first .+ 20], loop_re, loop_im)
 p_ts_re = wave_re(ts_re, ts_im, 0.5 .* triangle_re, 0.5 .* triangle_im, 0.25 .* p_bg_re, p_bg, p_factor)
@@ -419,11 +458,11 @@ p_intensity_score(predicted) = sum(((observed_data[p_intensity_rows] .-
 phase_residual(angle) = wrap(angle .- p_angle)
 triangle_phase_residual_deg = phase_residual(triangle_phase) .* (180.0 / pi)
 breit_wigner_phase_residual_deg = phase_residual(breit_wigner_phase) .* (180.0 / pi)
-p_residual(predicted, angle) = p_intensity_score(predicted) +
-  sum((phase_residual(angle) ./ observations.phase_sd).^2)
+p_residual(predicted, diff) = p_intensity_score(predicted) +
+  sum((diff ./ observations.phase_sd).^2)
 p_dof = 2 * 25 * n_t - (4 * n_t + 1)
-triangle_r2 = p_residual(ts_mean, triangle_phase)
-breit_wigner_r2 = p_residual(bw_mean, breit_wigner_phase)
+triangle_r2 = p_residual(ts_mean, phase_residual(triangle_phase))
+breit_wigner_r2 = p_residual(bw_mean, phase_residual(breit_wigner_phase))
 triangle_reduced_r2 = triangle_r2 / p_dof
 breit_wigner_reduced_r2 = breit_wigner_r2 / (p_dof - 2)
 
@@ -458,3 +497,68 @@ L_ts = likelihoodof(K_ts, record(observed = observed_data))
 L_bw = likelihoodof(K_bw, record(observed = observed_data))
 Pi_triangle = bayesupdate(L_ts, prior_ts)
 Pi_breit_wigner = bayesupdate(L_bw, prior_bw)
+
+# Historical check only. Fix the 2021 shapes even in Wagner mode.
+# Keep separate slope coordinates so each graph target exposes its own scores.
+direction_2021 = tilt_direction(s_q2_2021, d_q2_2021)
+shift_2021 = direction_2021 .* (4.0 .+ c_left)
+bg_tilt_2021 ~ Normal.(-shift_2021, 3.0)
+bg_power_2021 = bg_tilt_2021 .+ shift_2021
+slope_2021_z ~ Normal(-2.0, 2.0)
+s_bg_2021 = background(s_log, s_q2_2021[s_index], bg_power_2021[1], c_s[s_bin])
+d_bg_2021 = background(d_log, d_q2_2021[index], bg_power_2021[2], c_d[p_bin])
+p_bg_2021 = p_background(slope_2021_z, 2.0, p_q2_2021)
+s_re_2021 = s_component(rho_strength, a1_re, s_bg_re, s_bg_2021)
+s_im_2021 = s_component(rho_strength, a1_im, s_bg_im, s_bg_2021)
+d_re_2021 = wave_re(a2_re, a2_im, d_real, d_imag, 0.25 .* d_bg_re, d_bg_2021, d_factor)
+d_im_2021 = wave_im(a2_re, a2_im, d_real, d_imag, 0.25 .* d_bg_im, d_bg_2021, d_factor)
+ts_re_2021 = product_re(a1_re[first .+ 20], a1_im[first .+ 20], loop_2021_re, loop_2021_im)
+ts_im_2021 = product_im(a1_re[first .+ 20], a1_im[first .+ 20], loop_2021_re, loop_2021_im)
+p_ts_re_2021 = wave_re(ts_re_2021, ts_im_2021, 0.5 .* triangle_re, 0.5 .* triangle_im, 0.25 .* p_bg_re, p_bg_2021, p_factor)
+p_ts_im_2021 = wave_im(ts_re_2021, ts_im_2021, 0.5 .* triangle_re, 0.5 .* triangle_im, 0.25 .* p_bg_im, p_bg_2021, p_factor)
+p_bw_re_2021 = wave_re(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_re, p_bg_2021, p_factor)
+p_bw_im_2021 = wave_im(bw_re(bw_t, 1.0), bw_im(bw_t, 1.0), 0.5 .* bw_real, 0.5 .* bw_imag, 0.25 .* p_bg_im, p_bg_2021, p_factor)
+ts_mean_2021 = prediction(s_re_2021, s_im_2021, p_ts_re_2021, p_ts_im_2021, d_re_2021, d_im_2021)
+bw_mean_2021 = prediction(s_re_2021, s_im_2021, p_bw_re_2021, p_bw_im_2021, d_re_2021, d_im_2021)
+triangle_phase_2021 = relative_phase(s_re_2021, s_im_2021, p_ts_re_2021, p_ts_im_2021)
+breit_wigner_phase_2021 = relative_phase(s_re_2021, s_im_2021, p_bw_re_2021, p_bw_im_2021)
+
+# Direct differences are branch dependent. Report the wrapped score.
+triangle_2021_wrapped_reduced_r2 = p_residual(ts_mean_2021, phase_residual(triangle_phase_2021)) / p_dof
+breit_wigner_2021_wrapped_reduced_r2 = p_residual(bw_mean_2021, phase_residual(breit_wigner_phase_2021)) / (p_dof - 2)
+triangle_direct_phase_residual_deg = (triangle_phase_2021 .- p_angle) .* (180.0 / pi)
+breit_wigner_direct_phase_residual_deg = (breit_wigner_phase_2021 .- p_angle) .* (180.0 / pi)
+triangle_direct_reduced_r2 = p_residual(ts_mean_2021, triangle_phase_2021 .- p_angle) / p_dof
+breit_wigner_direct_reduced_r2 = p_residual(bw_mean_2021, breit_wigner_phase_2021 .- p_angle) / (p_dof - 2)
+
+observed_ts_2021 ~ Normal.(ts_mean_2021, error_scale .* sigma)
+observed_bw_2021 ~ Normal.(bw_mean_2021, error_scale .* sigma)
+
+prior_ts_2021 = lawof(record(
+  s_mass_z = s_mass_z, d_mass_z = d_mass_z, s_width_z = s_width_z, d_width_z = d_width_z,
+  s_strength_z = s_strength_z, s_bg_re = s_bg_re, s_bg_im = s_bg_im, d_shift = d_shift,
+  d_imag = d_imag, d_bg_re = d_bg_re, d_bg_im = d_bg_im, p_bg_re = p_bg_re,
+  p_bg_im = p_bg_im, c_left = c_left, c_middle = c_middle, c_right = c_right,
+  bg_tilt_2021 = bg_tilt_2021, slope_2021_z = slope_2021_z, error_scale = error_scale, triangle_re = triangle_re,
+  triangle_im = triangle_im,
+))
+prior_bw_2021 = lawof(record(
+  s_mass_z = s_mass_z, d_mass_z = d_mass_z, s_width_z = s_width_z, d_width_z = d_width_z,
+  s_strength_z = s_strength_z, s_bg_re = s_bg_re, s_bg_im = s_bg_im, d_shift = d_shift,
+  d_imag = d_imag, d_bg_re = d_bg_re, d_bg_im = d_bg_im, p_bg_re = p_bg_re,
+  p_bg_im = p_bg_im, c_left = c_left, c_middle = c_middle, c_right = c_right,
+  bg_tilt_2021 = bg_tilt_2021, slope_2021_z = slope_2021_z, error_scale = error_scale, bw_real = bw_real, bw_imag = bw_imag,
+  resonance_mass = resonance_mass, width_z = width_z,
+))
+K_ts_2021 = kernelof(record(observed = observed_ts_2021),
+  s_mass_z, d_mass_z, s_width_z, d_width_z, s_strength_z, s_bg_re, s_bg_im, d_shift, d_imag,
+  d_bg_re, d_bg_im, p_bg_re, p_bg_im, c_left, c_middle, c_right, bg_tilt_2021, slope_2021_z, error_scale,
+  triangle_re, triangle_im)
+K_bw_2021 = kernelof(record(observed = observed_bw_2021),
+  s_mass_z, d_mass_z, s_width_z, d_width_z, s_strength_z, s_bg_re, s_bg_im, d_shift, d_imag,
+  d_bg_re, d_bg_im, p_bg_re, p_bg_im, c_left, c_middle, c_right, bg_tilt_2021, slope_2021_z, error_scale,
+  bw_real, bw_imag, resonance_mass, width_z)
+L_ts_2021 = likelihoodof(K_ts_2021, record(observed = observed_data))
+L_bw_2021 = likelihoodof(K_bw_2021, record(observed = observed_data))
+Pi_triangle_2021_direct = bayesupdate(L_ts_2021, prior_ts_2021)
+Pi_breit_wigner_2021_direct = bayesupdate(L_bw_2021, prior_bw_2021)
