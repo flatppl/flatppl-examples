@@ -1,0 +1,187 @@
+%%%
+# Daya Bay with the Newtrinos.jl reactor model
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+## Paper
+
+F. P. An et al. (Daya Bay), [Precision Measurement of Reactor Antineutrino
+Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/pdf/2211.14988#page=5),
+Phys. Rev. Lett. **130**, 161802 (2023).
+
+## Published results
+
+| Quantity | Paper | Source |
+| --- | ---: | --- |
+| Mixing amplitude `sin2_2theta13` | $0.0851 \pm 0.0024$ | Eq. (1) fit, normal ordering |
+| Splitting `delta_m2_32` ($10^{-3}\,\mathrm{eV}^2$) | $2.466 \pm 0.060$ | Eq. (1) fit, normal ordering |
+
+This example independently fits the [Newtrinos.jl scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/README.md)
+from the measured spectra. It recovers the same best grid point.
+The profile scores and contour vertices differ slightly.
+Its comparison uses `DayaBay_DeltaChiSq_NO_3158days.txt` from the
+[paper supplement](https://authors.library.caltech.edu/records/1g2ty-5pk30).
+The collaboration’s contours tilt more strongly than the Newtrinos.jl contours.
+Fig. 1 uses the [effective splitting](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post)
+$\Delta m^2_{ee}$ of Eq. (2).
+
+## Reanalysis
+
+1. `spectra.flatppl` bins the 5,546,118 candidates from the Daya Bay
+   Collaboration’s [full release, v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+   (CC BY 4.0). Each of the 21 detector periods contributes 26 prompt
+   energy bins. `L` conditions on these 546 counts. `prepare-inputs.py`
+   extracts fixed exposures, calibration tables and interpolation weights
+   with `dayabay-model` 1.8.4 and `dayabay-data-official` 1.0.1.
+   Neither comparison grid enters the fit.
+2. [Daya Bay’s Julia configuration](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/dayabay.jl#L28-L33)
+   selects 25 spectrum corrections. The [flux module](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/physics/dayabay_flux.jl#L44-L92)
+   sets independent uniform priors between −1 and 1 for the fractional changes.
+   `flux` applies them to the main reactor flux. [Newtrinos.jl](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/physics/dayabay_flux.jl#L239-L331)
+   interpolates linearly between knots and holds the endpoints fixed beyond
+   them. Spent fuel and non-equilibrium corrections enter separately.
+3. `survival` evaluates Eq. (1) with $\sin^2\theta_{12}=0.307$ and
+   $\Delta m^2_{21}=7.53\times10^{-5}\,\mathrm{eV}^2$.
+   [For each reactor and detector](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/dayabay.jl#L795-L875),
+   `deposited` integrates over 15 quadrature nodes per energy bin.
+   It combines all six reactors with each period’s exposure.
+4. `signal` applies the [detector response](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/dayabay.jl#L958-L1046)
+   to 240 deposited-energy bins. Acrylic energy loss, scintillator
+   nonlinearity, energy scale, resolution and efficiency enter before
+   rebinning. `background` adds [five sources](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/dayabay.jl#L898-L924).
+   We retain the Julia convention for lithium/helium, fast neutrons
+   and AmC. It multiplies each nominal rate by one plus the tabulated
+   rate error times a standard normal pull.
+5. `Pi_post` combines independent Poisson counts with 95 reactor and
+   detector pulls, 61 background pulls and the 25 spectrum corrections.
+   `calibration` and `background` map standard normals to the correlated
+   changes. The [Julia priors](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/test.jl#L22-L28)
+   are uniform in $\theta_{13}$ from 0.13 to 0.16 radians and in
+   $\Delta m^2_{31}$ from 0.0023 to 0.0028 eV². FlatPPL expresses
+   both mass splittings in $10^{-3}\,\mathrm{eV}^2$ for the optimizer.
+6. [Profile the log posterior](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/analysis/analysis_tools.jl#L583-L602)
+   at all 121 points. MAP retains the Gaussian penalties. Each axis uses
+   [11 evenly spaced prior quantiles](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/analysis/analysis_tools.jl#L690-L696).
+   The [plot](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/test.jl#L38-L51)
+   converts the axes to $\sin^2(2\theta_{13})$
+   and $\Delta m^2_{32}=\Delta m^2_{31}-\Delta m^2_{21}$.
+   [Newtrinos.jl](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/utils/plotting.jl#L60-L88) subtracts each score
+   from the best grid score and doubles the difference. The 1σ, 2σ and
+   3σ curves use two-dimensional χ² thresholds. These curves do not
+   enclose specified posterior probabilities.
+
+## Playground
+
+Select `Pi_post` and open **Fit…**. Keep **MAP**. Choose **L-BFGS** or
+**Minuit · MIGRAD**. For MIGRAD, set **Strategy** to **Low**
+under **Minuit settings** and keep the default tolerance of 0.1.
+Choose **Profile grid** and click **Fit**. Both grid vectors load
+automatically. The selected optimizer refits all 181 nuisance parameters
+at each point.
+
+The diamond marks the best grid point. The table shows
+the continuous fit in the original coordinates. Under **Generated at MAP**,
+read `sin2_2theta13` and `delta_m2_32` in the paper’s units.
+
+## Numerical comparison
+
+We checked both FlatPPL fits against the
+[saved Julia scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/test_output/test.jld2)
+and a fresh run of `Newtrinos.profile` with an empty cache. Both codes
+evaluated all 484 fitted parameter vectors. At identical parameter values,
+the largest difference in $-2\Delta\log p$ was below $10^{-6}$.
+No fit starts from another scan’s results.
+
+The [Julia scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/analysis/analysis_tools.jl#L808-L815)
+starts each point from nominal values. BAT searches in normal coordinates
+using L-BFGS-B. Both browser optimizers start each grid point from
+the joint fit or a nearby grid fit. The solvers stop at different nuisance
+values. To check the tilt, we measured the correlation of the two axes
+under uniform area inside the 1σ contour. With the same nuisance values,
+the two models agreed to within $10^{-8}$ in this correlation.
+The saved Julia scan also records uncommitted source changes.
+%%%
+flatppl_compat = "0.1"
+reactor = load_module("../full/reactor-prediction.flatppl")
+detector = load_module("../full/detector-response.flatppl")
+spectra = load_module("../spectra.flatppl")
+data = load_data("inputs.json", cartprod(
+  detector = cartpow(posintegers, 21),
+  thermal = cartpow(reals, [21, 6]),
+  snf = cartpow(reals, [21, 6]),
+  left = cartpow(posintegers, 3600),
+  fraction = cartpow(unitinterval, 3600),
+  light = cartpow(reals, [5, 231]),
+  center = cartpow(reals, 95),
+  factor = cartpow(reals, [95, 95]),
+  background = cartpow(reals, 546),
+  response = cartpow(reals, [546, 61]),
+))
+
+# prepare-inputs.py orders the 95 calibration parameters in v by subsystem.
+# Detector pulls occupy 1–31. The six reactor powers start at 32, energies
+# per fission at 38, spent fuel at 42, fission fractions at 48 and NEQ at 72.
+calibration(z) = data.center + data.factor * z[indicesof(data.center)]
+background(z) = data.background + data.response * z[indicesof(zeros(61)) .+ 95]
+
+# The 25 spectrum pulls change only the main flux.
+correction(p) = array(
+  1.0 .+ p[data.left] + data.fraction .* (p[data.left .+ 1] - p[data.left]), [240, 15], [1, 2])
+fissions(v) = reactor.fission_per_mev(reactor.fractions(v, 48), v[[38, 39, 40, 41]])
+flux(v, p) = reactor.flux(fissions(v), correction(p), reactor.isotope_block(v, 72)[:, [1, 3, 4]])
+
+# Integrate once per baseline, then combine the six reactors for each detector-period.
+survival(a, dm) = reactor.survival(a, 0.001 * dm, 0.0000753, 4.0 * 0.307 * 0.693)
+integrate(prob, source) = aggregate(sum, [.ad, .core, .bin],
+  prob[.ad, .core, .bin, .node] * source[.core, .bin, .node])
+combine_active(integral, exposure) = aggregate(sum, [.period, .bin],
+  exposure[.period, .core] * integral[.period, .core, .bin])
+combine(integral, exposure) = combine_active(integral[data.detector, :, :], exposure)
+deposited(prob, v, p) =
+  combine(integrate(prob, flux(v, p)), reactor.exposure(data.thermal, v, 32)) +
+  combine(integrate(prob, reactor.reactor_data.snf), reactor.exposure(data.snf, v, 42))
+
+# Normalize the acrylic response per input energy. Project each
+# 50 keV bin above 0.5 MeV using its two shifted light-output edges.
+active = indicesof(zeros(230))
+light(v) = detector.light_curve(data.light, v[[4, 5, 6, 7]])
+project(mass, lo, hi) = detector.redistribute(ifelse.(hi .> lo, mass, 0.0), lo, max.(lo, hi))
+visible(mass, edges) = project(mass[active .+ 10], edges[active], edges[active .+ 1])
+
+# Newtrinos.Helpers.smear_bin_centres keeps centres within eight sigma.
+distance = abs.(addaxes(detector.bin_center, 0, 1) .- addaxes(detector.bin_center, 1, 0))
+resolution(sigma) = spectra.rebin * ifelse.(distance .<= 8.0 .* addaxes(sigma, 1, 0),
+                                           detector.resolution_matrix(sigma), 0.0)
+signal(i, d, raw, v, edges, smear) = v[14 + 2 * d] .* (smear *
+  visible(detector.iav_response(raw[i, :], v[7 + d]), v[15 + 2 * d] .* edges))
+periods(raw, v) = joinblocks(signal.(indicesof(data.detector), data.detector, [raw], [v],
+  [light(v)], [resolution(detector.width(v[1], v[2], v[3]))]))
+
+prediction(a, dm, p, v) = periods(deposited(survival(a, dm), v, p), v)
+
+# Use the same uniform quantiles as the Julia scan. The second field of
+# each record gives the plotted coordinates for those trial values.
+scan_values(lo, hi) = lo .+ (hi - lo) .* linspace(0.0, 1.0, 11)
+amplitude(theta) = sin(2.0 * theta)^2
+splitting(dm31) = dm31 - 0.0753
+angles = scan_values(0.13, 0.16)
+splittings = scan_values(2.3, 2.8)
+theta13_grid = record(theta13 = angles, sin2_2theta13 = amplitude.(angles))
+delta_m2_31_grid = record(delta_m2_31 = splittings, delta_m2_32 = splitting.(splittings))
+
+theta13 ~ Uniform(interval(0.13, 0.16))
+delta_m2_31 ~ Uniform(interval(2.3, 2.8))
+sin2_2theta13 = amplitude(theta13)
+delta_m2_32 = splitting(delta_m2_31)
+spectrum_pulls ~ iid(Uniform(interval(-1.0, 1.0)), 25)
+pull_noise ~ iid(Normal(0.0, 1.0), 156)
+expected = prediction(sin2_2theta13, delta_m2_32, spectrum_pulls, calibration(pull_noise)) +
+  background(pull_noise)
+counts ~ Poisson.(max.(expected, 0.0))
+
+Pi_prior = lawof(record(theta13 = theta13, delta_m2_31 = delta_m2_31,
+                        spectrum_pulls = spectrum_pulls, pull_noise = pull_noise))
+K_model = kernelof(record(counts = counts), theta13, delta_m2_31, spectrum_pulls, pull_noise)
+L = likelihoodof(K_model, record(counts = spectra.detector_period_counts))
+Pi_post = bayesupdate(L, Pi_prior)

@@ -1,0 +1,141 @@
+%%%
+# Daya Bay oscillation contours from the public model
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+## Paper
+
+F. P. An et al. (Daya Bay), [Precision Measurement of Reactor Antineutrino
+Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/pdf/2211.14988#page=5),
+Phys. Rev. Lett. **130**, 161802 (2023).
+
+## Published results
+
+| Quantity | Paper | Source |
+| --- | ---: | --- |
+| Mixing amplitude `sin2_2theta13` | $0.0852 \pm 0.0024$ | Eq. (2) fit, Fig. 1 |
+| Effective splitting `delta_m2_ee` ($10^{-3}\,\mathrm{eV}^2$) | $2.519 \pm 0.060$ | Eq. (2) fit, Fig. 1 |
+
+The [three-flavour example](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post)
+uses Eq. (1) and reports the normal-ordering splitting $\Delta m^2_{32}$.
+Here we fit $\Delta m^2_{ee}$ directly from the spectra. The estimates
+and one-dimensional errors are close to Fig. 1. The joint confidence
+regions have a weaker negative tilt.
+The [Newtrinos.jl scan](#/files/physics/Daya-Bay/Newtrinos/reactor-oscillation.flatppl?target=Pi_post)
+profiles the normal-ordering splitting with the archived 25 spectrum corrections.
+
+## Reanalysis
+
+1. Read the Daya Bay Collaboration’s [full release, v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+   (CC BY 4.0). `spectra.flatppl` groups 5,546,118 candidates into 26
+   reconstructed-energy bins for each of the 21 detector periods.
+   The paper corrects prompt energy for scintillator nonlinearity before
+   binning (p. 3). The public model instead folds that response into the
+   prediction. The same candidates can therefore fall in different bins.
+2. In Eq. (2) the solar term scales as $\cos^4\theta_{13}$.
+   The fast term scales as $\sin^2 2\theta_{13}$. The response includes
+   baseline, energy integration, background and detector effects from
+   [dayabay-model 1.8.4](https://github.com/dagflow-team/dayabay-model/tree/v1.8.4).
+   `prepare-effective-response.py` tabulates the solar contribution and
+   interpolates the fast term at 11 Chebyshev nodes from 1.5 to 3.5.
+   Setting the solar splitting to zero only for this fast term makes
+   the two frequencies of Eq. (1) coincide, as required by Eq. (2).
+3. Profile 19 shared reactor spectrum corrections. The release
+   interpolates the log spectrum before exponentiating. We linearize
+   in these log corrections at zero, retaining their products with the
+   oscillation terms. Each knot changes the unoscillated, solar and
+   fast contributions. This approximation affects the fitted spectrum,
+   especially the last knot. The two oscillation estimates change by
+   less than 0.01 standard deviations in an independent fit with the
+   release's exponential interpolation and the same covariance.
+4. Approximate Eq. (3) by a Gaussian with fixed covariance. Use the
+   predicted counts at the release defaults for the statistical variance
+   (amplitude 0.0856 and $\Delta m^2_{32}=2.453\times10^{-3}\,\mathrm{eV}^2$).
+   Use the release’s linearized systematic covariance in place of
+   refitting detector and background pulls. Whiten the measured and
+   predicted counts. Keep the 136 leading response directions.
+   The omitted singular values are below
+   $10^{-6}$. No IBD counts or archived best fit enter the response.
+   The projection discards a nearly constant contribution to the score.
+   Compare likelihood ratios and intervals. The absolute $\chi^2$ no
+   longer includes all 546 bins.
+5. To compare with Fig. 1 maximize the likelihood, refitting all 19 spectrum
+   corrections. The side panels minimize over the other oscillation
+   parameter as well. The one-dimensional error bars use $\Delta\chi^2=1$.
+   The joint regions use two degrees of freedom and thresholds
+   2.30, 6.18 and 11.83. No published contour enters the model.
+
+## Checking the tilt
+
+Measure the correlation of the two coordinates under uniform area
+inside each region. This measures shape independently of the axis
+scales. It differs from the correlation of posterior draws.
+
+| Region | Fig. 1 | [Public reanalysis](https://github.com/dagflow-team/dayabay-analysis/blob/c29c01662cac6d39d2bf0eaa933081f640e7110e/results/plots/contours/contour-real-covmat-chi2cnp-dmee.pdf) |
+| --- | ---: | ---: |
+| 68.27% | −0.180 | −0.091 |
+| 95.45% | −0.182 | −0.094 |
+| 99.73% | −0.184 | −0.096 |
+
+These are estimates from the two vector plots. The [supplement](https://authors.library.caltech.edu/records/1g2ty-5pk30)
+also supplies a numerical scan of $\Delta m^2_{32}$ for normal ordering.
+Its inner contour gives −0.181. The public code [adds a constant](https://github.com/dagflow-team/dayabay-analysis/blob/c29c01662cac6d39d2bf0eaa933081f640e7110e/plots/plot_dayabay_fit_contour.py#L21-L35)
+to convert the splitting for its plot. A constant shift preserves the tilt.
+
+The fit here tracks the public reanalysis. The paper's supplement,
+Eqs. (10)–(12), uses Pearson $\chi^2$, 26 free prompt-bin corrections
+and explicit systematic pulls. Eq. (11) links each detector's energy
+scale to its efficiency through the factor $0.072/0.2$. The public
+release encodes a related correlation of +0.545 in
+`parameters/detector_relative.yaml`. Setting it to zero makes the tilt
+look closer to Fig. 1 but removes a documented detector effect.
+We keep the released correlation. The remaining difference is unresolved.
+
+## Playground
+
+Select `Pi_post`, then **Fit…** and **Maximum likelihood**.
+Choose **Contour with profiles** and press **Fit**.
+Hide **Graph** to give the three panels more space.
+The vertical axis gives $\Delta m^2_{ee}$ in $10^{-3}\,\mathrm{eV}^2$.
+
+For Bayesian inference sample `Pi_post` with NUTS and **Adaptive dense**.
+The amplitude prior is Beta(2, 20).
+The splitting prior is Normal(2.5, 0.5) truncated to the
+interpolation range. The 19 log corrections have independent Normal(0, 0.15)
+priors. These choices do not enter the maximum likelihood contours.
+%%%
+flatppl_compat = "0.1"
+spectra = load_module("../spectra.flatppl")
+calibration = load_data("effective-response.json", cartprod(
+  unoscillated = cartpow(reals, 546),
+  projection = cartpow(reals, [136, 546]),
+  response = cartpow(reals, [136, 259]),
+))
+observed = calibration.projection * (spectra.detector_period_counts - calibration.unoscillated)
+
+# Eq. (2). The interpolation coordinate runs from -1 to +1.
+solar_factor(a) = ((1.0 + sqrt(1.0 - a)) / 2.0)^2
+powers(x) = [1.0, x, x^2, x^3, x^4, x^5, x^6, x^7, x^8, x^9, x^10]
+oscillation(a, d) = cat([solar_factor(a)], a .* powers(d - 2.5))
+
+# The nominal prediction has 12 oscillation terms. Each flux correction
+# also changes the unoscillated rate, giving 13 terms per knot.
+column = indicesof(zeros(19 * 13)) .- 1
+knot = div.(column, 13) .+ 1
+term = mod.(column, 13) .+ 1
+coefficients(v, correction) = cat(v, correction[knot] .* cat([1.0], v)[term])
+
+sin2_2theta13 ~ Beta(2.0, 20.0)
+splitting_domain = interval(1.5, 3.5)
+delta_m2_ee ~ normalize(truncate(Normal(2.5, 0.5), splitting_domain))
+log_spectrum ~ iid(Normal(0.0, 0.15), 19)
+linear_spectrum_factor = 1.0 .+ log_spectrum
+basis = oscillation(sin2_2theta13, delta_m2_ee)
+prediction = calibration.response * coefficients(basis, log_spectrum)
+components ~ Normal.(prediction, 1.0)
+
+Pi_prior = lawof(record(sin2_2theta13 = sin2_2theta13, delta_m2_ee = delta_m2_ee, log_spectrum = log_spectrum))
+K_model = kernelof(record(components = components), sin2_2theta13, delta_m2_ee, log_spectrum)
+L = likelihoodof(K_model, record(components = observed))
+Pi_post = bayesupdate(L, Pi_prior)

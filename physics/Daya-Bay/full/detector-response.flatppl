@@ -6,33 +6,30 @@ https://doi.org/10.5281/zenodo.17587229
 https://creativecommons.org/licenses/by/4.0/
 prepare-pull-fit.py reads the inputs with dayabay-model 1.8.4.
 %%%
-data = load_data(
-  "detector-inputs.json",
-  cartprod(
-    nominal = cartpow(reals, 173),
-    pull_scale = cartpow(posreals, 152),
-    whitener = cartpow(reals, [152, 152]),
-    background = cartpow(reals, 208),
-    background_response = cartpow(reals, [208, 61]),
-    edges = cartpow(reals, 241),
-    iav = cartpow(reals, [240, 240]),
-    iav_diagonal = cartpow(reals, 240),
-    iav_offdiagonal_sum = cartpow(reals, 240),
-    scintillator_curves = cartpow(reals, [5, 2085]),
-    segment_bin = cartpow(posintegers, 2084),
-    segment_fraction = cartpow(posreals, 2084),
-  ),
-)
+data = load_data("detector-inputs.json", cartprod(
+  nominal = cartpow(reals, 173),
+  pull_scale = cartpow(posreals, 152),
+  whitener = cartpow(reals, [152, 152]),
+  background = cartpow(reals, 208),
+  background_response = cartpow(reals, [208, 61]),
+  edges = cartpow(reals, 241),
+  iav = cartpow(reals, [240, 240]),
+  iav_diagonal = cartpow(reals, 240),
+  iav_offdiagonal_sum = cartpow(reals, 240),
+  scintillator_curves = cartpow(reals, [5, 2085]),
+  segment_bin = cartpow(posintegers, 2084),
+  segment_fraction = cartpow(posreals, 2084),
+))
 # Apply the same released energy bins to the predictions and observations. https://doi.org/10.5281/zenodo.17587229
 spectra = load_module("../spectra.flatppl")
 %%%
 The inner-acrylic-vessel uncertainty rescales only the off-diagonal
 response. Normalize each incoming-energy column as in the released matrix.
 %%%
-column_sum = scale -> data.iav_diagonal + scale .* data.iav_offdiagonal_sum
-nonzero_or_one = x -> ifelse.(iszero.(x), 1.0, x)
-iav_mix = (weighted, scale) -> scale .* (data.iav * weighted) + (1.0 - scale) .* data.iav_diagonal .* weighted
-iav_response = (spectrum, scale) -> iav_mix(spectrum ./ nonzero_or_one(column_sum(scale)), scale)
+column_sum(scale) = data.iav_diagonal + scale .* data.iav_offdiagonal_sum
+nonzero_or_one(x) = ifelse.(iszero.(x), 1.0, x)
+iav_mix(w, scale) = scale .* (data.iav * w) + (1.0 - scale) .* data.iav_diagonal .* w
+iav_response(spectrum, scale) = iav_mix(spectrum ./ nonzero_or_one(column_sum(scale)), scale)
 bin = indicesof(data.iav_diagonal)
 edge_left = data.edges[bin]
 edge_right = data.edges[bin .+ 1]
@@ -70,23 +67,32 @@ binned_mass(mass, lo, hi, first, last) =
   end_mass(mass, lo, hi, end_bins(first, last), distinct_ends(first, last)) +
   interior_mass(ifelse.(last .- first .> 2, mass ./ nonzero_or_one(hi - lo), 0.0), first, last)
 redistribute(mass, lo, hi) = binned_mass(mass, lo, hi, containing_bin(lo), containing_bin(hi))
-calibrate = (mass, left, right) -> redistribute(mass, min.(left, right), max.(left, right))
-visible_spectrum = (scintillation, curve) -> calibrate(data.segment_fraction .* scintillation[data.segment_bin], curve[segment], curve[segment .+ 1])
+calibrate(mass, left, right) = redistribute(mass, min.(left, right), max.(left, right))
+visible_spectrum(scintillation, curve) = calibrate(
+  data.segment_fraction .* scintillation[data.segment_bin], curve[segment], curve[segment .+ 1])
+light_curve(curves, pulls) = aggregate(sum, [.edge], curves[.k, .edge] * cat([1.0], pulls)[.k])
+light_output(theta) = light_curve(data.scintillator_curves, theta[[27, 28, 29, 30]])
 %%%
 The release uses the Gaussian density at bin centers times the outgoing
 bin width, with matrix entries below 1e-10 set to zero.
 %%%
-resolution_width = theta -> sqrt.((theta[24] .* bin_center) .^ 2 + theta[25] ^ 2 .* bin_center .+ theta[26] ^ 2)
-resolution_matrix = sigma -> aggregate(sum, [.i, .j], bin_width[.i] / (sqrt(2.0 * pi) * sigma[.j]) * exp(-0.5 * ((bin_center[.i] - bin_center[.j]) / sigma[.j]) ^ 2))
-truncate_response = response -> ifelse.(response .< 0.0000000001, 0.0, response)
-resolution = theta -> spectra.rebin * truncate_response(resolution_matrix(resolution_width(theta)))
-detector_signal = (d, theta, spectra, light_curve, smearing) -> theta[37 + 2 * d] .* (smearing * visible_spectrum(iav_response(spectra[d, :], theta[30 + d]), theta[38 + 2 * d] .* light_curve))
-signal(theta, raw, light_curve, smearing) =
-  joinblocks(detector_signal.(indicesof(raw)[1], [theta], [raw], [light_curve], [smearing]))
-light_output = theta -> data.scintillator_curves[1, :] + theta[27] .* data.scintillator_curves[2, :] + theta[28] .* data.scintillator_curves[3, :] + theta[29] .* data.scintillator_curves[4, :] + theta[30] .* data.scintillator_curves[5, :]
+width(a, b, c) = sqrt.((a .* bin_center) .^ 2 + b^2 .* bin_center .+ c^2)
+resolution_width(theta) = width(theta[24], theta[25], theta[26])
+resolution_matrix(sigma) = aggregate(sum, [.i, .j], bin_width[.i] / (sqrt(2.0 * pi) * sigma[.j]) *
+  exp(-0.5 * ((bin_center[.i] - bin_center[.j]) / sigma[.j])^2))
+truncate_response(response) = ifelse.(response .< 1e-10, 0.0, response)
+resolution(theta) = spectra.rebin * truncate_response(resolution_matrix(resolution_width(theta)))
+
+detector_signal(d, theta, raw, light, smear) = theta[37 + 2 * d] .* (smear *
+  visible_spectrum(iav_response(raw[d, :], theta[30 + d]), theta[38 + 2 * d] .* light))
+signal(theta, raw, light, smear) =
+  joinblocks(detector_signal.(indicesof(raw)[1], [theta], [raw], [light], [smear]))
 background_index = indicesof(zeros(61)) .+ 112
-background_pulls = theta -> (theta[background_index] - data.nominal[background_index]) ./ data.pull_scale[background_index .- 21]
-expected_counts = (theta, raw) -> signal(theta, raw, light_output(theta), resolution(theta)) + data.background + data.background_response * background_pulls(theta)
+background_pulls(theta) =
+  (theta[background_index] - data.nominal[background_index]) ./ data.pull_scale[background_index .- 21]
+expected_counts(theta, raw) = signal(theta, raw, light_output(theta), resolution(theta)) +
+  data.background + data.background_response * background_pulls(theta)
+
 pull_index = indicesof(data.pull_scale) .+ 21
-pull_penalty = theta -> sum((data.whitener * ((theta[pull_index] - data.nominal[pull_index]) ./ data.pull_scale)) .^ 2)
+pull_penalty(theta) = sum((data.whitener * ((theta[pull_index] - data.nominal[pull_index]) ./ data.pull_scale)) .^ 2)
 cnp(mu, observed) = sum(((observed - mu) .* sqrt.((1.0 ./ observed + 2.0 ./ mu) ./ 3.0)) .^ 2)
