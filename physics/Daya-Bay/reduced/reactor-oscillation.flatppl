@@ -8,7 +8,7 @@ It does not aim to reproduce the full depth of the experimental analysis.
 
 Daya Bay Collaboration (2023). [Precision Measurement of Reactor Antineutrino Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/abs/2211.14988).
 
-This example uses Eq. (1). The [Eq. (2) contour fit](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post) compares the public model with Fig. 1, including the difference in tilt.
+This example uses Eq. (1). The [full Eq. (2) fit](#/files/physics/Daya-Bay/full/oscillation-contours.flatppl?target=Pi_post) profiles all 171 nuisance parameters for the Fig. 1 contours.
 
 ## Published results
 

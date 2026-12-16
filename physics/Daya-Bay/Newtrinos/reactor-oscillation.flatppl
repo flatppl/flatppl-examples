@@ -23,7 +23,7 @@ The profile scores and contour vertices differ slightly.
 Its comparison uses `DayaBay_DeltaChiSq_NO_3158days.txt` from the
 [paper supplement](https://authors.library.caltech.edu/records/1g2ty-5pk30).
 The collaboration’s contours tilt more strongly than the Newtrinos.jl contours.
-Fig. 1 uses the [effective splitting](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post)
+Fig. 1 uses the [effective splitting](#/files/physics/Daya-Bay/full/oscillation-contours.flatppl?target=Pi_post)
 $\Delta m^2_{ee}$ of Eq. (2).
 
 ## Reanalysis
@@ -133,14 +133,8 @@ flux(v, p) = reactor.flux(fissions(v), correction(p), reactor.isotope_block(v, 7
 
 # Integrate once per baseline, then combine the six reactors for each detector-period.
 survival(a, dm) = reactor.survival(a, 0.001 * dm, 0.0000753, 4.0 * 0.307 * 0.693)
-integrate(prob, source) = aggregate(sum, [.ad, .core, .bin],
-  prob[.ad, .core, .bin, .node] * source[.core, .bin, .node])
-combine_active(integral, exposure) = aggregate(sum, [.period, .bin],
-  exposure[.period, .core] * integral[.period, .core, .bin])
-combine(integral, exposure) = combine_active(integral[data.detector, :, :], exposure)
-deposited(prob, v, p) =
-  combine(integrate(prob, flux(v, p)), reactor.exposure(data.thermal, v, 32)) +
-  combine(integrate(prob, reactor.reactor_data.snf), reactor.exposure(data.snf, v, 42))
+deposited(prob, v, p) = reactor.by_period(prob, flux(v, p), data.detector,
+  reactor.exposure(data.thermal, v, 32), reactor.exposure(data.snf, v, 42))
 
 # Normalize the acrylic response per input energy. Project each
 # 50 keV bin above 0.5 MeV using its two shifted light-output edges.

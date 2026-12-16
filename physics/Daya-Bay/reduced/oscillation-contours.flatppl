@@ -1,8 +1,12 @@
 %%%
-# Daya Bay oscillation contours from the public model
+# Daya Bay oscillation contours with a fixed covariance
 
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
+
+Use the [full Fig. 1 fit](#/files/physics/Daya-Bay/full/oscillation-contours.flatppl?target=Pi_post)
+to refit the spectrum, detector and background parameters at each point.
+This faster approximation uses a fixed covariance for the systematic uncertainties.
 
 ## Paper
 
