@@ -6,7 +6,7 @@ The release data are by the Daya Bay Collaboration, CC BY 4.0
 https://doi.org/10.5281/zenodo.17587229
 
 The script evaluates fixed branches of the released model to form weighted
-quadrature templates and adds exposure across the active periods of each AD.
+quadrature templates and exposures per detector and detector-period.
 https://pypi.org/project/dayabay-model/1.8.4/
 https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L2245-L2552
 https://github.com/dagflow-team/dgm-reactor-neutrino/blob/v0.4.3/src/dgm_reactor_neutrino/nue_survival_probability.py#L26-L69
@@ -85,12 +85,25 @@ def reactor_inputs(storage):
     active = outputs.get_dict("eventscount.stages.raw")
     thermal_exposure = []
     snf_exposure = []
+    period_thermal = []
+    period_snf = []
     baselines = []
     for detector in DETECTORS:
         periods = [key[0] for key, _ in active.get_dict(detector).walkitems()]
         protons = scalar(f"detector.n_protons.{detector}")
         efficiency = parameters["detector.efficiency"].value
         livetime = sum(scalar(f"detector.eff_livetime.{p}.{detector}") for p in periods)
+        for period in periods:
+            period_thermal.append([
+                1e-42 * scalar(f"reactor_detector.energy_n_protons_per_cm2.{r}.{detector}.{period}")
+                for r in REACTORS
+            ])
+            scale = (1e-24 * scalar(f"detector.eff_livetime.{period}.{detector}")
+                     * protons * efficiency)
+            period_snf.append([
+                scale * scalar(f"reactor_detector.baseline_factor_per_cm2.{r}.{detector}")
+                for r in REACTORS
+            ])
         thermal_exposure.append(
             [
                 1e-42
@@ -131,6 +144,8 @@ def reactor_inputs(storage):
         "baselines": baselines,
         "thermal_exposure": thermal_exposure,
         "snf_exposure": snf_exposure,
+        "period_thermal": period_thermal,
+        "period_snf": period_snf,
     }
 
 
@@ -143,7 +158,7 @@ if __name__ == "__main__":
         "doi": "https://doi.org/10.5281/zenodo.17587229",
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "model": "https://pypi.org/project/dayabay-model/1.8.4/",
-        "modifications": "Weighted quadrature templates and period-summed exposures",
+        "modifications": "Weighted quadrature templates and exposures by detector and period",
     }
     destination = Path(__file__).with_name("reactor-inputs.json")
     destination.write_text(

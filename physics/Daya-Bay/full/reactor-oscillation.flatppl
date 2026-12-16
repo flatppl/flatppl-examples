@@ -29,7 +29,7 @@ The [published analysis](https://doi.org/10.1103/PhysRevLett.130.161802) fits 21
 Select `Pi_post` and choose **NUTS**. In the sampler settings, select **Poisson Fisher**.
 The archived fit in `Pi_post_input` provides a reference point for evaluating the posterior.
 The [two-parameter model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post) provides a faster playground fit.
-The [effective splitting fit](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post) uses all 21 detector periods and discusses the difference in contour tilt from Fig. 1.
+The [Fig. 1 contour fit](#/files/physics/Daya-Bay/full/oscillation-contours.flatppl?target=Pi_post) keeps all 21 detector periods separate and profiles the effective splitting.
 The [Newtrinos.jl scan](#/files/physics/Daya-Bay/Newtrinos/reactor-oscillation.flatppl?target=Pi_post) profiles the normal-ordering splitting with 25 spectrum corrections.
 %%%
 flatppl_compat = "0.1"

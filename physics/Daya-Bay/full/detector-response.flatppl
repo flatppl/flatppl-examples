@@ -12,12 +12,15 @@ data = load_data("detector-inputs.json", cartprod(
   whitener = cartpow(reals, [152, 152]),
   background = cartpow(reals, 208),
   background_response = cartpow(reals, [208, 61]),
+  period_background = cartpow(reals, 546),
+  period_background_response = cartpow(reals, [546, 61]),
   edges = cartpow(reals, 241),
   iav = cartpow(reals, [240, 240]),
   iav_diagonal = cartpow(reals, 240),
   iav_offdiagonal_sum = cartpow(reals, 240),
   scintillator_curves = cartpow(reals, [5, 2085]),
   segment_bin = cartpow(posintegers, 2084),
+  segment_start = cartpow(unitinterval, 2084),
   segment_fraction = cartpow(posreals, 2084),
 ))
 # Apply the same released energy bins to the predictions and observations. https://doi.org/10.5281/zenodo.17587229
@@ -92,6 +95,33 @@ background_pulls(theta) =
   (theta[background_index] - data.nominal[background_index]) ./ data.pull_scale[background_index .- 21]
 expected_counts(theta, raw) = signal(theta, raw, light_output(theta), resolution(theta)) +
   data.background + data.background_response * background_pulls(theta)
+
+# For a monotone light curve, invert the calibrated segments at the visible
+# bin edges. Each integral is the mass in preceding bins plus the fraction
+# of the bin containing the inverse edge. A flat segment maps to one bin.
+edge_segment(curve) = integer.(min.(lengthof(segment),
+  max.(1, aggregate(sum, [.i], curve[.s] < data.edges[.i]))))
+edge_fraction(left, width) = ifelse.(iszero.(width),
+  ifelse.(left .< data.edges, 1.0, 0.0),
+  min.(1.0, max.(0.0, (data.edges - left) ./ nonzero_or_one(width))))
+mass_below(mass, k, frac) = cumsum(mass)[k] - (1.0 .- frac) .* mass[k]
+cumulative(mass, curve, i) = mass_below(mass, data.segment_bin[i],
+  data.segment_start[i] + data.segment_fraction[i] .* edge_fraction(curve[i], curve[i .+ 1] - curve[i]))
+differences(values) = values[bin .+ 1] - values[bin]
+visible_bins(mass, curve) = differences(cumulative(mass, curve, edge_segment(curve)))
+period_signal(i, d, theta, raw, light, smear) = theta[37 + 2 * d] .* (smear *
+  visible_bins(iav_response(raw[i, :], theta[30 + d]), theta[38 + 2 * d] .* light))
+period_signal_counts(theta, raw, light, smear) = joinblocks(period_signal.(
+  indicesof(spectra.detector_id), spectra.detector_id, [theta], [raw], [light], [smear]))
+# The inverse requires a nondecreasing response. A folded light curve or
+# a nonpositive energy scale is outside the physical calibration domain.
+monotone(curve) = iszero(sum(curve[segment .+ 1] .< curve[segment]))
+positive_scales(theta) = iszero(sum(theta[[40, 42, 44, 46, 48, 50, 52, 54]] .<= 0.0))
+period_prediction(theta, raw, light) = ifelse(monotone(light) && positive_scales(theta),
+  period_signal_counts(theta, raw, light, resolution(theta)) +
+    data.period_background + data.period_background_response * background_pulls(theta),
+  zeros(546))
+period_counts(theta, raw) = period_prediction(theta, raw, light_output(theta))
 
 pull_index = indicesof(data.pull_scale) .+ 21
 pull_penalty(theta) = sum((data.whitener * ((theta[pull_index] - data.nominal[pull_index]) ./ data.pull_scale)) .^ 2)

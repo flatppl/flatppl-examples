@@ -42,6 +42,10 @@ def summed_background(outputs):
     )
 
 
+def period_background(outputs):
+    return np.concatenate([p.data for p in outputs["eventscount.final.background"].walkvalues()])
+
+
 def prepare_inputs(model):
     model.switch_data("real")
     outputs = model.storage["outputs"]
@@ -62,12 +66,15 @@ def prepare_inputs(model):
     # All five backgrounds are fixed spectral templates with affine rate
     # parameters. Their response to a unit shift gives their exact coefficients.
     baseline = summed_background(outputs)
+    periods = period_background(outputs)
     background = [p for p in pulls if p.name.startswith("background.")]
     response = []
+    period_response = []
     for par in background:
         par.value = par.central + par.sigma
         offset = (par.value - par.central) / par.sigma
         response.append((summed_background(outputs) - baseline) / offset)
+        period_response.append((period_background(outputs) - periods) / offset)
         par.value = par.central
 
     edges = outputs["edges.energy_common"].data
@@ -96,12 +103,15 @@ def prepare_inputs(model):
         "whitener": whitener,
         "background": baseline,
         "background_response": np.array(response).T,
+        "period_background": periods,
+        "period_background_response": np.array(period_response).T,
         "edges": edges,
         "iav": iav,
         "iav_diagonal": iav.diagonal(),
         "iav_offdiagonal_sum": iav.sum(axis=0) - iav.diagonal(),
         "scintillator_curves": curves,
         "segment_bin": source_bin + 1,
+        "segment_start": (segment_edges[:-1] - edges[source_bin]) / np.diff(edges)[source_bin],
         "segment_fraction": np.diff(segment_edges) / np.diff(edges)[source_bin],
     }
 

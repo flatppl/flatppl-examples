@@ -18,6 +18,8 @@ reactor_data = load_data("reactor-inputs.json", cartprod(
   baselines = cartpow(reals, [8, 6]),
   thermal_exposure = cartpow(reals, [8, 6]),
   snf_exposure = cartpow(reals, [8, 6]),
+  period_thermal = cartpow(reals, [21, 6]),
+  period_snf = cartpow(reals, [21, 6]),
 ))
 
 % The released fit uses normal ordering, with mass splittings in eV².
@@ -28,6 +30,8 @@ cos2_theta(amplitude) = (1.0 + sqrt(1.0 - amplitude)) / 2.0
 atmospheric(dm32, dm21, c12) =
   (1.0 - c12) .* sin_squared_phase(dm32) + c12 .* sin_squared_phase(dm32 + dm21)
 survival(a13, dm32, dm21, a12) = 1.0 .- a13 .* atmospheric(dm32, dm21, cos2_theta(a12)) .-
+  a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
+effective_survival(a13, dmee, dm21, a12) = 1.0 .- a13 .* sin_squared_phase(dmee) .-
   a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
 
 % Interpolate the log spectrum correction at each integration node.
@@ -57,6 +61,18 @@ integrated_flux(thermal, snf, source, prob) = aggregate(sum, [.ad, .bin],
     snf[.ad, .core] * reactor_data.snf[.core, .bin, .node]))
 
 exposure(weights, v, start) = weights .* addaxes(v[start .+ indicesof0(zeros(6))], 1, 0)
+# Each detector has a single baseline per reactor. Integrate once per
+# baseline, then weight by the individual operating periods.
+integrate(prob, source) = aggregate(sum, [.ad, .core, .bin],
+  prob[.ad, .core, .bin, .node] * source[.core, .bin, .node])
+combine(integral, weights) = aggregate(sum, [.period, .bin],
+  weights[.period, .core] * integral[.period, .core, .bin])
+by_period(prob, source, detector_id, thermal, snf) =
+  combine(integrate(prob, source)[detector_id, :, :], thermal) +
+  combine(integrate(prob, reactor_data.snf)[detector_id, :, :], snf)
+source_spectrum(theta) =
+  reactor_flux(theta, fission_per_mev(fission_fractions(theta), theta[[61, 62, 63, 64]]))
+
 %%%
 Period-summed ideal counts before detector effects, in deposited-energy bins.
 Rows follow AD11, AD12, AD21, AD22, AD31, AD32, AD33, AD34. The parameter
@@ -66,6 +82,6 @@ vector follows the names list in the
 raw_spectra(theta) = integrated_flux(
   exposure(reactor_data.thermal_exposure, theta, 55),
   exposure(reactor_data.snf_exposure, theta, 65),
-  reactor_flux(theta, fission_per_mev(fission_fractions(theta), theta[[61, 62, 63, 64]])),
+  source_spectrum(theta),
   survival(theta[1], theta[2], theta[22], theta[23]),
 )
