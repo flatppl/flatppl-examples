@@ -78,7 +78,8 @@ to one and the 473 systematic shifts to zero. All 639 coordinates remain free.
 Download `likelihood-stxs-xs.json` from the linked resource. Keep the
 observed likelihood, the channel distributions it names and their bin
 counts. FlatPPL reconstructs the constraints from the channel modifiers.
-The output below uses flatppl-rust `9418f2d8` with the `hs3` feature.
+The output below uses [flatppl-rust `12e9601e`](https://github.com/flatppl/flatppl-rust/commit/12e9601e3348ddad3c35144039a4bb0d7b7ad5c1)
+with the `hs3` feature.
 
 ```sh
 jq '
