@@ -102,12 +102,14 @@ The [Julia scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcd
 starts each point from nominal values. BAT searches in normal coordinates
 using L-BFGS-B. For the fresh comparison we tightened its stopping
 criteria and scaled the search directions using the local curvature.
-The best grid point agrees. The mean absolute difference in
-$-2\Delta\log p$ across the grid was 0.000735. The correlation of
-the axes under uniform area inside the 1σ contour was −0.07503 in
-FlatPPL and −0.07507 in the fresh Julia fit. Independent starts
-improved agreement at 1σ but increased the tilt differences at 2σ
-and 3σ. The saved Julia scan records uncommitted source changes.
+The best grid point agrees. In Node.js, the mean absolute difference
+from Julia in $-2\Delta\log p$ was 0.000735 over the 121 points.
+The largest difference was 0.01941. We measured the tilt by the
+correlation of the axes under uniform area inside the 1σ contour.
+We obtained −0.07507 in Julia, −0.07503 in Node.js and −0.07484 in
+Chromium. Independent starts improved agreement at 1σ in Node.js
+but increased the tilt differences at 2σ and 3σ. The saved Julia
+scan records uncommitted source changes.
 %%%
 flatppl_compat = "0.1"
 reactor = load_module("../full/reactor-prediction.flatppl")
