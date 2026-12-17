@@ -73,12 +73,17 @@ $\Delta m^2_{ee}$ of Eq. (2).
 
 ## Playground
 
-Select `Pi_post` and open **Fit…**. Keep **MAP**. Choose **L-BFGS** or
-**Minuit · MIGRAD**. For MIGRAD, set **Strategy** to **Low**
-under **Minuit settings** and keep the default tolerance of 0.1.
-Choose **Profile grid** and click **Fit**. Both grid vectors load
-automatically. The selected optimizer refits all 181 nuisance parameters
-at each point.
+Select `Pi_post` and open **Fit…**. Keep **MAP** and **L-BFGS**.
+Choose **Profile grid** and click **Fit**. The grid vectors and
+`profile_grid_settings` load automatically. The fit uses a tolerance
+of 0.000001 and starts all 181 nuisance parameters at zero at each
+point, as in the Julia scan. If L-BFGS stalls, the viewer retries with
+local curvature, then from the joint fit with both grid coordinates fixed.
+
+Clear **Restart each point from Start** to reuse the joint fit and
+nearby grid fits. This can lead to different local maxima. To compare
+with **Minuit · MIGRAD**, use **Low** strategy and set **Tolerance**
+to 0.0001 under **Minuit settings**.
 
 The diamond marks the best grid point. The table shows
 the continuous fit in the original coordinates. Under **Generated at MAP**,
@@ -86,21 +91,23 @@ read `sin2_2theta13` and `delta_m2_32` in the paper’s units.
 
 ## Numerical comparison
 
-We checked both FlatPPL fits against the
+We compared the profile with the
 [saved Julia scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/experiments/daya_bay/daya_bay_3158days/test_output/test.jld2)
-and a fresh run of `Newtrinos.profile` with an empty cache. Both codes
-evaluated all 484 fitted parameter vectors. At identical parameter values,
-the largest difference in $-2\Delta\log p$ was below $10^{-6}$.
-No fit starts from another scan’s results.
+and a fresh Julia fit. We checked 484 parameter vectors from four
+independent scans. At identical parameter values, the largest difference
+between the two codes in $-2\Delta\log p$ was below $10^{-8}$.
+Neither code uses the other’s fitted values to initialize its search.
 
 The [Julia scan](https://github.com/Newtrinos-org/Newtrinos.jl/blob/54a9eb7b1fcdc9c55cc528146ab944639bcc0098/src/analysis/analysis_tools.jl#L808-L815)
 starts each point from nominal values. BAT searches in normal coordinates
-using L-BFGS-B. Both browser optimizers start each grid point from
-the joint fit or a nearby grid fit. The solvers stop at different nuisance
-values. To check the tilt, we measured the correlation of the two axes
-under uniform area inside the 1σ contour. With the same nuisance values,
-the two models agreed to within $10^{-8}$ in this correlation.
-The saved Julia scan also records uncommitted source changes.
+using L-BFGS-B. For the fresh comparison we tightened its stopping
+criteria and scaled the search directions using the local curvature.
+The best grid point agrees. The mean absolute difference in
+$-2\Delta\log p$ across the grid was 0.000735. The correlation of
+the axes under uniform area inside the 1σ contour was −0.07503 in
+FlatPPL and −0.07507 in the fresh Julia fit. Independent starts
+improved agreement at 1σ but increased the tilt differences at 2σ
+and 3σ. The saved Julia scan records uncommitted source changes.
 %%%
 flatppl_compat = "0.1"
 reactor = load_module("../full/reactor-prediction.flatppl")
@@ -163,6 +170,7 @@ angles = scan_values(0.13, 0.16)
 splittings = scan_values(2.3, 2.8)
 theta13_grid = record(theta13 = angles, sin2_2theta13 = amplitude.(angles))
 delta_m2_31_grid = record(delta_m2_31 = splittings, delta_m2_32 = splitting.(splittings))
+profile_grid_settings = record(tolerance = 1e-6, restart = true)
 
 theta13 ~ Uniform(interval(0.13, 0.16))
 delta_m2_31 ~ Uniform(interval(2.3, 2.8))
