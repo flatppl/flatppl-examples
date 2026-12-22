@@ -1,5 +1,5 @@
 %%%
-# One detector response, four uses
+# One detector response, five uses
 
 The detector measures a true value `truth` and reports a reading `reco`. The resolution is 10. Only
 readings between 0 and 200 enter the sample, so the response must integrate to one on that interval.
