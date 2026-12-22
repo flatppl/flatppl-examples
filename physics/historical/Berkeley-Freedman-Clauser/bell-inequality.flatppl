@@ -4,38 +4,58 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+Do measured coincidence rates violate the bound of local hidden-variable theories? The model infers
+the two coincidence rates that enter Freedman's Bell contrast.
 
-Freedman and Clauser (1972). [Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938). [Freedman's dissertation with tabulated rates](https://escholarship.org/uc/item/2f18n5nk). [2022 Nobel Prize](https://www.nobelprize.org/prizes/physics/2022/summary/)
-
-## Published results
+**Paper.** Freedman and Clauser (1972),
+[Experimental Test of Local Hidden-Variable Theories](https://doi.org/10.1103/PhysRevLett.28.938).
+[Freedman's dissertation with tabulated rates](https://escholarship.org/uc/item/2f18n5nk).
+[2022 Nobel Prize](https://www.nobelprize.org/prizes/physics/2022/summary/).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Normalized coincidence rate at 22.5°, `rate_22_5` | $0.400\pm0.007$ | Dissertation, Table II |
 | Normalized coincidence rate at 67.5°, `rate_67_5` | $0.100\pm0.003$ | Dissertation, Table II |
 | Freedman's Bell contrast, `freedman_delta` | $0.050\pm0.008$ | Article, Eq. (1) and results |
 
-## Bayesian reinterpretation
-
-Use the two reported coincidence rates that enter the Bell contrast. They are normalized to the rate with both polarizers removed. Give the latent rates independent Beta priors and use Gaussian measurement errors for the tabulated estimates. This uses the published marginal errors and neglects any covariance from the shared normalization. The comparison with the local bound of zero uses the experiment's supplementary assumption about detection.
-
-Sample `Pi_post` with NUTS and enable `freedman_delta` under **Generated**.
+**Try it.** Sample `Pi_post` with NUTS and enable `freedman_delta` under **Generated**. The
+comparison with the local bound of zero uses the experiment's supplementary assumption about
+detection.
 %%%
 flatppl_compat = "0.1"
 
-rate_22_5 ~ Beta(2, 2)
-rate_67_5 ~ Beta(2, 2)
-# The measurement errors use the same Table II as the observed rates in L.
+###
+## Model
+
+The latent rates have independent Beta priors. The tabulated estimates have Gaussian measurement
+errors from [Table II](https://escholarship.org/uc/item/2f18n5nk) of Freedman's dissertation. This
+uses the published marginal errors and neglects any covariance from the shared normalization.
+###
+
+rate_22_5 ~ Beta(2, 2)  % Normalized coincidence rate at 22.5°
+rate_67_5 ~ Beta(2, 2)  % Normalized coincidence rate at 67.5°
 measured_22_5 ~ Normal(rate_22_5, 0.007)
 measured_67_5 ~ Normal(rate_67_5, 0.003)
+
+###
+## Posterior
+
+The observed rates at 22.5° and 67.5° come from the same Table II. They are normalized to the rate
+with both polarizers removed.
+###
+
 Pi_prior = lawof(record(rate_22_5 = rate_22_5, rate_67_5 = rate_67_5))
-K_model = kernelof(record(measured_22_5 = measured_22_5, measured_67_5 = measured_67_5), rate_22_5, rate_67_5)
-# The normalized rates at 22.5° and 67.5° come from Table II of Freedman's dissertation.
-# https://escholarship.org/uc/item/2f18n5nk
+K_model = kernelof(
+    record(measured_22_5 = measured_22_5, measured_67_5 = measured_67_5),
+    rate_22_5, rate_67_5,
+)
 L = likelihoodof(K_model, record(measured_22_5 = 0.400, measured_67_5 = 0.100))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Rates at 22.5° and 67.5°
 Pi_post_domain = cartprod(rate_22_5 = interval(0, 1), rate_67_5 = interval(0, 1))
 Pi_post_input = record(rate_22_5 = 0.400, rate_67_5 = 0.100)
 
-freedman_delta = abs(rate_22_5 - rate_67_5) - 0.25
+###
+## Derived quantities
+###
+
+freedman_delta = abs(rate_22_5 - rate_67_5) - 0.25  % Freedman's Bell contrast

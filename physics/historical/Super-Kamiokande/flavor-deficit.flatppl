@@ -4,46 +4,87 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+Are atmospheric muon neutrinos missing? The model fits the ratio of muon-like to electron-like
+events relative to the no-oscillation Monte Carlo expectation.
 
-Fukuda et al. (1998). [Evidence for Oscillation of Atmospheric Neutrinos](https://arxiv.org/abs/hep-ex/9807003). [2015 Nobel Prize](https://www.nobelprize.org/prizes/physics/2015/summary/)
-
-## Published results
+**Paper.** Fukuda et al. (1998),
+[Evidence for Oscillation of Atmospheric Neutrinos](https://arxiv.org/abs/hep-ex/9807003).
+[2015 Nobel Prize](https://www.nobelprize.org/prizes/physics/2015/summary/).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Sub-GeV `sub_gev_double_ratio` | $0.63\pm0.03\;\mathrm{(stat.)}\pm0.05\;\mathrm{(syst.)}$ | Table I |
 | Multi-GeV `multi_gev_double_ratio`, including partially contained events | $0.65\pm0.05\;\mathrm{(stat.)}\pm0.08\;\mathrm{(syst.)}$ | Table I |
 
-## Bayesian reinterpretation
+This fit measures the two integrated flavor deficits. The oscillation-parameter fit requires the
+separate momentum and zenith bins.
 
-Condition on each sample's total count. Use a binomial likelihood with muon-like odds equal to the no-oscillation Monte Carlo odds times the double ratio. Mean-one lognormal factors propagate the quoted fractional systematic errors. This fit measures the two integrated flavor deficits. The oscillation-parameter fit requires the separate momentum and zenith bins.
-
-Sample `Pi_post` with NUTS and enable the double ratios under **Generated**.
+**Try it.** Sample `Pi_post` with NUTS and enable the double ratios under **Generated**.
 %%%
 flatppl_compat = "0.1"
-# Fukuda et al. (1998), Table I. Observed flavor counts, Monte Carlo counts and double-ratio errors.
-# The multi-GeV muon-like sample includes partially contained events. https://arxiv.org/abs/hep-ex/9807003
-electron_data = [1231, 290]
-muon_data = [1158, 230 + 301]
-mc_odds = [1573.6 / 1049.1, (295.7 + 371.6) / 236.0]
-relative_systematic = [0.05 / 0.63, 0.08 / 0.65]
+
+###
+## Data
+
+[Table I](https://arxiv.org/abs/hep-ex/9807003) gives the observed flavor counts, Monte Carlo counts
+and double-ratio errors. Each array lists the sub-GeV sample, then the multi-GeV sample. The
+multi-GeV muon-like sample includes partially contained events.
+###
+
+electron_data = [1231, 290]  % Electron-like events
+muon_data = [1158, 230 + 301]  % Muon-like events
+mc_odds = [1573.6 / 1049.1, (295.7 + 371.6) / 236.0]  % Muon-like odds without oscillation
+relative_systematic = [0.05 / 0.63, 0.08 / 0.65]  % Fractional systematic errors
 log_systematic_sd = sqrt.(log.(1.0 .+ relative_systematic.^2))
 
-log_sub_gev_ratio ~ Normal(0, 0.7)
-log_multi_gev_ratio ~ Normal(0, 0.7)
-mc_shift ~ iid(Normal(0, 1), 2)
+###
+## Priors
+###
+
+log_sub_gev_ratio ~ Normal(0, 0.7)  % Log sub-GeV double ratio
+log_multi_gev_ratio ~ Normal(0, 0.7)  % Log multi-GeV double ratio
+mc_shift ~ iid(Normal(0, 1), 2)  % Standardized systematic shifts
+
+###
+## Model
+
+Condition on each sample's total count. Use a binomial likelihood with muon-like odds equal to the
+no-oscillation Monte Carlo odds times the double ratio. Mean-one lognormal factors propagate the
+quoted fractional systematic errors.
+###
+
 log_double_ratio = [log_sub_gev_ratio, log_multi_gev_ratio]
 mc_correction = exp.(log_systematic_sd .* mc_shift .- 0.5 .* log_systematic_sd.^2)
-muon_odds = exp.(log_double_ratio) .* mc_odds .* mc_correction
+muon_odds = exp.(log_double_ratio) .* mc_odds .* mc_correction  % Expected muon-like odds
 muon_fraction = muon_odds ./ (1.0 .+ muon_odds)
 muon ~ Binomial.(electron_data .+ muon_data, muon_fraction)
-Pi_prior = lawof(record(log_sub_gev_ratio = log_sub_gev_ratio, log_multi_gev_ratio = log_multi_gev_ratio, mc_shift = mc_shift))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    log_sub_gev_ratio = log_sub_gev_ratio,
+    log_multi_gev_ratio = log_multi_gev_ratio,
+    mc_shift = mc_shift,
+))
 K_model = kernelof(record(muon = muon), log_sub_gev_ratio, log_multi_gev_ratio, mc_shift)
 L = likelihoodof(K_model, record(muon = muon_data))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(log_sub_gev_ratio = reals, log_multi_gev_ratio = reals, mc_shift = cartpow(reals, 2))
-Pi_post_input = record(log_sub_gev_ratio = -0.46, log_multi_gev_ratio = -0.43, mc_shift = [0.0, 0.0])
+Pi_post = bayesupdate(L, Pi_prior)  % Log double ratios and shifts
+Pi_post_domain = cartprod(
+    log_sub_gev_ratio = reals,
+    log_multi_gev_ratio = reals,
+    mc_shift = cartpow(reals, 2),
+)
+Pi_post_input = record(
+    log_sub_gev_ratio = -0.46,
+    log_multi_gev_ratio = -0.43,
+    mc_shift = [0.0, 0.0],
+)
 
-sub_gev_double_ratio = exp(log_sub_gev_ratio)
-multi_gev_double_ratio = exp(log_multi_gev_ratio)
+###
+## Derived quantities
+###
+
+sub_gev_double_ratio = exp(log_sub_gev_ratio)  % Sub-GeV double ratio
+multi_gev_double_ratio = exp(log_multi_gev_ratio)  % Multi-GeV double ratio

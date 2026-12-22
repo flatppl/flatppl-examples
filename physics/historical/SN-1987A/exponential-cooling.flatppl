@@ -4,57 +4,73 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Exponential cooling in three detectors
+How hot was the SN 1987A neutrino burst and how fast did it cool? The model fits exponential cooling
+to the events in three detectors.
+
+**Paper.** Loredo and Lamb, [Table IV](https://arxiv.org/pdf/astro-ph/0107260#page=42), reports the
+**joint best fit**.
 
 | Model name | Quantity | Table IV | Best fit here | Posterior mean ± SD |
-| --- | --- | ---: | ---: | ---: |
+| :--- | :--- | ---: | ---: | ---: |
 | `temperature_mev` | Initial temperature (MeV) | 3.81 | 3.71 | 3.58 ± 0.43 |
 | `cooling_time_s` | Luminosity timescale (s) | 4.37 | 4.41 | 5.76 ± 1.57 |
 | `neutrinosphere_radius_km` | Radius (km) | 40.2 | 43.4 | 47.9 ± 18.2 |
 | `binding_energy_1e53_erg` | Binding energy (10⁵³ erg) | 5.02 | 5.37 | 6.44 ± 2.44 |
 
-[Loredo and Lamb, Table IV](https://arxiv.org/pdf/astro-ph/0107260#page=42)
-reports the **joint best fit**. Both fits put all three clock offsets at
-zero. In this reconstruction the log likelihood at the published parameters
-lies 0.025 below its maximum.
+Both fits put all three clock offsets at zero. In this reconstruction the log likelihood at the
+published parameters lies 0.025 below its maximum.
 
-## Posterior comparison
+The posterior averages over the three clock offsets. The marginal curves in
+[Figure 3](https://arxiv.org/pdf/astro-ph/0107260#page=50) give approximate means of 3.68 MeV, 5.69
+s and 43 km by numerical integration. For the radius, we use $R = 10\,\alpha$ km and integrate over
+$\log\alpha$. [Figure 5](https://arxiv.org/pdf/astro-ph/0107260#page=57) shows joint contours for
+radius and energy. Table IV's 5.02 is the energy at the best fit.
 
-The posterior averages over the three clock offsets. The marginal curves
-in [Figure 3](https://arxiv.org/pdf/astro-ph/0107260#page=50) give approximate
-means of 3.68 MeV, 5.69 s and 43 km by numerical integration.
-For the radius, we use R = 10 α km and integrate over log α.
-[Figure 5](https://arxiv.org/pdf/astro-ph/0107260#page=57) shows joint contours
-for radius and energy. Table IV's 5.02 is the energy at the best fit.
+The last column uses four NUTS chains of 1,000 draws each after 1,000 warmup steps per chain (target
+acceptance 0.9, seed 20261211).
 
-The last column uses four NUTS chains of 1,000 draws each after 1,000
-warmup steps per chain (target acceptance 0.9, seed 20261211).
-Radius and energy appear under **Generated** in the posterior table.
-
-## Model
-
-The temperature falls as $T(t) = T_0 \exp[-t/(4\tau)]$. We fit the
-29 events in [Table III](https://arxiv.org/pdf/astro-ph/0107260#page=41)
-using the detector curves in Figure 1 and the event likelihood in Eq. (3.20).
-The model assumes negligible neutrino mass and a distance of 50 kpc.
-Each detector has its own delay from burst onset to the first event.
-
-The priors are uniform in temperature, timescale, amplitude α and the
-three offsets. The temperature, time and offset bounds follow [note 85](https://arxiv.org/pdf/astro-ph/0107260#page=38).
-Here α ranges from 0 to 15, which allows radii up to 150 km.
+**Try it.** Sample `Pi_post` with NUTS. Radius and energy appear under **Generated** in the
+posterior table.
 %%%
 flatppl_compat = "0.1"
-# Shared Kamiokande II, IMB and Baksan events and detector calibration. See the sources beside the load in observations.flatppl.
+
+###
+## Data
+
+We fit the 29 events in [Table III](https://arxiv.org/pdf/astro-ph/0107260#page=41) using the
+detector curves in Figure 1. `observations.flatppl` holds the shared Kamiokande II, IMB and Baksan
+events and detector calibration, with the sources beside the load.
+###
+
 observations = load_module("observations.flatppl")
 
-# Uniform priors in the paper's coordinates. The amplitude range here
-# covers radii up to 150 km at 50 kpc. Offsets follow Table III order.
-temperature_mev ~ Uniform(interval(0.1, 15.0))
-cooling_time_s ~ Uniform(interval(0.1, 30.0))
-alpha ~ Uniform(interval(0.0, 15.0))
-offset_s ~ iid(Uniform(interval(0.0, 3.0)), 3)
+###
+## Priors
 
-event_time = observations.emission_times(offset_s)
+The priors are uniform in temperature, timescale, amplitude α and the three offsets, which are the
+paper's coordinates. The temperature, time and offset bounds follow
+[note 85](https://arxiv.org/pdf/astro-ph/0107260#page=38). Here α ranges from 0 to 15, which allows
+radii up to 150 km at 50 kpc.
+
+Each detector has its own delay from burst onset to the first event. Offsets follow Table III order.
+###
+
+temperature_mev ~ Uniform(interval(0.1, 15.0))  % Initial temperature in MeV
+cooling_time_s ~ Uniform(interval(0.1, 30.0))  % Luminosity timescale in s
+alpha ~ Uniform(interval(0.0, 15.0))  % Amplitude
+offset_s ~ iid(Uniform(interval(0.0, 3.0)), 3)  % Detector clock offsets in s
+
+###
+## Model
+
+The temperature falls as $T(t) = T_0 \exp[-t/(4\tau)]$. The model assumes negligible neutrino mass
+and a distance of 50 kpc.
+
+The event likelihood is Eq. (3.20). Represent the extended point-process likelihood with a fixed
+observation.
+###
+
+event_time = observations.emission_times(offset_s)  % Event times since burst onset
 alpha_squared = alpha^2
 time_inverse_temperature = exp.(observations.time_s ./ (4.0 * cooling_time_s)) ./ temperature_mev
 event_inverse_temperature = exp.(event_time ./ (4.0 * cooling_time_s)) ./ temperature_mev
@@ -64,18 +80,43 @@ time_boltzmann = exp.(time_exponent)
 event_boltzmann = exp.(event_exponent)
 time_spectrum = time_boltzmann ./ (1.0 .+ time_boltzmann)
 event_spectrum = event_boltzmann ./ (1.0 .+ event_boltzmann)
-log_event_score = observations.burst_log_likelihood(alpha_squared .* time_spectrum, alpha_squared .* event_spectrum)
-# Represent the extended point-process likelihood with a fixed observation.
+log_event_score = observations.burst_log_likelihood(
+    alpha_squared .* time_spectrum,
+    alpha_squared .* event_spectrum,
+)  % Log likelihood of the burst
 score_observation = logweighted(log_event_score, Dirac(0))
-Pi_prior = lawof(record(temperature_mev = temperature_mev, cooling_time_s = cooling_time_s,
-  alpha = alpha, offset_s = offset_s))
-L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, alpha, offset_s), 0)
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(temperature_mev = interval(0.1, 15.0),
-  cooling_time_s = interval(0.1, 30.0), alpha = interval(0.0, 15.0),
-  offset_s = cartpow(interval(0.0, 3.0), 3))
-Pi_post_input = record(temperature_mev = 4.0, cooling_time_s = 4.0, alpha = 4.0, offset_s = fill(0.1, 3))
 
-# At 50 kpc, Eq. (4.15) gives R = 10 α km.
-neutrinosphere_radius_km = 10.0 * alpha
-binding_energy_1e53_erg = 3.39e-4 * alpha_squared * temperature_mev^4 * cooling_time_s
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    temperature_mev = temperature_mev,
+    cooling_time_s = cooling_time_s,
+    alpha = alpha,
+    offset_s = offset_s,
+))
+L = likelihoodof(functionof(score_observation, temperature_mev, cooling_time_s, alpha, offset_s), 0)
+Pi_post = bayesupdate(L, Pi_prior)  % Temperature, timescale and offsets
+Pi_post_domain = cartprod(
+    temperature_mev = interval(0.1, 15.0),
+    cooling_time_s = interval(0.1, 30.0),
+    alpha = interval(0.0, 15.0),
+    offset_s = cartpow(interval(0.0, 3.0), 3),
+)
+Pi_post_input = record(
+    temperature_mev = 4.0,
+    cooling_time_s = 4.0,
+    alpha = 4.0,
+    offset_s = fill(0.1, 3),
+)
+
+###
+## Derived quantities
+
+At 50 kpc, Eq. (4.15) gives $R = 10\,\alpha$ km.
+###
+
+neutrinosphere_radius_km = 10.0 * alpha  % Neutrinosphere radius in km
+binding_energy_1e53_erg =
+    3.39e-4 * alpha_squared * temperature_mev^4 * cooling_time_s  % Binding energy in 10⁵³ erg

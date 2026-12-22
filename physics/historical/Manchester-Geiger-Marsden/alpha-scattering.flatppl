@@ -4,59 +4,88 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How does the rate of scattered α particles depend on angle? The model fits a power of
+$1/\sin(\theta/2)$ that silver and gold foils share.
 
-Geiger and Marsden (1913). [The Laws of Deflexion of α Particles Through Large Angles](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf).
-
-## Published results
+**Paper.** Geiger and Marsden (1913),
+[The Laws of Deflexion of α Particles Through Large Angles](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Angular exponent, `scattering_exponent` | About 4 | Table II and p. 611 |
 
-## Bayesian reinterpretation
-
-1. Use angles of 45° and above from the first silver and gold series in
-   columns I, III and V. This puts the fitted angles at least three times
-   the stated wide-beam radius. The paper describes additional geometric
-   corrections and systematic deviations at smaller angles.
-   [pp. 609–611](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=6)
-2. Model the reported corrected rates on the log scale. Give each foil its
-   own normalization, and share the exponent of $1/\sin(\theta/2)$.
-   Use the angles to calculate the predictor. Columns II, IV and VI show
-   comparisons with the fixed exponent and serve as benchmarks.
-   [Table II](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=7)
-3. Fit a common residual scatter under a Gaussian log-rate likelihood.
-   This is our model for the corrected rates, whose original counting
-   exposures and joint errors are unavailable in Table II.
-
-## Playground
-
-Sample `Pi_post` with NUTS and read `scattering_exponent` in **Table**.
+**Try it.** Sample `Pi_post` with NUTS and read `scattering_exponent` in **Table**.
 %%%
 flatppl_compat = "0.1"
 
-# Geiger and Marsden (1913), Table II, columns I, III and V. Angles of at least 45° and corrected rates for silver and gold.
-# https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=7
-angle_deg = [150.0, 135.0, 120.0, 105.0, 75.0, 60.0, 45.0]
-log_silver_data = log.([22.2, 27.4, 33.0, 47.3, 136.0, 320.0, 989.0])
-log_gold_data = log.([33.1, 43.0, 51.9, 69.5, 211.0, 477.0, 1435.0])
-log_inverse_sine = -log.(sin.(angle_deg .* (pi / 360.0)))
+###
+## Data
 
-scattering_exponent ~ Normal(0, 8)
-silver_log_rate ~ Normal(0, 6)
-gold_log_rate ~ Normal(0, 6)
-log_rate_scatter ~ Exponential(2)
-log_silver ~ Normal.(silver_log_rate .+ scattering_exponent .* log_inverse_sine, log_rate_scatter)
+[Table II](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=7),
+columns I, III and V, gives the angles and the corrected rates for silver and gold. Columns II, IV
+and VI show comparisons with the fixed exponent and serve as benchmarks.
+
+Use angles of 45° and above from the first silver and gold series. This puts the fitted angles at
+least three times the stated wide-beam radius. The paper describes additional geometric corrections
+and systematic deviations at smaller angles
+([pp. 609–611](https://grundpraktikum.physik.uni-saarland.de/gpalt/Anleitungen/Ergaenzungen/J1_Papers/Rutherford%20-%20Geiger_Marsden.pdf#page=6)).
+###
+
+angle_deg = [150.0, 135.0, 120.0, 105.0, 75.0, 60.0, 45.0]  % Scattering angle in degrees
+log_silver_data = log.([22.2, 27.4, 33.0, 47.3, 136.0, 320.0, 989.0])  % Log corrected rate, silver
+log_gold_data = log.([33.1, 43.0, 51.9, 69.5, 211.0, 477.0, 1435.0])  % Log corrected rate, gold
+log_inverse_sine = -log.(sin.(angle_deg .* (pi / 360.0)))  % Predictor
+
+###
+## Priors
+
+Each foil has its own normalization. The exponent is shared.
+###
+
+scattering_exponent ~ Normal(0, 8)  % Shared angular exponent
+silver_log_rate ~ Normal(0, 6)  % Silver normalization
+gold_log_rate ~ Normal(0, 6)  % Gold normalization
+log_rate_scatter ~ Exponential(2)  % Common residual scatter
+
+###
+## Model
+
+Model the reported corrected rates on the log scale with a common residual scatter and a Gaussian
+likelihood. This is our model for the corrected rates, whose original counting exposures and joint
+errors are unavailable in Table II.
+###
+
+log_silver ~ Normal.(
+    silver_log_rate .+ scattering_exponent .* log_inverse_sine,
+    log_rate_scatter,
+)
 log_gold ~ Normal.(gold_log_rate .+ scattering_exponent .* log_inverse_sine, log_rate_scatter)
 
-Pi_prior = lawof(record(scattering_exponent = scattering_exponent, silver_log_rate = silver_log_rate,
-  gold_log_rate = gold_log_rate, log_rate_scatter = log_rate_scatter))
-K_model = kernelof(record(log_silver = log_silver, log_gold = log_gold),
-  scattering_exponent, silver_log_rate, gold_log_rate, log_rate_scatter)
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    scattering_exponent = scattering_exponent,
+    silver_log_rate = silver_log_rate,
+    gold_log_rate = gold_log_rate,
+    log_rate_scatter = log_rate_scatter,
+))
+K_model = kernelof(
+    record(log_silver = log_silver, log_gold = log_gold),
+    scattering_exponent, silver_log_rate, gold_log_rate, log_rate_scatter,
+)
 L = likelihoodof(K_model, record(log_silver = log_silver_data, log_gold = log_gold_data))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(scattering_exponent = reals, silver_log_rate = reals,
-  gold_log_rate = reals, log_rate_scatter = posreals)
-Pi_post_input = record(scattering_exponent = 3.0, silver_log_rate = 3.0,
-  gold_log_rate = 3.0, log_rate_scatter = 0.3)
+Pi_post = bayesupdate(L, Pi_prior)  % Exponent, normalizations and scatter
+Pi_post_domain = cartprod(
+    scattering_exponent = reals,
+    silver_log_rate = reals,
+    gold_log_rate = reals,
+    log_rate_scatter = posreals,
+)
+Pi_post_input = record(
+    scattering_exponent = 3.0,
+    silver_log_rate = 3.0,
+    gold_log_rate = 3.0,
+    log_rate_scatter = 0.3,
+)
