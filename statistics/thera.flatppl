@@ -1,60 +1,93 @@
 %%%
 # Dating the last olive ring before the Thera eruption
 
-Four samples span 72 putative annual rings of a buried branch.
-[Van der Plicht et al. (2020), p. 1106](https://doi.org/10.1017/RDC.2020.22)
-report a 95.4% interval for the last ring under each calibration curve.
+When did the last ring of a buried olive branch grow? Four samples span 72 putative annual rings of
+the branch. The paper reports a 95.4% interval for the last ring under each calibration curve.
 
-Sample `Pi_post`. Average `mass13` and `mass20` over draws to find how much
-probability each fit assigns to its published interval. Average
-`mean_bce13` and `mean_bce20` to estimate the dates in years BCE.
+**Paper.** [Van der Plicht et al. (2020), p. 1106](https://doi.org/10.1017/RDC.2020.22).
 
 | Curve | Published interval (BCE) | Probability here | Posterior mean here (BCE) |
 | --- | --- | --- | --- |
 | IntCal13 | 1625–1604 | `mass13` ≈ 0.960 | `mean_bce13` ≈ 1615.23 |
 | IntCal20 | 1617–1578 | `mass20` ≈ 0.984 | `mean_bce20` ≈ 1600.79 |
 
-These references integrate the Gaussian calibration errors analytically
-and sum over years. A uniform prior covers 1450–1750 BCE. The fit assumes
-annual growth and no missing outer rings. It averages the curve within
-each block and treats errors in different blocks as independent.
+These references integrate the Gaussian calibration errors analytically and sum over years.
+
+**Try it.** Sample `Pi_post`. Average `mass13` and `mass20` over draws to find how much probability
+each fit assigns to its published interval. Average `mean_bce13` and `mean_bce20` to estimate the
+dates in years BCE.
 %%%
 flatppl_compat = "0.1"
 
-# Friedrich et al. (2006), as tabulated in https://doi.org/10.1017/RDC.2020.22.
-# Inner to outer blocks span rings 1–13, 14–37, 38–59 and 60–72.
-wood = table(age = [3383, 3372, 3349, 3331], error = [11, 12, 12, 10])
+###
+## Data
 
-# https://intcal.org/curves/intcal13.14c and https://intcal.org/curves/intcal20.14c
-# For ring r use cal BP = BCE + 1949 + 72 - r. Interpolate linearly.
-# Average ages and standard errors within a block (shared error within it).
+The measurements are from Friedrich et al. (2006), as tabulated in [Van der Plicht et
+al.](https://doi.org/10.1017/RDC.2020.22). Inner to outer blocks span rings 1–13, 14–37, 38–59 and
+60–72.
+###
+
+wood = table(
+    age = [3383, 3372, 3349, 3331],
+    error = [11, 12, 12, 10],
+)  % Radiocarbon ages and errors
+
+###
+## Calibration curves
+
+The curves are [IntCal13](https://intcal.org/curves/intcal13.14c) and
+[IntCal20](https://intcal.org/curves/intcal20.14c). For ring $r$ use
+$\text{cal BP} = \text{BCE} + 1949 + 72 - r$. Interpolate linearly. Average ages and standard errors
+within a block (shared error within it).
+
+The fit assumes annual growth and no missing outer rings. It averages the curve within each block
+and treats errors in different blocks as independent.
+###
+
 years = 301
 blocks = cartpow(reals, [years, 4])
-curves = load_data("data/thera.json", cartprod(year = cartpow(posintegers, years),
-    age13 = blocks, sd13 = blocks, age20 = blocks, sd20 = blocks))
+curves = load_data("data/thera.json", cartprod(
+    year = cartpow(posintegers, years),
+    age13 = blocks, sd13 = blocks,
+    age20 = blocks, sd20 = blocks,
+))  % Block averages for each last-ring year
 
-# Integrate the discrete year out of each likelihood. Conditional on the
-# four calibration errors the lab measurements are independent Normals.
-z13 ~ iid(Normal(0, 1), 4)
-z20 ~ iid(Normal(0, 1), 4)
+###
+## Likelihood
+
+A uniform prior covers 1450–1750 BCE. Integrate the discrete year out of each likelihood.
+Conditional on the four calibration errors the lab measurements are independent Normals.
+###
+
+z13 ~ iid(Normal(0, 1), 4)  % Standardized IntCal13 errors
+z20 ~ iid(Normal(0, 1), 4)  % Standardized IntCal20 errors
 row(x) = addaxes(x, 1, 0)
-log_year(age, sd, z) = -0.5 .* (((age .+ sd .* row(z) .- row(wood.age)) ./ row(wood.error)) .^ 2) * ones(4)
+log_year(age, sd, z) =
+    -0.5 .* (((age .+ sd .* row(z) .- row(wood.age)) ./ row(wood.error)) .^ 2) * ones(4)
 fit13 = log_year(curves.age13, curves.sd13, z13)
 fit20 = log_year(curves.age20, curves.sd20, z20)
 observation = logweighted(logsumexp(fit13) + logsumexp(fit20), Dirac(0))
 
-Pi_prior = lawof((z13 = z13, z20 = z20))
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(z13 = z13, z20 = z20))
 L = likelihoodof(functionof(observation, z13, z20), 0)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Calibration errors for both curves
 Pi_post_domain = cartprod(z13 = cartpow(reals, 4), z20 = cartpow(reals, 4))
-Pi_post_input = (z13 = zeros(4), z20 = zeros(4))
+Pi_post_input = record(z13 = zeros(4), z20 = zeros(4))
 
-probability13 = softmax(fit13)
-probability20 = softmax(fit20)
-mean_bce13 = sum(curves.year .* probability13)
-mean_bce20 = sum(curves.year .* probability20)
+###
+## Date of the last ring
 
-# Sum the mass of all calendar years in each published interval, including both endpoints.
+Sum the mass of all calendar years in each published interval, including both endpoints.
+###
+
+probability13 = softmax(fit13)  % Probability of each year, IntCal13
+probability20 = softmax(fit20)  % Probability of each year, IntCal20
+mean_bce13 = sum(curves.year .* probability13)  % Mean year BCE, IntCal13
+mean_bce20 = sum(curves.year .* probability20)  % Mean year BCE, IntCal20
 in_window(lo, hi) = (lo .<= curves.year) .&& (curves.year .<= hi)
-mass13 = sum(ifelse.(in_window(1604, 1625), probability13, 0.0))
-mass20 = sum(ifelse.(in_window(1578, 1617), probability20, 0.0))
+mass13 = sum(ifelse.(in_window(1604, 1625), probability13, 0.0))  % In the published interval
+mass20 = sum(ifelse.(in_window(1578, 1617), probability20, 0.0))  % In the published interval

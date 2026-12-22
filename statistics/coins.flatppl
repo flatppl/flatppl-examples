@@ -1,56 +1,88 @@
 %%%
 # Does a flipped coin land on the side it started on?
 
-[Bartoš et al. (2025), Figures 1 and 2](https://doi.org/10.1080/01621459.2025.2516210)
-recorded 178,079 same-side landings in 350,757 flips. The raw fraction
-is 0.5077. A person who flips more often has more influence on that fraction.
+The study recorded 178,079 same-side landings in 350,757 flips. The raw fraction is 0.5077. A person
+who flips more often has more influence on that fraction. The hierarchical fit separates a person's
+tendency to repeat the starting face from a coin's tendency to land heads.
 
-The hierarchical fit separates a person's tendency to repeat the starting
-face from a coin's tendency to land heads. A heads start adds the first
-effect to the log odds of heads. A tails start subtracts it.
-
-Sample `Pi_post`. Compare posterior means and central 95% intervals at
-zero person and coin effects. The two spreads use the log odds scale.
+**Paper.** [Bartoš et al. (2025), Figures 1 and 2](https://doi.org/10.1080/01621459.2025.2516210).
 
 | Variable | Probability | Published estimate | 95% interval |
 | --- | --- | ---: | ---: |
 | `same_side` | Repeat the starting face with a neutral coin | 0.5098 | 0.5050–0.5147 |
 | `heads` | Land heads with no starting-face effect | 0.5005 | 0.4986–0.5026 |
+
+**Try it.** Sample `Pi_post`. Compare posterior means and central 95% intervals at zero person and
+coin effects.
 %%%
 flatppl_compat = "0.1"
 
-# https://osf.io/524zt/ (data_agg.csv). Replace person and coin labels
-# with integer indices. Each row retains both sets of starting-face totals.
+###
+## Data
+
+The counts come from `data_agg.csv` in the [data repository](https://osf.io/524zt/). Replace person
+and coin labels with integer indices. Each row retains both sets of starting-face totals.
+###
+
 N = 211
 people = 48
 coins = 44
 column = cartpow(nonnegintegers, N)
 flips = table(load_data("data/coins.json", cartprod(
-    person = cartpow(posintegers, N), coin = cartpow(posintegers, N),
-    start_heads = column, start_tails = column, heads_heads = column, tails_heads = column)))
+    person = cartpow(posintegers, N),
+    coin = cartpow(posintegers, N),
+    start_heads = column, start_tails = column,
+    heads_heads = column, tails_heads = column,
+)))  % Flips and heads by starting face
 
-# Estimation priors from https://osf.io/fx9jk/ and model https://osf.io/meugv/.
-same_side ~ Beta(312, 312)
-heads ~ Beta(312, 312)
+###
+## Priors
+
+These are the [estimation priors](https://osf.io/fx9jk/) for the published
+[model](https://osf.io/meugv/). The two spreads use the log odds scale.
+###
+
+same_side ~ Beta(312, 312)  % Probability of repeating the starting face
+heads ~ Beta(312, 312)  % Probability of heads
 spread = normalize(truncate(Normal(0, 0.04), interval(0, inf)))
-person_sd ~ spread
-coin_sd ~ spread
+person_sd ~ spread  % Spread between people, in log odds
+coin_sd ~ spread  % Spread between coins, in log odds
 person_z ~ iid(Normal(0, 1), people)
 coin_z ~ iid(Normal(0, 1), coins)
+
+###
+## Model
+
+A heads start adds the repeat effect to the log odds of heads. A tails start subtracts it.
+###
 
 repeat_effect = logit(same_side) .+ person_sd .* person_z[flips.person]
 head_effect = logit(heads) .+ coin_sd .* coin_z[flips.coin]
 heads_heads ~ Binomial.(flips.start_heads, invlogit.(head_effect .+ repeat_effect))
 tails_heads ~ Binomial.(flips.start_tails, invlogit.(head_effect .- repeat_effect))
 
-Pi_prior = lawof((same_side = same_side, heads = heads, person_sd = person_sd,
-                  coin_sd = coin_sd, person_z = person_z, coin_z = coin_z))
-K_model = kernelof((heads_heads = heads_heads, tails_heads = tails_heads),
-                   same_side, heads, person_sd, coin_sd, person_z, coin_z)
-L = likelihoodof(K_model, (heads_heads = flips.heads_heads, tails_heads = flips.tails_heads))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(same_side = unitinterval, heads = unitinterval,
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    same_side = same_side, heads = heads,
+    person_sd = person_sd, coin_sd = coin_sd,
+    person_z = person_z, coin_z = coin_z,
+))
+K_model = kernelof(
+    record(heads_heads = heads_heads, tails_heads = tails_heads),
+    same_side, heads, person_sd, coin_sd, person_z, coin_z,
+)
+L = likelihoodof(K_model, record(heads_heads = flips.heads_heads, tails_heads = flips.tails_heads))
+Pi_post = bayesupdate(L, Pi_prior)  % Same-side and heads probabilities
+Pi_post_domain = cartprod(
+    same_side = unitinterval, heads = unitinterval,
     person_sd = posreals, coin_sd = posreals,
-    person_z = cartpow(reals, people), coin_z = cartpow(reals, coins))
-Pi_post_input = (same_side = 0.51, heads = 0.5, person_sd = 0.05, coin_sd = 0.02,
-                 person_z = zeros(people), coin_z = zeros(coins))
+    person_z = cartpow(reals, people), coin_z = cartpow(reals, coins),
+)
+Pi_post_input = record(
+    same_side = 0.51, heads = 0.5,
+    person_sd = 0.05, coin_sd = 0.02,
+    person_z = zeros(people), coin_z = zeros(coins),
+)

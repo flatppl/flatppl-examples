@@ -1,51 +1,80 @@
 %%%
 # Gene expression with the horseshoe
 
-[Bhadra et al., §6, Table 3](https://arxiv.org/pdf/1502.00560#page=20)
-compare 6,033 genes across 52 tumour and 50 control samples. A two-sample
-$t$ statistic for each gene becomes a standard Normal score under the null.
+Which genes differ between tumour and control samples? The paper compares 6,033 genes across 52
+tumour and 50 control samples. A two-sample $t$ statistic for each gene becomes a standard Normal
+score under the null. Each gene has its own half-Cauchy scale.
 
-Each gene has its own half-Cauchy scale.
-Sample the global scale and average `top_effect` across draws.
-Its ten entries follow Table 3 of the preprint. For gene 610, the first
-entry, this fit gives a posterior mean of 4.85 (SD 1.06). The table gives
-5.12 on the same Normal score scale.
+**Paper.** [Bhadra et al., §6, Table 3](https://arxiv.org/pdf/1502.00560#page=20).
 
-Integrating out each effect and its scale leaves just one parameter.
-A fixed grid on the log scale approximates the scale integral.
+**Try it.** Sample the global scale with `Pi_post` and average `top_effect` across draws. Its ten
+entries follow Table 3 of the preprint. For gene 610, the first entry, this fit gives a posterior
+mean of 4.85 (SD 1.06). The table gives 5.12 on the same Normal score scale.
 %%%
 flatppl_compat = "0.1"
 
-# Singh et al. (2002), z scores from https://hastie.su.domains/CASI_files/DATA/prostz.txt
-# The ten indices in top refer to the original row numbers.
+###
+## Data
+
+The $z$ scores for Singh et al. (2002) come from
+[prostz.txt](https://hastie.su.domains/CASI_files/DATA/prostz.txt). The ten indices in `top` refer
+to the original row numbers.
+###
+
 data = load_data("data/prostate.json", cartprod(
-    z = cartpow(reals, 6033), top = cartpow(posintegers, 10)))
+    z = cartpow(reals, 6033),
+    top = cartpow(posintegers, 10),
+))
 N = lengthof(data.z)
-tau ~ normalize(truncate(Cauchy(0, 1), interval(0, inf)))
 
-# Let s be the prior SD of a gene effect. For x = log(s / tau),
-# the log half-Cauchy density is proportional to 1 / cosh(x).
-log_s = 0.5 .* indicesof0(zeros(97)) .- 28.0
+###
+## Priors
+
+Integrating out each effect and its scale leaves just one parameter. A fixed grid on the log scale
+approximates the scale integral.
+
+Let $s$ be the prior SD of a gene effect. For $x = \log(s / \tau)$, the log half-Cauchy density is
+proportional to $1 / \cosh(x)$.
+###
+
+tau ~ normalize(truncate(Cauchy(0, 1), interval(0, inf)))  % Global scale
+log_s = 0.5 .* indicesof0(zeros(97)) .- 28.0  % Grid of log prior SDs
 mass = 1 ./ cosh.(log_s .- log(tau))
-weights = mass ./ sum(mass)
+weights = mass ./ sum(mass)  % Prior weight of each grid point
 
-# After integrating over the effect, z has variance 1 + s².
-# Each column gives its density relative to the standard Normal.
+###
+## Likelihood
+
+After integrating over the effect, $z$ has variance $1 + s^2$. Each column gives its density
+relative to the standard Normal.
+###
+
 shrinkage = invlogit.(2 .* log_s)
 noise_fraction = invlogit.(-2 .* log_s)
-ratio(z) = exp.((0.5 .* z .^ 2) * transpose(shrinkage) .+
-    ones(lengthof(z)) * transpose(0.5 .* log.(noise_fraction)))
+ratio(z) = exp.(
+    (0.5 .* z .^ 2) * transpose(shrinkage) .+
+    ones(lengthof(z)) * transpose(0.5 .* log.(noise_fraction))
+)
 log_ratio(z, w) = sum(log.(ratio(z) * w))
 scores = logweighted(log_ratio, iid(Normal(0, 1), N), weights)
 
-Pi_prior = lawof((tau = tau))
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(tau = tau))
 K_model = functionof(scores, tau)
 L = likelihoodof(K_model, data.z)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Global scale given all scores
 Pi_post_domain = cartprod(tau = posreals)
-Pi_post_input = (tau = 0.01)
+Pi_post_input = record(tau = 0.01)
 
-# Given s, the posterior mean is z times s² / (1 + s²).
+###
+## Top genes
+
+Given $s$, the posterior mean is $z$ times $s^2 / (1 + s^2)$.
+###
+
 top_z = get(data.z, data.top)
 top_ratio = ratio(top_z)
-top_effect = top_z .* (top_ratio * (weights .* shrinkage)) ./ (top_ratio * weights)
+top_effect = top_z .* (top_ratio * (weights .* shrinkage)) ./ (top_ratio * weights)  % Mean effects

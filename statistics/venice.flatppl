@@ -1,14 +1,10 @@
 %%%
 # How high can the water rise in Venice?
 
-The tide gauge recorded 194 cm in 1966. Following
-[Smith (1986)](https://doi.org/10.1016/0022-1694(86)90004-1), compare
-annual maxima with all 506 high water levels from 1931 to 1981.
-The Gumbel location changes linearly and the scale stays constant.
+The tide gauge recorded 194 cm in 1966. Compare annual maxima with all 506 high water levels from
+1931 to 1981. The Gumbel location changes linearly and the scale stays constant.
 
-Sample `Pi_post`. Compare posterior means with maximum likelihood fits
-to the same data. The 100-year level has a 1% annual chance of exceedance
-at the 1981 location.
+**Paper.** The comparison follows [Smith (1986)](https://doi.org/10.1016/0022-1694(86)90004-1).
 
 | Variable | Quantity | Likelihood estimate ± SE | Posterior mean (95% interval) |
 | --- | --- | ---: | ---: |
@@ -17,41 +13,78 @@ at the 1981 location.
 | `peak_level` | Maxima, 100-year level in cm | 192.2 ± 8.8 | 194.0 (177.7–213.3) |
 | `block_level` | All ranks, 100-year level in cm | 189.9 ± 3.8 | 190.2 (183.1–198.1) |
 
-The likelihood estimates use separate numerical fits and the observed
-information. [Yee, §2.5.3, fit2](https://www.stat.auckland.ac.nz/~yee/VGAM/doc/Extremes.pdf#page=13)
-reports the all-ranks slope as 0.48281 cm per year. The posterior summaries
-use four NUTS chains with 2,000 retained draws each and seed 1. Both fits
-reuse the maxima, so compare the marginal intervals separately.
+The likelihood estimates use separate numerical fits and the observed information. [Yee, §2.5.3,
+fit2](https://www.stat.auckland.ac.nz/~yee/VGAM/doc/Extremes.pdf#page=13) reports the all-ranks
+slope as 0.48281 cm per year. The posterior summaries use four NUTS chains with 2,000 retained draws
+each and seed 1.
+
+**Try it.** Sample `Pi_post`. Compare posterior means with maximum likelihood fits to the same data.
+Both fits reuse the maxima, so compare the marginal intervals separately.
 %%%
 flatppl_compat = "0.1"
 
-# evd::venice, in cm. Retain the maximum and the sufficient statistics
-# for each block. In 1935 only six ranks are available.
-# https://search.r-project.org/CRAN/refmans/evd/html/venice.html
+###
+## Data
+
+The levels are [`evd::venice`](https://search.r-project.org/CRAN/refmans/evd/html/venice.html), in
+cm. Retain the maximum and the sufficient statistics for each block. In 1935 only six ranks are
+available.
+###
+
 column = cartpow(posintegers, 51)
 floods = table(load_data("data/venice.json", cartprod(
-    year = column, r = column, highest = column, lowest = column, total = column)))
-decade = (floods.year .- 1956) ./ 10
+    year = column,
+    r = column,
+    highest = column, lowest = column, total = column,
+)))  % Annual summaries, levels in cm
+decade = (floods.year .- 1956) ./ 10  % Decades since 1956
 
-# For descending observations the joint log density has just one
-# exponential term, at the lowest retained level.
-block(r, total, low, mu, s) = -r .* log(s) .- (total .- r .* mu) ./ s .- exp.((mu .- low) ./ s)
-centre ~ iid(Normal(110, 30), 2)
-trend ~ iid(Normal(0, 10), 2)
+###
+## Block likelihood
+
+For descending observations the joint log density has just one exponential term, at the lowest
+retained level.
+###
+
+block(r, total, low, mu, s) =
+    -r .* log(s) .- (total .- r .* mu) ./ s .- exp.((mu .- low) ./ s)
+
+###
+## Model
+
+The first entry of each parameter fits the maxima. The second fits all ranks.
+###
+
+centre ~ iid(Normal(110, 30), 2)  % Location in 1956, in cm
+trend ~ iid(Normal(0, 10), 2)  % Change in location, in cm per decade
 log_scale ~ iid(Normal(log(12), 0.6), 2)
-scale = exp.(log_scale)
+scale = exp.(log_scale)  % Gumbel scale in cm
 location(a, b) = a .+ b .* decade
-peaks = block(1, floods.highest, floods.highest, location(centre[1], trend[1]), scale[1])
-blocks = block(floods.r, floods.total, floods.lowest, location(centre[2], trend[2]), scale[2])
-
+peaks = block(
+    1, floods.highest, floods.highest, location(centre[1], trend[1]), scale[1],
+)  % Annual maxima
+blocks = block(
+    floods.r, floods.total, floods.lowest, location(centre[2], trend[2]), scale[2],
+)  % All ranks
 observation = logweighted(sum(peaks) + sum(blocks), Dirac(0))
-Pi_prior = lawof((centre = centre, trend = trend, log_scale = log_scale))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(centre = centre, trend = trend, log_scale = log_scale))
 L = likelihoodof(functionof(observation, centre, trend, log_scale), 0)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Location, trend and scale of both fits
 pair = cartpow(reals, 2)
 Pi_post_domain = cartprod(centre = pair, trend = pair, log_scale = pair)
-Pi_post_input = (centre = [110.0, 110.0], trend = [2.0, 2.0], log_scale = [2.5, 2.5])
+Pi_post_input = record(centre = [110.0, 110.0], trend = [2.0, 2.0], log_scale = [2.5, 2.5])
+
+###
+## Return levels
+
+The 100-year level has a 1% annual chance of exceedance at the 1981 location.
+###
 
 levels = centre .+ 2.5 .* trend .- log(-log(0.99)) .* scale
-peak_level = levels[1]
-block_level = levels[2]
+peak_level = levels[1]  % 100-year level from the maxima, in cm
+block_level = levels[2]  % 100-year level from all ranks, in cm
