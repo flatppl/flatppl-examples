@@ -1,0 +1,480 @@
+%%%
+# Can one sensor separate light and phonons in COSINUS?
+
+**Preliminary.** This first pass tests FlatPPL’s capabilities on three
+traces from Figure 5. We reproduce the pulse dynamics under the assumptions
+below. The public data limit the fit. This example does not reproduce the
+full COSINUS analysis or the particle discrimination study in Figure 6.
+
+**Source.** COSINUS Collaboration, G. Angloher et al. (2026),
+[Pulse Shape Model for a Light Enhanced Phonon Detector](https://arxiv.org/abs/2610.28161v1).
+
+**Model.** We use the three-component, light-enhanced pulse model in
+[Eq. 4.11](https://arxiv.org/pdf/2610.28161#page=10). The NaI absorber,
+carrier and transition-edge sensor (TES) exchange heat. We assume only
+the TES couples directly to the bath. Both scintillation
+light absorbed in the carrier and phonons from the absorber heat the TES.
+Can the voltage alone tell us how much each contributes?
+
+**Scope.** We extracted the blue measurement paths from the
+[Figure 5 PDFs](https://arxiv.org/src/2610.28161v1). The archive lacks
+the original waveforms and numerical BAT priors. We use our own priors
+and noise models. All three noise models give a lower median neutron
+peak than the published curve. Its maximum at 163.783 ms lies in a gap
+between measurements at 163.70 and 163.82 ms. We leave the gap empty.
+We infer onset from the trace. Published fits serve only for comparison.
+
+**Published results.** [Table 3](https://arxiv.org/pdf/2610.28161#page=14)
+and [Table 4](https://arxiv.org/pdf/2610.28161#page=20) give global posterior
+modes and posterior standard deviations. The peak voltages below are
+approximate readings of the total model curves in Fig. 5.
+
+| Quantity | NaIce2 | NaIce6 e⁻/γ | NaIce6 neutron |
+| :--- | ---: | ---: | ---: |
+| `peak_mv` (mV), Fig. 5 | ≈0.255 | ≈0.437 | ≈0.0296 |
+| `peak_ratio` (light / absorber) | 83.7 ± 0.9 | 2.97 ± 0.02 | 1.7 ± 0.3 |
+| `scintillation_pct` (%) | 17.2 ± 0.2 | 2.3 ± 0.2 | 2.1 ± 0.7 |
+| `onset_ms` | 83.184 ± 0.004 | 163.790 ± 0.002 | 163.67 ± 0.03 |
+| `tau_n_ms` | 2960 ± 40 | 2960 ± 60 | 2940 ± 70 |
+| `tau_light_ms` | 0.038 ± 0.004 | 0.023 ± 0.003 | 0.04 ± 0.01 |
+| `energy_mv` (voltage proxy) | 12.9 ± 0.5 | 2100 ± 100 | 240 ± 30 |
+| `epsilon` | 0.016 ± 0.003 | 0.003 ± 0.002 | 0.005 ± 0.002 |
+| `eta` | 0.985 ± 0.003 | 0.86 ± 0.04 | 0.8 ± 0.1 |
+| `xi` | 0.015 ± 0.002 | 0.011 ± 0.001 | 0.008 ± 0.004 |
+
+The remaining entries of [Table 4](https://arxiv.org/pdf/2610.28161#page=20)
+use mV/ms for the drives, ms⁻¹ for the thermal rates and ms for lifetimes.
+
+| Quantity | NaIce2 | NaIce6 e⁻/γ | NaIce6 neutron |
+| :--- | ---: | ---: | ---: |
+| `a1` | 0.92 ± 0.07 | 23 ± 2 | 1.0 ± 0.5 |
+| `a2` | 39 ± 4 | 200 ± 40 | 22 ± 4 |
+| `b1` | (5.9 ± 0.9) × 10⁻⁵ | 0.002 ± 0.001 | 0.0003 ± 0.0001 |
+| `b2` | 0.0024 ± 0.0002 | 0.05 ± 0.01 | 0.008 ± 0.006 |
+| `b3` | (7 ± 1) × 10⁻⁵ | 0.008 ± 0.002 | 0.002 ± 0.001 |
+| `ec` | 0.38 ± 0.03 | 0.16 ± 0.02 | 0.09 ± 0.04 |
+| `ce` | 0.26 ± 0.01 | 0.015 ± 0.001 | 0.010 ± 0.007 |
+| `ac` | 0.104 ± 0.003 | 0.036 ± 0.003 | 0.05 ± 0.01 |
+| `ca` | 0.067 ± 0.001 | 0.051 ± 0.002 | 0.051 ± 0.006 |
+| `eb` | 1.16 ± 0.05 | 3.9 ± 0.2 | 4.0 ± 0.4 |
+| `tau_a_ms` | (2.0 ± 0.5) × 10⁵ | (2.3 ± 0.9) × 10⁴ | (3 ± 4) × 10⁴ |
+| `tau_c_ms` | 3040 ± 40 | 3400 ± 200 | 3600 ± 500 |
+| `tau_film_ms` | (2.0 ± 0.4) × 10⁵ | (1.5 ± 0.2) × 10⁶ | (9 ± 5) × 10⁵ |
+| `tau_c_light_ms` | 0.038 ± 0.003 | 0.024 ± 0.003 | 0.03 ± 0.01 |
+| `tau_film_light_ms` | 2.5 ± 0.3 | 2.1 ± 0.3 | 5 ± 3 |
+
+**Sample the pulse.** Choose `Pi_post` for Gaussian errors. Compare
+`Pi_vertices` for a noise mixture and `Pi_periodic` for a periodic
+baseline. Choose **NUTS** and leave the initial values blank.
+Use four chains with at least 1,000 warmup steps and 1,000 draws each.
+Select **Sample**.
+
+In **Table**, select `peak_mv`, `prompt_peak_mv`, `peak_ratio` and
+`scintillation_pct` under **Generated**. In **Intervals by index**, choose
+`total_curve`, `light_curve` and `absorber_curve`. Entry i corresponds to
+`curve_ms[i]`. Compare the maximum inside the plotted record (`peak_mv`)
+with the maximum in the first 10 ms after onset (`prompt_peak_mv`).
+The slow tail can exceed the prompt peak. Take the peak of each draw
+before computing quantiles.
+
+**Limits.** The default event is `neutron`. Section 6 shows
+why the total voltage cannot determine the light fraction on its own.
+Change `event` to `naice2` or `electron` to study the other traces.
+Chains can agree on the peak while assigning different lifetimes to light
+and heat. Compare `tau_light_ms` with `tau_fast_ms` across chains.
+Check divergences, tree depth, R-hat and effective sample size before
+combining chains or quoting intervals.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the three measured traces
+
+The accompanying `extract.py` reads only the blue measurement paths
+in the three Fig. 5 PDFs from the
+[public source archive](https://arxiv.org/src/2610.28161v1). Axis ticks
+give ms and mV. Keep all 16,071 distinct vertices in time order. The plot
+skips samples and favours extrema. Leave the gaps empty.
+
+[Section 5](https://arxiv.org/pdf/2610.28161#page=13) identifies the
+NaIce6 events using independent channels. These labels select traces.
+The Fig. 6 event ensemble is unavailable in the archive. No fitted curve,
+reported mode or event classification enters the likelihood.
+###
+data = load_data("pulses.json", cartprod(
+    naice2 = cartprod(time_ms = cartpow(reals, 3935), voltage_mv = cartpow(reals, 3935)),
+    electron = cartprod(time_ms = cartpow(reals, 6086), voltage_mv = cartpow(reals, 6086)),
+    neutron = cartprod(time_ms = cartpow(reals, 6050), voltage_mv = cartpow(reals, 6050)),
+))
+
+###
+## 2. Choose an event and estimate its noise
+
+The trigger settings are approximate times in ms. Both NaIce6 events
+use the same timing and noise windows. No fitted values initialize the
+posterior. The query points below are simply the prior centers.
+###
+naice2 = record(obs = data.naice2, trigger = 82.0, pre = 70.0, stop = 320.0, band = 7.95)
+electron = record(obs = data.electron, trigger = 164.0, pre = 140.0, stop = 640.0, band = 22.09)
+neutron = record(obs = data.neutron, trigger = 164.0, pre = 140.0, stop = 640.0, band = 22.09)
+event = neutron
+
+###
+Estimate the standard deviation from the first 70 or 140 ms.
+Use the Gaussian likelihood from [Braun (2025), Section 6.1.1.3,
+Eqs. 6.3–6.5](https://publications.mppmu.mpg.de/2025/MPP-2025-209/FullText.pdf#page=67).
+The thesis treats averaged remoTES pulses. Here the same prescription
+gives a working noise scale for individual **plotted** records. Adjacent
+vertices are correlated. Independent Gaussian errors miss that correlation
+and the selection of extrema. Infer a separate constant offset.
+###
+times = event.obs.time_ms
+readings = event.obs.voltage_mv
+pre = times .< event.pre
+n_pre = sum(ifelse.(pre, 1.0, 0.0))
+baseline_mv = sum(ifelse.(pre, readings, 0.0)) / n_pre
+noise_mv = sqrt(sum(ifelse.(pre, (readings .- baseline_mv) .^ 2, 0.0)) / (n_pre - 1.0))
+
+###
+## 3. Set priors on the 13 physical parameters and the offset
+
+Use the five thermal rates, two source lifetimes, five source amplitudes
+and onset of [Table 2](https://arxiv.org/pdf/2610.28161#page=13).
+Section 5 describes common detector priors and wider amplitude priors.
+The numerical BAT settings are unavailable. These independent priors are
+choices for this example. Both NaIce6 events use the same distributions.
+
+Center onset near the first quarter of each record with a 3 ms standard
+deviation. Give the offset one baseline standard deviation. For the rates,
+use log-normal priors spanning prompt, intermediate and long responses.
+The medians in ms⁻¹ appear in `rates`. The natural log standard deviation
+is one. For the amplitudes in mV/ms use two, with medians 1 for the
+prompt input and 0.001 for the long input. These scales favour a prompt
+light contribution. Changing them can move the component estimates.
+###
+clock_z ~ Normal(0.0, 1.0)
+offset_z ~ Normal(0.0, 1.0)
+rate_z ~ iid(Normal(0.0, 1.0), 7)
+drive_z ~ iid(Normal(0.0, 1.0), 5)
+
+onset_ms = event.trigger + 3.0 * clock_z
+offset_mv = noise_mv * offset_z
+t = max.(times .- onset_ms, 0.0)
+rates = [1.0, 0.1, 0.1, 0.1, 1.0, 10.0, 0.001] .* exp.(rate_z)
+ec = rates[1]
+ce = rates[2]
+ac = rates[3]
+ca = rates[4]
+eb = rates[5]
+rl = rates[6]
+rn = rates[7]
+
+drive = [1.0, 1.0, 0.001, 0.001, 0.001] .* exp.(2.0 .* drive_z)
+a1 = drive[1]
+a2 = drive[2]
+b1 = drive[3]
+b2 = drive[4]
+b3 = drive[5]
+
+###
+## 4. Solve the coupled heat equations
+
+This is the extended pulse-shape model of
+[Zema (2020), §6.3.2](https://cresst-experiment.org/fileadmin/user_upload/cresst/PDFs/2020_-_V._Zema_-_Unveiling_the_nature_of_dark_matter_with_direct_detection_experiments.pdf#page=135).
+[Braun (2025), §4.2, Eqs. 4.16–4.25](https://publications.mppmu.mpg.de/2025/MPP-2025-209/FullText.pdf#page=55)
+describes the same thermal network with both sources. Her
+[§6.2.3 remoTES fit](https://publications.mppmu.mpg.de/2025/MPP-2025-209/FullText.pdf#page=83)
+uses the gold system in place of the carrier and sets the light input
+to zero. Here we retain both sources and use the paper’s Table 2
+parameterization. The paper labels light A and absorber B in Eq. 4.11.
+Braun reverses those labels in Eq. 4.25.
+
+Use [Eqs. 4.1–4.4](https://arxiv.org/pdf/2610.28161#page=7).
+Order the states as TES, carrier and absorber. For example, `ec` is
+G_ec / C_e and `ce` is the same conductance divided by C_c. We assume
+zero direct carrier–bath and absorber–bath conductances (G_cb and G_ab).
+Eq. 4.1 includes both. Table 2 omits them and gives no fixed values.
+
+For time since onset, the state obeys x′ = Mx + a exp(−rl t) + b exp(−rn t).
+The rows of M are
+(−u, ec, 0), (ce, −v, ca) and (0, ac, −ac).
+Take the first component of x, starting from zero.
+
+The three positive decay rates are the eigenvalues of −M.
+Solve the cubic for the largest root. Use the determinant and pairwise
+products to recover the smaller roots without subtracting nearly equal
+numbers. For each drive, `residue` projects onto the three TES modes.
+###
+u = ec + eb
+v = ce + ca
+center = (u + v + ac) / 3.0
+width = sqrt(((u - center)^2 + (v - center)^2 + (ac - center)^2 +
+    2.0 * (ec * ce + ca * ac)) / 6.0)
+det_shift = (u - center) * ((v - center) * (ac - center) - ca * ac) - ec * ce * (ac - center)
+angle = acos(max(-1.0, min(1.0, det_shift / (2.0 * width^3)))) / 3.0
+fast = center + 2.0 * width * cos(angle)
+product = eb * ce * ac / fast
+pair_sum = (eb * ce + u * (ca + ac) + ce * ac - product) / fast
+middle = (pair_sum + sqrt(max(0.0, pair_sum^2 - 4.0 * product))) / 2.0
+slow = product / middle
+
+modes = record(fast = fast, middle = middle, slow = slow)
+links = record(v = v, ac = ac, ec = ec, ca = ca)
+residue(r, s, h, k, z) = (
+    ((z.v - r) * (z.ac - r) - z.ca * z.ac) * k[1] + z.ec * ((z.ac - r) * k[2] + z.ca * k[3])
+) / ((s - r) * (h - r))
+project(m, z, k) = [
+    residue(m.fast, m.middle, m.slow, k, z),
+    residue(m.middle, m.fast, m.slow, k, z),
+    residue(m.slow, m.fast, m.middle, k, z),
+]
+light = project(modes, links, [a1, a2, 0.0])
+absorber = project(modes, links, [b1, b2, b3])
+
+###
+Convolve each thermal mode of rate r with the source of rate k, as in
+[Eqs. 4.5–4.12](https://arxiv.org/pdf/2610.28161#page=9).
+The factor is (exp(−rt) − exp(−kt)) / (k − r). For nearly equal
+rates use the symmetric limit, exact at equality. Clip elapsed time
+to zero before onset. Evaluate the likelihood at each retained time.
+###
+kernel(x, r, k, thermal, source) = ifelse(
+    abs(k - r) < 1e-5 * r,
+    (0.5 .* x) .* (thermal .+ source),
+    (thermal .- source) ./ ifelse(abs(k - r) < 1e-5 * r, 1.0, k - r),
+)
+component(m, x, c, k, source, a, b, d) = c[1] .* kernel(x, m.fast, k, a, source) .+
+    c[2] .* kernel(x, m.middle, k, b, source) .+ c[3] .* kernel(x, m.slow, k, d, source)
+pulse(m, x, c, k) = component(m, x, c, k, exp.(-k .* x),
+    exp.(-m.fast .* x), exp.(-m.middle .* x), exp.(-m.slow .* x))
+expected = offset_mv .+ pulse(modes, t, light, rl) .+ pulse(modes, t, absorber, rn)
+voltage ~ Normal.(expected, noise_mv)
+
+Pi_prior = lawof(record(
+    clock_z = clock_z, offset_z = offset_z,
+    rate_z = rate_z, drive_z = drive_z,
+))
+K_model = kernelof(voltage, clock_z, offset_z, rate_z, drive_z)
+L = likelihoodof(K_model, readings)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+    clock_z = reals, offset_z = reals,
+    rate_z = cartpow(reals, 7), drive_z = cartpow(reals, 5),
+)
+Pi_post_input = record(
+    clock_z = 0.0, offset_z = 0.0, rate_z = zeros(7), drive_z = zeros(5),
+)
+
+###
+**Check sensitivity to the plotted noise**
+
+The NaIce6 pre-pulse voltages cluster around two levels. Compare the
+Gaussian model above with a two-component Gaussian mixture for each retained
+vertex. This is an independent sensitivity test. It does not reconstruct
+the plotting algorithm or the original acquisition noise.
+
+Infer the weight, gap and two standard deviations jointly with the
+pulse. Assign the lower weight a standard normal logit. Center the
+gap at twice the baseline scatter and each width at half the scatter,
+with log standard deviations of 0.5. The weighted mean stays zero.
+All noise models use the same physical priors and observations.
+
+All three pre-pulse traces have voltage levels about 0.00030518 mV
+apart. Bound the component widths below by the RMS of a uniform bin.
+Otherwise the density can spike at a repeated voltage level. This floor
+approximates quantisation and only affects exceptionally narrow widths.
+
+Sum the log mixture densities over vertices. `logweighted` encodes
+that scalar score as a likelihood. The dummy zero in `Dirac` contributes
+no data. The measured voltages enter through `residual_mv`.
+###
+mix_z ~ iid(Normal(0.0, 1.0), 4)
+lower_weight = invlogit(mix_z[1])
+gap_mv = 2.0 * noise_mv * exp(0.5 * mix_z[2])
+bin_rms_mv = 0.00030518 / sqrt(12.0)
+lower_sd_mv = max(bin_rms_mv, 0.5 * noise_mv * exp(0.5 * mix_z[3]))
+upper_sd_mv = max(bin_rms_mv, 0.5 * noise_mv * exp(0.5 * mix_z[4]))
+lower_mv = -(1.0 - lower_weight) * gap_mv
+upper_mv = lower_weight * gap_mv
+residual_mv = readings .- expected
+log_term(r, z, mu, sigma) = (-logaddexp(0.0, -z) - log(sigma)) .- 0.5 .* (((r .- mu) ./ sigma) .^ 2)
+log_mix = sum(logaddexp.(
+    log_term(residual_mv, mix_z[1], lower_mv, lower_sd_mv),
+    log_term(residual_mv, -mix_z[1], upper_mv, upper_sd_mv),
+)) - 0.5 * lengthof(readings) * log(2.0 * pi)
+vertex_score = logweighted(log_mix, Dirac(0))
+Pi_mix_prior = lawof(record(
+    clock_z = clock_z, offset_z = offset_z,
+    rate_z = rate_z, drive_z = drive_z, mix_z = mix_z,
+))
+K_vertices = functionof(vertex_score, clock_z, offset_z, rate_z, drive_z, mix_z)
+Pi_vertices = bayesupdate(likelihoodof(K_vertices, 0), Pi_mix_prior)
+Pi_vertices_domain = cartprod(
+    clock_z = reals, offset_z = reals,
+    rate_z = cartpow(reals, 7), drive_z = cartpow(reals, 5), mix_z = cartpow(reals, 4),
+)
+Pi_vertices_input = record(
+    clock_z = 0.0, offset_z = 0.0, rate_z = zeros(7), drive_z = zeros(5), mix_z = zeros(4),
+)
+
+###
+**Check for periodic noise in Figure 5**
+
+This is a separate sensitivity test. Inspecting the pre-pulse spectra
+reveals a strong oscillation in both NaIce6 traces. The search bands
+in kHz come from the measured baselines. They are choices for these records.
+
+Use the actual timestamps. Scan the squared Fourier amplitude in steps
+of 0.5 Hz. Center the frequency prior on the strongest bin and give it
+a standard deviation of half a bin. This empirical prior uses the same
+baseline as the likelihood, as does the noise scale above.
+
+Model oscillations at half, once and twice the dominant frequency.
+The sampled data cannot distinguish frequencies related by aliasing.
+Infer all six coefficients, frequency and residual spread jointly
+with the pulse. Give each coefficient a zero-mean normal prior with
+the baseline standard deviation. Give the residual spread a log-normal
+prior with median `noise_mv` and unit log standard deviation.
+
+`total_curve` shows the pulse and offset. The peak summaries always
+exclude noise and offset. `osc_mv` gives the periodic term at each
+retained time. This model still treats residuals as independent.
+###
+baseline_residual = ifelse.(pre, readings .- baseline_mv, 0.0)
+power_at(f) = sum(baseline_residual .* cos.((2.0 * pi * f) .* times))^2 +
+    sum(baseline_residual .* sin.((2.0 * pi * f) .* times))^2
+scan_khz = linspace(event.band - 0.04, event.band + 0.04, 161)
+line_power = power_at.(scan_khz)
+line_center_khz = maximum(ifelse.(line_power .>= maximum(line_power), scan_khz, 0.0))
+
+noise_z ~ iid(Normal(0.0, 1.0), 8)
+freq_khz = line_center_khz + 0.00025 * noise_z[1]
+phase = (pi * freq_khz) .* (times .- (0.5 * event.stop))
+cos_one = cos.(phase)
+sin_one = sin.(phase)
+cos_two = 2.0 .* cos_one .^ 2 .- 1.0
+sin_two = 2.0 .* cos_one .* sin_one
+cos_four = 2.0 .* cos_two .^ 2 .- 1.0
+sin_four = 2.0 .* cos_two .* sin_two
+osc_mv = noise_mv .* (
+    noise_z[2] .* cos_one .+ noise_z[3] .* sin_one .+
+    noise_z[4] .* cos_two .+ noise_z[5] .* sin_two .+
+    noise_z[6] .* cos_four .+ noise_z[7] .* sin_four)
+scatter_mv = noise_mv * exp(noise_z[8])
+trace_obs ~ Normal.(expected .+ osc_mv, scatter_mv)
+Pi_periodic_prior = lawof(record(
+    clock_z = clock_z, offset_z = offset_z,
+    rate_z = rate_z, drive_z = drive_z, noise_z = noise_z,
+))
+K_periodic = kernelof(trace_obs, clock_z, offset_z, rate_z, drive_z, noise_z)
+Pi_periodic = bayesupdate(likelihoodof(K_periodic, readings), Pi_periodic_prior)
+Pi_periodic_domain = cartprod(
+    clock_z = reals, offset_z = reals,
+    rate_z = cartpow(reals, 7), drive_z = cartpow(reals, 5), noise_z = cartpow(reals, 8),
+)
+Pi_periodic_input = record(
+    clock_z = 0.0, offset_z = 0.0, rate_z = zeros(7), drive_z = zeros(5), noise_z = zeros(8),
+)
+
+###
+## 5. Recover the quantities in Tables 3 and 4
+
+[Table 2](https://arxiv.org/pdf/2610.28161#page=13) expresses each
+drive as power divided by heat capacity. Multiply by the heat capacity
+relative to the TES (`wc` or `wa`) and integrate each exponential.
+The resulting contributions sum to the energy proxy ΔE / Cₑ.
+Their ratio to the total gives the scintillation fraction and its
+complement. The within-source weights give the collection efficiencies.
+
+Use those weights to split the inverse lifetimes in Eqs. 4.3–4.4.
+Keep the light-induced lifetimes separate as in Table 3.
+
+Compare `tau_light_ms` to the three thermal lifetimes from Section 4.
+All five decays contribute to the TES voltage. Two chains can exchange
+the light and fast thermal lifetimes while predicting almost identical
+peaks. The paper does not give a prior ordering. We impose none.
+###
+wc = ec / ce
+wa = wc * ca / ac
+light_mv = (a1 + wc * a2) / rl
+phonon_mv = (b1 + wc * b2 + wa * b3) / rn
+energy_mv = light_mv + phonon_mv
+scintillation_pct = 100.0 * light_mv / energy_mv
+xi = a1 / (a1 + wc * a2)
+epsilon = b1 / (b1 + wc * b2)
+eta = (b1 + wc * b2) / (b1 + wc * b2 + wa * b3)
+tau_n_ms = 1.0 / rn
+tau_light_ms = 1.0 / rl
+tau_fast_ms = 1.0 / fast
+tau_middle_ms = 1.0 / middle
+tau_slow_ms = 1.0 / slow
+tau_a_ms = tau_n_ms / (1.0 - eta)
+tau_c_ms = tau_n_ms / (eta * (1.0 - epsilon))
+tau_film_ms = tau_n_ms / (eta * epsilon)
+tau_c_light_ms = tau_light_ms / (1.0 - xi)
+tau_film_light_ms = tau_light_ms / xi
+
+###
+Find each component maximum on a logarithmic grid from 0.0001 to
+100,000 ms. The maxima can occur at different times, even beyond the
+record. This extrapolation affects `peak_ratio` and `unrestricted_peak_mv`.
+
+For Fig. 5 use the largest baseline-free voltage within the displayed time
+range. Include both boundaries. The first 10 ms after onset contain the
+sharp peak in each published curve. Use this common window to distinguish
+it from a later maximum. This diagnostic choice never enters sampling.
+For the overlay add the offset once and sample the rise more densely.
+###
+grid_ms = exp.(linspace(log(0.0001), log(100000.0), 1801))
+light_grid = pulse(modes, grid_ms, light, rl)
+absorber_grid = pulse(modes, grid_ms, absorber, rn)
+peak_ratio = maximum(light_grid) / maximum(absorber_grid)
+unrestricted_peak_mv = maximum(light_grid .+ absorber_grid)
+
+window_start = max(0.0, -onset_ms)
+window_end = max(0.0, event.stop - onset_ms)
+bounds_ms = [window_start, window_end, min(10.0, window_end)]
+bounds_mv = pulse(modes, bounds_ms, light, rl) .+ pulse(modes, bounds_ms, absorber, rn)
+record_ms = cat(bounds_ms, grid_ms)
+signal_mv = cat(bounds_mv, light_grid .+ absorber_grid)
+after_start = ifelse.(record_ms .>= window_start, signal_mv, 0.0)
+record_mv = ifelse.(record_ms .<= window_end, after_start, 0.0)
+peak_mv = maximum(record_mv)
+prompt_peak_mv = maximum(ifelse.(record_ms .<= 10.0, record_mv, 0.0))
+residual_rms_mv = sqrt(mean((readings .- expected) .^ 2))
+rms_in_noise_units = residual_rms_mv / noise_mv
+
+curve_ms = cat(linspace(0.0, event.trigger - 6.0, 61),
+    linspace(event.trigger - 5.99, event.trigger + 6.0, 1200),
+    linspace(event.trigger + 6.2, event.stop, 501))
+elapsed_ms = max.(curve_ms .- onset_ms, 0.0)
+light_curve = pulse(modes, elapsed_ms, light, rl)
+absorber_curve = pulse(modes, elapsed_ms, absorber, rn)
+total_curve = offset_mv .+ light_curve .+ absorber_curve
+
+###
+## 6. Change the split without changing the signal
+
+This check follows from Eq. 4.1. Hold all rates fixed. Take
+w = (0, rl − ac, −ac). Change the source vectors by
+−(M + rl I)w and (M + rn I)w times a common step. The light drive
+still has zero third component. The solution changes by that step
+times w (exp(−rl t) − exp(−rn t)). Its TES component is exactly zero.
+
+Move 80% of the way to the first zero source amplitude. All five
+amplitudes stay positive. Compare `other_scintillation_pct` with
+`scintillation_pct` and inspect `max_total_change_mv`. The two
+positions have the same likelihood. The prior can prefer one of them.
+###
+h = rl - ac
+delta = [-ec * h, (v - rl) * h + ca * ac,
+    ec * h, (rn - v) * h - ca * ac, ac * (rl - rn)]
+step = -0.8 / minimum(delta ./ drive)
+shifted = drive .+ step .* delta
+shift_a = project(modes, links, [shifted[1], shifted[2], 0.0])
+shift_b = project(modes, links, [shifted[3], shifted[4], shifted[5]])
+other_light = pulse(modes, elapsed_ms, shift_a, rl)
+other_absorber = pulse(modes, elapsed_ms, shift_b, rn)
+other_total = offset_mv .+ other_light .+ other_absorber
+max_total_change_mv = maximum(abs.(other_total .- total_curve))
+other_scintillation_pct = 100.0 * (shifted[1] + wc * shifted[2]) / (rl * energy_mv)
