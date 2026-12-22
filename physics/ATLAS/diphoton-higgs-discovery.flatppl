@@ -4,154 +4,224 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
+What is the mass of the Higgs boson? ATLAS recorded 1,180,893 candidate photon pairs in the
+105–160 GeV mass window at 13 TeV (140 fb⁻¹). The fit combines 14 public spectra that share a mass.
+
+**Paper.** ATLAS Collaboration, [arXiv:2308.07216](https://arxiv.org/pdf/2308.07216#page=12).
+
 | Model name | ATLAS quantity | [Published fit](https://arxiv.org/pdf/2308.07216#page=12) | Posterior mean ± SD |
-| --- | --- | ---: | ---: |
+| :--- | :--- | ---: | ---: |
 | `mass_gev` | Higgs boson mass from two photons | 125.17 ± 0.14 GeV | 125.110 ± 0.154 GeV |
 
-Sample `Pi_post` with NUTS and inspect `mass_gev`. The central 90% credible
-interval is **124.85–125.36 GeV**. Each posterior estimate uses four chains with
-1,000 warmup steps and 2,000 retained draws each (diagonal metric, target
-acceptance 0.9, seed 20261211).
+The central 90% credible interval is **124.85–125.36 GeV**. Each posterior estimate uses four chains
+with 1,000 warmup steps and 2,000 retained draws each (diagonal metric, target acceptance 0.9, seed
+20261211).
 
-## From photon pairs to a mass
+[ATLAS](https://arxiv.org/pdf/2308.07216#page=8) used 25 MeV bins and profiled nuisance parameters.
+This Bayesian reconstruction uses the public 1 GeV bins and averages over nuisance parameters. It
+uses eight scale terms and two resolution terms.
+[ATLAS used 67 and five, respectively](https://arxiv.org/pdf/2308.07216#page=10).
 
-ATLAS recorded 1,180,893 candidate photon pairs in the 105–160 GeV mass
-window at 13 TeV (140 fb⁻¹). The [14 public spectra, auxiliary figures 2a–n](https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php)
-separate events by photon conversion, detector region and transverse momentum.
-`counts.wsv` contains the unweighted counts from the upper panels. The
-published mass and fitted curves play no part in the fit.
-
-The categories share a mass. Each has a smooth background and a signal
-peak with a Gaussian core and two power-law tails. The expected count
-in each bin is the integral of both components. The observed counts
-follow independent Poisson laws conditional on the parameters.
-
-The mass prior is uniform from 120 to 130 GeV. Each signal yield has a
-uniform prior from zero to five times its [expected yield at 125 GeV](https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=162).
-The log background rate, slope and curvature have Normal priors with
-means 5.5, 0 and 0 and standard deviations 4, 2 and 1 on the scaled mass axis.
-
-## How calibration affects the fit
-
-[ATLAS auxiliary Fig. 7](https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/figaux_07.pdf)
-gives each category’s energy-scale uncertainty after the linearity correction.
-The figure leaves the correlations between categories unspecified. We
-assume that the calibration from Z decays moves all peaks together.
-A conversion error moves the two conversion classes in opposite directions.
-Categories in the same detector region and conversion class share the
-remaining scale error.
-
-Changing only how the categories share this last error preserves each
-category’s scale uncertainty but changes the mass estimate.
-
-| Remaining scale error | Posterior mass (GeV) |
-| --- | ---: |
-| Independent in each category | 125.105 ± 0.144 |
-| Shared within each region and conversion class (this model) | 125.110 ± 0.154 |
-| Shared across all categories | 125.038 ± 0.188 |
-
-[ATLAS](https://arxiv.org/pdf/2308.07216#page=8) used 25 MeV bins and
-profiled nuisance parameters. This Bayesian reconstruction uses the public
-1 GeV bins and averages over nuisance parameters. It uses eight scale
-terms and two resolution terms. [ATLAS used 67 and five, respectively](https://arxiv.org/pdf/2308.07216#page=10).
+**Try it.** Sample `Pi_post` with NUTS and inspect `mass_gev`.
 %%%
 flatppl_compat = "0.1"
 
-# Unweighted diphoton spectra in ATLAS HIGG-2019-16, auxiliary figures 2a–n.
-# https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php
-run2 = load_module("diphoton-run2/spectra.flatppl")
-r = run2.response
+###
+## Data
+
+The [14 public spectra, auxiliary figures 2a–n](https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/index.php)
+of ATLAS HIGG-2019-16 separate events by photon conversion, detector region and transverse momentum.
+`counts.wsv` contains the unweighted counts from the upper panels. The published mass and fitted
+curves play no part in the fit.
+###
+
+run2 = load_module("diphoton-run2/spectra.flatppl")  % Spectra, signal and background
+r = run2.response  % Detector response in each category
 categories = run2.n_categories
 
-# The mass is common to all categories. Each signal and background yield varies freely.
+###
+## Priors
+
+The categories share a mass. Each signal and background yield varies freely. The mass prior is
+uniform from 120 to 130 GeV. Each signal yield has a uniform prior from zero to five times its
+[expected yield at 125 GeV](https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=162).
+###
+
 mass_domain = interval(120.0, 130.0)
 strength_domain = interval(0.0, 5.0)
-mass_gev ~ Uniform(mass_domain)
-signal_strength ~ iid(Uniform(strength_domain), categories)
+mass_gev ~ Uniform(mass_domain)  % Higgs boson mass in GeV
+signal_strength ~ iid(Uniform(strength_domain), categories)  % Yield over expected yield
 
-# The smallest sample has 634 events and the largest has 319,913.
-# Express continuum coefficients in units proportional to their Poisson errors.
-# The origin for the slope is -0.75. Its prior mean remains zero.
-# Transform the priors too, so no event contributes to the fit twice.
-origin = log.(run2.totals ./ run2.n_bins)
+###
+The log background rate, slope and curvature have Normal priors with means 5.5, 0 and 0 and standard
+deviations 4, 2 and 1 on the scaled mass axis.
+
+The smallest sample has 634 events and the largest has 319,913. Express continuum coefficients in
+units proportional to their Poisson errors. The origin for the slope is -0.75. Its prior mean
+remains zero. Transform the priors too, so no event contributes to the fit twice.
+###
+
+origin = log.(run2.totals ./ run2.n_bins)  % Origin of the log rate
 unit = 1.0 ./ sqrt.(run2.totals)
 bend_unit = 4.0 .* get(unit, [3, 5, 6, 9, 11, 12, 13, 14])
-offset ~ Normal.((5.5 .- origin) ./ unit, 4.0 ./ unit)
-tilt_coef ~ Normal.(0.375 ./ unit, 1.0 ./ unit)
-bend_coef ~ Normal.(0.0, 1.0 ./ bend_unit)
-log_rate = origin .+ unit .* offset
-slope = -0.75 .+ 2.0 .* unit .* tilt_coef
-curvature = bend_unit .* bend_coef
+offset ~ Normal.((5.5 .- origin) ./ unit, 4.0 ./ unit)  % Scaled log rate
+tilt_coef ~ Normal.(0.375 ./ unit, 1.0 ./ unit)  % Scaled slope
+bend_coef ~ Normal.(0.0, 1.0 ./ bend_unit)  % Scaled curvature
+log_rate = origin .+ unit .* offset  % Log background rate
+slope = -0.75 .+ 2.0 .* unit .* tilt_coef  % Background slope
+curvature = bend_unit .* bend_coef  % Background curvature
 
-# Energy scale. Assume the linearity correction leaves the Z and conversion
-# errors in Nasella Table 7.22 unchanged. ATLAS Fig. 19 motivates the sign choice.
-# https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=183
-# https://arxiv.org/pdf/2309.05471#page=28
+###
+## Energy scale
+
+[ATLAS auxiliary Fig. 7](https://atlas.web.cern.ch/Atlas/GROUPS/PHYSICS/PAPERS/HIGG-2019-16/figaux_07.pdf)
+gives each category’s energy-scale uncertainty after the linearity correction. The figure leaves the
+correlations between categories unspecified. We assume that the calibration from Z decays moves all
+peaks together. A conversion error moves the two conversion classes in opposite directions.
+
+Assume the linearity correction leaves the Z and conversion errors in
+[Nasella Table 7.22](https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=183) unchanged.
+[ATLAS Fig. 19](https://arxiv.org/pdf/2309.05471#page=28) motivates the sign choice.
+###
+
 reference_gev = 125.0
 reference_mev = 1000.0 * reference_gev
 conversion_sign = [-1, -1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, -1, 1]
-z_mev = reference_mev .* r.z_pct ./ 100.0
-conversion_mev = conversion_sign .* reference_mev .* r.conversion_pct ./ 100.0
+z_mev = reference_mev .* r.z_pct ./ 100.0  % Z calibration error in MeV
+conversion_mev = conversion_sign .* reference_mev .*
+    r.conversion_pct ./ 100.0  % Signed conversion error in MeV
 
-# Preserve each scale variance from Fig. 7. Share the remaining error
-# within each combination of conversion class and detector region.
-region = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6]
-region_mev = sqrt.(r.scale_mev.^2 .- z_mev.^2 .- conversion_mev.^2)
+###
+Preserve each scale variance from Fig. 7. Categories in the same detector region and conversion
+class share the remaining scale error. Changing only how the categories share this last error
+preserves each category’s scale uncertainty but changes the mass estimate.
+
+| Remaining scale error | Posterior mass (GeV) |
+| :--- | ---: |
+| Independent in each category | 125.105 ± 0.144 |
+| Shared within each region and conversion class (this model) | 125.110 ± 0.154 |
+| Shared across all categories | 125.038 ± 0.188 |
+###
+
+region = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6]  % Region and conversion class
+region_mev = sqrt.(
+    r.scale_mev.^2 .- z_mev.^2 .- conversion_mev.^2,
+)  % Remaining scale error in MeV
 z_scale_pull ~ Normal(0.0, 1.0)
 conversion_pull ~ Normal(0.0, 1.0)
 region_pull ~ iid(Normal(0.0, 1.0), 6)
 scale_shift_mev = z_mev .* z_scale_pull .+ conversion_mev .* conversion_pull .+
-  region_mev .* get(region_pull, region)
+    region_mev .* get(region_pull, region)  % Energy-scale shift in MeV
 
-# Peak position (Nasella Eqs. 7.8 and 7.17). Vertex selection contributes
-# a common 5 MeV uncertainty. Interference shifts each peak by a signed amount.
-# Independent Gaussian signal and background biases add in quadrature.
-# ATLAS §6, https://arxiv.org/pdf/2308.07216#page=11
+###
+## Peak position
+
+The peak position follows Nasella Eqs. 7.8 and 7.17. Vertex selection contributes a common 5 MeV
+uncertainty. Interference shifts each peak by a signed amount. Independent Gaussian signal and
+background biases add in quadrature
+([ATLAS §6](https://arxiv.org/pdf/2308.07216#page=11)).
+###
+
 vertex_pull ~ Normal(0.0, 1.0)
 interference_pull ~ Normal(0.0, 1.0)
 model_pull ~ iid(Normal(0.0, 1.0), categories)
-model_sd_mev = sqrt.(r.signal_bias_mev.^2 .+ r.background_bias_mev.^2)
+model_sd_mev = sqrt.(
+    r.signal_bias_mev.^2 .+ r.background_bias_mev.^2,
+)  % Combined model bias in MeV
 shift_mev = scale_shift_mev .+ 5.0 * vertex_pull .+
-  interference_pull .* r.interference_mev .+ model_pull .* model_sd_mev
+    interference_pull .* r.interference_mev .+
+    model_pull .* model_sd_mev  % Total shift in MeV
 nominal_peak = mass_gev .+ r.peak_offset .+ (mass_gev - reference_gev) .* r.peak_slope
-peak = nominal_peak .* (1.0 .+ shift_mev ./ reference_mev)
+peak = nominal_peak .* (1.0 .+ shift_mev ./ reference_mev)  % Peak in each category
 
-# Resolution. Nasella Fig. 7.13 gives a 5.2% width increase from Z smearing
-# for unconverted, central, low-pTt events. Assume the same added variance
-# in GeV² elsewhere. Match the total in Fig. 7.14 with a second shared
-# term in log width. Both terms keep the width positive.
-# https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=175
-central_low_width = r.width[3]
-smearing_variance = central_low_width^2 * (1.052^2 - 1.0)
+###
+## Resolution
+
+[Nasella Fig. 7.13](https://inspirehep.net/files/db0e37fae0354ca2be997d07a69d903c#page=175) gives a
+5.2% width increase from Z smearing for unconverted, central, low-pTt events. Assume the same added
+variance in GeV² elsewhere. Match the total in Fig. 7.14 with a second shared term in log width.
+Both terms keep the width positive.
+###
+
+central_low_width = r.width[3]  % Unconverted, central, low-pTt width
+smearing_variance = central_low_width^2 * (1.052^2 - 1.0)  % Added variance in GeV²
 smearing_log_sd = 0.5 .* log1p.(smearing_variance ./ r.width.^2)
 other_log_sd = sqrt.(log1p.(r.width_error).^2 .- smearing_log_sd.^2)
 smearing_pull ~ Normal(0.0, 1.0)
 resolution_pull ~ Normal(0.0, 1.0)
 nominal_width = r.width .+ (mass_gev - reference_gev) .* r.width_slope
-width = nominal_width .* exp.(smearing_log_sd .* smearing_pull .+ other_log_sd .* resolution_pull)
+width = nominal_width .* exp.(
+    smearing_log_sd .* smearing_pull .+ other_log_sd .* resolution_pull,
+)  % Peak width in each category
 
-signal = run2.signal(peak, width, signal_strength)
-background = run2.background(log_rate, slope, curvature)
-counts ~ Poisson.(signal .+ background)
+###
+## Model
 
-Pi_prior = lawof((mass_gev = mass_gev, signal_strength = signal_strength,
-  offset = offset, tilt_coef = tilt_coef, bend_coef = bend_coef,
-  z_scale_pull = z_scale_pull, conversion_pull = conversion_pull, region_pull = region_pull,
-  vertex_pull = vertex_pull, interference_pull = interference_pull, model_pull = model_pull,
-  smearing_pull = smearing_pull, resolution_pull = resolution_pull))
-K_model = kernelof((counts = counts), mass_gev, signal_strength, offset, tilt_coef,
-  bend_coef, z_scale_pull, conversion_pull, region_pull, vertex_pull, interference_pull,
-  model_pull, smearing_pull, resolution_pull)
-L = likelihoodof(K_model, (counts = run2.counts))
-Pi_post = bayesupdate(L, Pi_prior)
+Each category has a smooth background and a signal peak with a Gaussian core and two power-law
+tails. The expected count in each bin is the integral of both components. The observed counts follow
+independent Poisson laws conditional on the parameters.
+###
 
-Pi_post_domain = cartprod(mass_gev = mass_domain, signal_strength = cartpow(strength_domain, categories),
-  offset = cartpow(reals, categories), tilt_coef = cartpow(reals, categories), bend_coef = cartpow(reals, 8),
-  z_scale_pull = reals, conversion_pull = reals, region_pull = cartpow(reals, 6),
-  vertex_pull = reals, interference_pull = reals, model_pull = cartpow(reals, categories),
-  smearing_pull = reals, resolution_pull = reals)
-Pi_post_input = (mass_gev = 125.0, signal_strength = ones(categories),
-  offset = zeros(categories), tilt_coef = zeros(categories), bend_coef = zeros(8),
-  z_scale_pull = 0.0, conversion_pull = 0.0, region_pull = zeros(6),
-  vertex_pull = 0.0, interference_pull = 0.0, model_pull = zeros(categories),
-  smearing_pull = 0.0, resolution_pull = 0.0)
+signal = run2.signal(peak, width, signal_strength)  % Expected signal events
+background = run2.background(log_rate, slope, curvature)  % Expected background events
+counts ~ Poisson.(signal .+ background)  % Modeled events
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    mass_gev = mass_gev,
+    signal_strength = signal_strength,
+    offset = offset,
+    tilt_coef = tilt_coef,
+    bend_coef = bend_coef,
+    z_scale_pull = z_scale_pull,
+    conversion_pull = conversion_pull,
+    region_pull = region_pull,
+    vertex_pull = vertex_pull,
+    interference_pull = interference_pull,
+    model_pull = model_pull,
+    smearing_pull = smearing_pull,
+    resolution_pull = resolution_pull,
+))
+K_model = kernelof(
+    record(counts = counts),
+    mass_gev, signal_strength, offset, tilt_coef, bend_coef,
+    z_scale_pull, conversion_pull, region_pull,
+    vertex_pull, interference_pull, model_pull,
+    smearing_pull, resolution_pull,
+)
+L = likelihoodof(K_model, record(counts = run2.counts))
+Pi_post = bayesupdate(L, Pi_prior)  % Mass, yields and nuisance parameters
+
+Pi_post_domain = cartprod(
+    mass_gev = mass_domain,
+    signal_strength = cartpow(strength_domain, categories),
+    offset = cartpow(reals, categories),
+    tilt_coef = cartpow(reals, categories),
+    bend_coef = cartpow(reals, 8),
+    z_scale_pull = reals,
+    conversion_pull = reals,
+    region_pull = cartpow(reals, 6),
+    vertex_pull = reals,
+    interference_pull = reals,
+    model_pull = cartpow(reals, categories),
+    smearing_pull = reals,
+    resolution_pull = reals,
+)
+Pi_post_input = record(
+    mass_gev = 125.0,
+    signal_strength = ones(categories),
+    offset = zeros(categories),
+    tilt_coef = zeros(categories),
+    bend_coef = zeros(8),
+    z_scale_pull = 0.0,
+    conversion_pull = 0.0,
+    region_pull = zeros(6),
+    vertex_pull = 0.0,
+    interference_pull = 0.0,
+    model_pull = zeros(categories),
+    smearing_pull = 0.0,
+    resolution_pull = 0.0,
+)

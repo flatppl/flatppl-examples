@@ -4,80 +4,100 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How long is the half-life of neutrinoless double-beta decay in $^{100}$Mo? CUPID-Mo observed zero
+events in the signal region and both sidebands.
 
-Augier et al. (CUPID-Mo Collaboration, 2022). [Final results on the $0\nu\beta\beta$ decay half-life limit of $^{100}$Mo from the CUPID-Mo experiment](https://arxiv.org/abs/2202.08716).
-
-## Published results
+**Paper.** Augier et al. (CUPID-Mo Collaboration, 2022),
+[Final results on the $0\nu\beta\beta$ decay half-life limit of $^{100}$Mo from the CUPID-Mo experiment](https://arxiv.org/abs/2202.08716).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | 90% credible lower limit on `half_life_1e24_years` ($10^{24}$ yr) | $>1.8$ | Eq. (27) |
 | 90% credible upper limit on `decay_rate` ($10^{-25}$ yr$^{-1}$) | $<3.8$ | Eq. (26) and Fig. 16 |
 | 90% credible upper limit on `signal_counts` (events) | $<2.3$ | Sec. 15, after Fig. 16 |
 
-## Bayesian reinterpretation
-
-CUPID-Mo observed zero events in the signal region and both sidebands.
-The zero-count Poisson likelihood factors into $e^{-s}e^{-b}$.
-Independent signal and background priors make the background integral
-constant for signal inference. The fit keeps the uniform decay-rate
-prior and Gaussian uncertainties in enrichment, efficiency and
-containment. It uses exposure-averaged signal acceptance.
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `half_life_1e24_years` and `signal_counts`
-under **Generated**. Open **Table** and set **Show → Quantiles** to `0.1, 0.9`.
-Read 0.1 for the half-life lower limit and 0.9 for the rate and count upper limits.
+**Try it.** Sample `Pi_post` with NUTS. Enable `half_life_1e24_years` and `signal_counts` under
+**Generated**. Open **Table** and set **Show → Quantiles** to `0.1, 0.9`. Read 0.1 for the half-life
+lower limit and 0.9 for the rate and count upper limits.
 %%%
 flatppl_compat = "0.1"
-# CUPID-Mo §15 gives the zero candidate count and exposure. §14.3 and Table 3 give the
-# containment, enrichment and efficiency inputs. https://arxiv.org/abs/2202.08716
-observations = load_module("observations.flatppl")
+
+###
+## Data
+
+[CUPID-Mo §15](https://arxiv.org/abs/2202.08716) gives the zero candidate count and exposure. §14.3
+and Table 3 give the containment, enrichment and efficiency inputs.
+###
+
+observations = load_module("observations.flatppl")  % Exposure and efficiencies
 data = observations.data
+
+###
+## Priors
+
+The fit keeps the uniform decay-rate prior and Gaussian uncertainties in enrichment, efficiency and
+containment. `decay_rate` is the neutrinoless double-beta decay rate in units of 10⁻²⁵ yr⁻¹.
+###
 
 rate_domain = interval(0, 400)
 fraction_domain = interval(0, 1)
 containment_scale_domain = interval(0, 1 / data.containment_efficiency)
 
-% Neutrinoless double-beta decay rate in units of 10⁻²⁵ yr⁻¹
-decay_rate ~ Uniform(rate_domain)
-% Molybdenum-100 isotopic enrichment
-enrichment ~ normalize(truncate(Normal(data.enrichment_mean, data.enrichment_sd), fraction_domain))
-% Efficiency of the event selection
+decay_rate ~ Uniform(rate_domain)  % Decay rate in units of 10⁻²⁵ yr⁻¹
+enrichment ~ normalize(truncate(
+    Normal(data.enrichment_mean, data.enrichment_sd), fraction_domain,
+))  % Molybdenum-100 isotopic enrichment
 analysis_efficiency ~ normalize(truncate(
-  Normal(data.analysis_efficiency_mean, data.analysis_efficiency_sd), fraction_domain,
-))
-% Relative uncertainty in containment efficiency
-containment_scale ~ normalize(truncate(Normal(1, data.containment_scale_sd), containment_scale_domain))
+    Normal(data.analysis_efficiency_mean, data.analysis_efficiency_sd), fraction_domain,
+))  % Efficiency of the event selection
+containment_scale ~ normalize(truncate(
+    Normal(1, data.containment_scale_sd), containment_scale_domain,
+))  % Relative scale of containment efficiency
+
+###
+## Model
+
+The zero-count Poisson likelihood factors into $e^{-s}e^{-b}$. Independent signal and background
+priors make the background integral constant for signal inference. The fit uses exposure-averaged
+signal acceptance.
+###
 
 exposure_in_rate_units = 1e-25 * observations.accepted_exposure
-% Expected signal counts in the signal region
-signal_counts = exposure_in_rate_units * decay_rate * enrichment * analysis_efficiency * containment_scale
-counts ~ Poisson(signal_counts)
+signal_counts = exposure_in_rate_units * decay_rate * enrichment *
+    analysis_efficiency * containment_scale  % Expected counts in the signal region
+counts ~ Poisson(signal_counts)  % Modeled count
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(
-  decay_rate = decay_rate,
-  enrichment = enrichment,
-  analysis_efficiency = analysis_efficiency,
-  containment_scale = containment_scale,
+    decay_rate = decay_rate,
+    enrichment = enrichment,
+    analysis_efficiency = analysis_efficiency,
+    containment_scale = containment_scale,
 ))
-K_model = kernelof(record(counts = counts), decay_rate, enrichment, analysis_efficiency, containment_scale)
+K_model = kernelof(
+    record(counts = counts),
+    decay_rate, enrichment, analysis_efficiency, containment_scale,
+)
 L = likelihoodof(K_model, record(counts = data.candidate_count))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Decay rate and nuisance parameters
 Pi_post_domain = cartprod(
-  decay_rate = rate_domain,
-  enrichment = fraction_domain,
-  analysis_efficiency = fraction_domain,
-  containment_scale = containment_scale_domain,
+    decay_rate = rate_domain,
+    enrichment = fraction_domain,
+    analysis_efficiency = fraction_domain,
+    containment_scale = containment_scale_domain,
 )
 Pi_post_input = record(
-  decay_rate = 1.0,
-  enrichment = data.enrichment_mean,
-  analysis_efficiency = data.analysis_efficiency_mean,
-  containment_scale = 1.0,
+    decay_rate = 1.0,
+    enrichment = data.enrichment_mean,
+    analysis_efficiency = data.analysis_efficiency_mean,
+    containment_scale = 1.0,
 )
 
-% Half-life in units of 10²⁴ yr
-half_life_1e24_years = 10 * log(2) / decay_rate
+###
+## Derived quantities
+###
+
+half_life_1e24_years = 10 * log(2) / decay_rate  % Half-life in units of 10²⁴ yr

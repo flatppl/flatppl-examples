@@ -4,126 +4,170 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+What is the lower limit on the half-life of neutrinoless double-beta decay? The fit uses 11 event
+energies from 61.0 kg yr of germanium exposure. A Gaussian peak near 2039.06 keV models signal. A
+flat continuum models each background group.
 
-Acharya et al. (LEGEND Collaboration, 2025). [First Results on the Search for Lepton Number Violating Neutrinoless Double Beta Decay with the LEGEND-200 Experiment](https://arxiv.org/abs/2505.10440).
-
-## Published results
+**Paper.** Acharya et al. (LEGEND Collaboration, 2025),
+[First Results on the Search for Lepton Number Violating Neutrinoless Double Beta Decay with the LEGEND-200 Experiment](https://arxiv.org/abs/2505.10440).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | 90% credible lower limit on `half_life_1e26_years` ($10^{26}$ yr) | $>0.5$ | Bayesian LEGEND-200 result after Fig. 2 |
 | 90% credible upper limit on `half_rate` ($10^{-27}$ yr$^{-1}$) | $<20$ | Inverse of the rounded half-life limit |
 | `golden_background` (counts per keV per tonne-year), 68% CL | $0.5^{+0.3}_{-0.2}$ | Profile-likelihood results after Fig. 2 |
 | `silver_background` (counts per keV per tonne-year), 68% CL | $1.3^{+0.8}_{-0.5}$ | Profile-likelihood results after Fig. 2 |
 
-## Bayesian reinterpretation
+The released posterior histogram gives a lower limit of about $0.513\times10^{26}$ yr.
 
-The fit uses 11 event energies from 61.0 kg yr of germanium exposure.
-A Gaussian peak near 2039.06 keV models signal. A flat continuum models
-each background group. Partition-specific energy bias and resolution
-vary for partitions with an event. The fit shares one acceptance
-shift and uses the ZeroNuFit uniform rate bounds.
-[ZeroNuFit v2.3.1](https://doi.org/10.5281/zenodo.15126294)
-
-The released posterior histogram gives a lower limit of about
-$0.513\times10^{26}$ yr. The release includes the events and partitions
-under CC BY 4.0. [LEGEND data release](https://doi.org/10.5281/zenodo.15411219)
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `half_life_1e26_years` under **Generated**.
-Open **Table** and set **Show → Quantiles** to `0.1, 0.16, 0.5, 0.84, 0.9`.
-Read 0.1 for the half-life lower limit and 0.9 for the rate upper limit.
+**Try it.** Sample `Pi_post` with NUTS. Enable `half_life_1e26_years` under **Generated**. Open
+**Table** and set **Show → Quantiles** to `0.1, 0.16, 0.5, 0.84, 0.9`. Read 0.1 for the half-life
+lower limit and 0.9 for the rate upper limit.
 %%%
 flatppl_compat = "0.1"
-# LEGEND-200 event list and detector calibration partitions. https://doi.org/10.5281/zenodo.15411219
-observations = load_module("observations.flatppl")
-data = observations.data
-% Inverse half-life in units of 10⁻²⁷ yr⁻¹
-half_rate ~ Uniform(interval(0, 1000))
-% Golden background in counts per keV per tonne-year
-golden_background ~ Uniform(interval(0, 100))
-% Silver background in counts per keV per tonne-year
-silver_background ~ Uniform(interval(0, 100))
-% Lower bound from the smallest acceptance-to-uncertainty ratio in data.json
+
+###
+## Data
+
+The [LEGEND data release](https://doi.org/10.5281/zenodo.15411219) includes the event list and
+detector calibration partitions under CC BY 4.0.
+###
+
+observations = load_module("observations.flatppl")  % Events and partitions module
+data = observations.data  % Events and detector partitions
+
+###
+## Priors
+
+The fit uses the uniform rate bounds of [ZeroNuFit v2.3.1](https://doi.org/10.5281/zenodo.15126294).
+###
+
+half_rate ~ Uniform(interval(0, 1000))  % Inverse half-life in 10⁻²⁷ yr⁻¹
+golden_background ~ Uniform(interval(0, 100))  % Counts per keV per tonne-year
+silver_background ~ Uniform(interval(0, 100))  % Counts per keV per tonne-year
+
+###
+The fit shares one acceptance shift. Its lower bound comes from the smallest
+acceptance-to-uncertainty ratio in `data.json`. Partition-specific energy bias and resolution vary
+for partitions with an event.
+###
+
 acceptance_shift_domain = interval(-8.937535343914895, inf)
-acceptance_shift ~ normalize(truncate(Normal(0, 1), acceptance_shift_domain))
-bias_kev ~ Normal.(observations.event_bias_kev, observations.event_bias_sd_kev)
+acceptance_shift ~ normalize(
+    truncate(Normal(0, 1), acceptance_shift_domain),
+)  % Shared acceptance shift
+bias_kev ~ Normal.(
+    observations.event_bias_kev,
+    observations.event_bias_sd_kev,
+)  % Energy bias in keV
 positive_normal(mu, sd) = normalize(truncate(Normal(mu, sd), interval(0, inf)))
-sigma_kev ~ positive_normal.(observations.event_sigma_kev, observations.event_sigma_sd_kev)
-# LEGEND-200 signal energy for germanium-76. https://arxiv.org/abs/2505.10440
-q_kev = 2039.06
+sigma_kev ~ positive_normal.(
+    observations.event_sigma_kev,
+    observations.event_sigma_sd_kev,
+)  % Energy resolution in keV
+
+###
+## Expected counts
+
+The [LEGEND-200 paper](https://arxiv.org/abs/2505.10440) gives the signal energy for germanium-76.
+###
+
+q_kev = 2039.06  % Signal energy in keV
 signal_conversion = log(2) * 0.0006022 / 0.07592
 background = [golden_background, silver_background]
 effective_exposure = mul.(
-  data.exposure_kgyr,
-  data.acceptance .+ acceptance_shift .* data.acceptance_sd,
+    data.exposure_kgyr,
+    data.acceptance .+ acceptance_shift .* data.acceptance_sd,
 )
-signal_counts = half_rate * signal_conversion .* effective_exposure
+signal_counts = half_rate * signal_conversion .* effective_exposure  % Expected signal counts
 background_counts = mul.(
-  observations.fit_width_kev / 1000 .* data.exposure_kgyr,
-  background[data.background_group],
-)
+    observations.fit_width_kev / 1000 .* data.exposure_kgyr,
+    background[data.background_group],
+)  % Expected background counts
+
+###
+## Model
+
+Partitions without an event share one Poisson count. Each partition with an event has its own count
+and event energy.
+###
+
 event_signal = signal_counts[data.event_partition]
 event_background = background_counts[data.event_partition]
 event_rate = event_signal .+ event_background
 empty_rate = sum(signal_counts .+ background_counts) - sum(event_rate)
-empty_count ~ Poisson(empty_rate)
-event_count ~ Poisson.(event_rate)
+empty_count ~ Poisson(empty_rate)  % Count in partitions without an event
+event_count ~ Poisson.(event_rate)  % Counts in partitions with an event
 energy_law(signal, continuum_per_kev, center, sigma) = normalize(superpose(
-  weighted(signal, Normal(center, sigma)),
-  weighted(continuum_per_kev * 169, Uniform(interval(1930, 2099))),
-  weighted(continuum_per_kev * 5, Uniform(interval(2109, 2114))),
-  weighted(continuum_per_kev * 66, Uniform(interval(2124, 2190))),
-))
+    weighted(signal, Normal(center, sigma)),
+    weighted(continuum_per_kev * 169, Uniform(interval(1930, 2099))),
+    weighted(continuum_per_kev * 5, Uniform(interval(2109, 2114))),
+    weighted(continuum_per_kev * 66, Uniform(interval(2124, 2190))),
+))  % Peak plus flat continuum
 continuum_density = ifelse.(event_rate .> 0, event_background, 1.0) ./ observations.fit_width_kev
-event_energy ~ energy_law.(event_signal, continuum_density, q_kev .- bias_kev, sigma_kev)
-Pi_prior = lawof(
-  record(
+event_energy ~ energy_law.(
+    event_signal,
+    continuum_density,
+    q_kev .- bias_kev,
+    sigma_kev,
+)  % Modeled event energies in keV
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
     half_rate = half_rate,
     golden_background = golden_background,
     silver_background = silver_background,
     acceptance_shift = acceptance_shift,
     bias_kev = bias_kev,
     sigma_kev = sigma_kev,
-  ),
-)
+))
 K_model = kernelof(
-  record(empty_count = empty_count, event_count = event_count, event_energy = event_energy),
-  half_rate = half_rate,
-  golden_background = golden_background,
-  silver_background = silver_background,
-  acceptance_shift = acceptance_shift,
-  bias_kev = bias_kev,
-  sigma_kev = sigma_kev,
+    record(empty_count = empty_count, event_count = event_count, event_energy = event_energy),
+    half_rate = half_rate,
+    golden_background = golden_background,
+    silver_background = silver_background,
+    acceptance_shift = acceptance_shift,
+    bias_kev = bias_kev,
+    sigma_kev = sigma_kev,
 )
 L = likelihoodof(
-  K_model,
-  record(
-    empty_count = 0,
-    event_count = 1 .+ 0 .* data.event_partition,
-    event_energy = data.event_kev,
-  ),
+    K_model,
+    record(
+        empty_count = 0,
+        event_count = 1 .+ 0 .* data.event_partition,
+        event_energy = data.event_kev,
+    ),
 )
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Decay rate, backgrounds and nuisances
 log_likelihood(p) = logdensityof(L, p)
-% Half-life in units of 10²⁶ yr
-half_life_1e26_years = 10.0 / half_rate
+
+###
+## Derived quantities
+###
+
+half_life_1e26_years = 10.0 / half_rate  % Half-life in 10²⁶ yr
 half_life_interval = [half_life_1e26_years]
+
+###
+## Sampler settings
+###
+
 Pi_post_domain = cartprod(
-  half_rate = interval(0, 1000),
-  golden_background = interval(0, 100),
-  silver_background = interval(0, 100),
-  acceptance_shift = acceptance_shift_domain,
-  bias_kev = cartpow(reals, observations.n_events),
-  sigma_kev = cartpow(posreals, observations.n_events),
+    half_rate = interval(0, 1000),
+    golden_background = interval(0, 100),
+    silver_background = interval(0, 100),
+    acceptance_shift = acceptance_shift_domain,
+    bias_kev = cartpow(reals, observations.n_events),
+    sigma_kev = cartpow(posreals, observations.n_events),
 )
 Pi_post_input = record(
-  half_rate = 12.0,
-  golden_background = 0.5,
-  silver_background = 1.3,
-  acceptance_shift = 0.0,
-  bias_kev = observations.event_bias_kev,
-  sigma_kev = observations.event_sigma_kev,
+    half_rate = 12.0,
+    golden_background = 0.5,
+    silver_background = 1.3,
+    acceptance_shift = 0.0,
+    bias_kev = observations.event_bias_kev,
+    sigma_kev = observations.event_sigma_kev,
 )

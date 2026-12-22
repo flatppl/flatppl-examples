@@ -4,89 +4,115 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How heavy can the neutrino be? Fit the tritium beta spectrum near its endpoint. The Poisson fit uses
+5.36 million electrons from all seven run configurations.
 
-KATRIN Collaboration (2025). [Direct neutrino-mass measurement based on 259 days of KATRIN data](https://arxiv.org/abs/2406.13516).
-
-## Published results
+**Paper.** KATRIN Collaboration (2025),
+[Direct neutrino-mass measurement based on 259 days of KATRIN data](https://arxiv.org/abs/2406.13516).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Signed mass-squared best fit | $-0.14^{+0.13}_{-0.15}$ eV² | Results, full-window combined fit |
 | 90% Lokhov–Tkachov upper limit | $<0.45$ eV | Results and Supplementary Fig. 18 |
 
-## Bayesian reinterpretation
+The paper fits a wider window and uses a Lokhov–Tkachov confidence belt. This model estimates a
+Bayesian upper limit with the narrower data window.
 
-The Poisson fit uses 5.36 million electrons from all seven run configurations.
-It sums detector patches at each voltage and uses the 18 eV window below
-the nominal endpoint. The integrated response folds the electronic
-ground-state approximation, magnetic transmission and up to three inelastic
-scatters. Each run configuration has its own effective endpoint, signal
-normalization and background. Background slope and Penning-trap terms
-use the released calibration.
-[KATRIN electron counts and calibration](https://zenodo.org/records/13644900)
-
-The ground-state response uses published theoretical moments. The narrower
-window excludes electronically excited final states. Allow the rounded
-0.4 eV width to vary from 0.35 to 0.45 eV. Approximate the effect on the
-spectrum with the leading-order relation between width variance and
-neutrino mass squared. The mass-squared prior is exponential with scale
-1 eV² and support up to 4 eV².
-
-The paper fits a wider window and uses a Lokhov–Tkachov confidence belt.
-This model estimates a Bayesian upper limit with the narrower data window.
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `neutrino_mass_ev` under **Generated**.
-Open **Table** and set **Show → Quantiles** to `0.5, 0.9`.
-Read 0.9 for the Bayesian upper limit.
+**Try it.** Sample `Pi_post` with NUTS. Enable `neutrino_mass_ev` under **Generated**. Open
+**Table** and set **Show → Quantiles** to `0.5, 0.9`. Read 0.9 for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
-# KATRIN KNM1–5 release, counts and response inputs for seven run configurations. https://zenodo.org/records/13644900
-observations = load_module("observations.flatppl")
-data = observations.data
+
+###
+## Data
+
+[KATRIN electron counts and calibration](https://zenodo.org/records/13644900) from the KNM1–5
+release give counts and response inputs for seven run configurations. The fit sums detector patches
+at each voltage and uses the 18 eV window below the nominal endpoint.
+###
+
+observations = load_module("observations.flatppl")  % Counts and response module
+data = observations.data  % Counts and response inputs
+
+###
+## Priors
+
+The mass-squared prior is exponential with scale 1 eV² and support up to 4 eV².
+
+The ground-state response uses published theoretical moments. The narrower window excludes
+electronically excited final states. Allow the rounded 0.4 eV width to vary from 0.35 to 0.45 eV.
+Approximate the effect on the spectrum with the leading-order relation between width variance and
+neutrino mass squared. The leading change in the integrated spectrum is proportional to 3 times the
+change in loss variance minus 1.5 times the change in mass squared.
+###
 
 mass_domain = interval(0, 4)
 width_domain = interval(0.35, 0.45)
-mass_squared_ev2 ~ normalize(truncate(Exponential(1.0), mass_domain))
-fsd_width_ev ~ Uniform(width_domain)
-# The leading change in the integrated spectrum is proportional to
-# 3 times the change in loss variance minus 1.5 times the change in mass squared.
-response_mass_squared = mass_squared_ev2 - 2.0 * (fsd_width_ev^2 - 0.4^2)
+mass_squared_ev2 ~ normalize(truncate(Exponential(1.0), mass_domain))  % Mass squared in eV²
+fsd_width_ev ~ Uniform(width_domain)  % Ground-state width in eV
+response_mass_squared =
+    mass_squared_ev2 - 2.0 * (fsd_width_ev^2 - 0.4^2)  % Effective mass squared in eV²
 
-% An affine change of coordinates preserves the independent Gaussian priors on the campaign parameters.
+###
+Each run configuration has its own effective endpoint, signal normalization and background. An
+affine change of coordinates preserves the independent Gaussian priors on the campaign parameters.
+###
+
 mass_shift = (response_mass_squared - 0.15) .* data.chart.mass_direction
-nuisance ~ MvNormal(data.chart.prior_mean .- mass_shift, rowstack(data.chart.prior_cov))
+nuisance ~ MvNormal(
+    data.chart.prior_mean .- mass_shift,
+    rowstack(data.chart.prior_cov),
+)  % Campaign sampling coordinates
 campaign_params = data.chart.center .+ rowstack(data.chart.factor) * (nuisance .+ mass_shift)
 endpoint_coordinate = tanh.(get(campaign_params, [1, 4, 7, 10, 13, 16, 19]))
 log_signal = get(campaign_params, [2, 5, 8, 11, 14, 17, 20])
 log_background = get(campaign_params, [3, 6, 9, 12, 15, 18, 21])
 
-# Evaluate the integrated response polynomial at each voltage.
+###
+## Model
+
+The integrated response folds the electronic ground-state approximation, magnetic transmission and
+up to three inelastic scatters. Evaluate the integrated response polynomial at each voltage.
+Background slope and Penning-trap terms use the released calibration.
+###
+
 mass_coordinate = (response_mass_squared - 2.0) / 2.4
 mass_powers = mass_coordinate .^ observations.degrees
 response_rows = rowstack(data.beta_spectrum_coefficients) * mass_powers
 response = array(response_rows, [observations.bin_count, observations.order], [1, 2])
 bin_endpoint = get(endpoint_coordinate, data.campaign)
-beta_integral = aggregate(sum, [.i], response[.i, .j] * bin_endpoint[.i]^observations.degrees[.j])
+beta_integral = aggregate(
+    sum,
+    [.i],
+    response[.i, .j] * bin_endpoint[.i]^observations.degrees[.j],
+)
 integrated_spectrum = max.(0.0, beta_integral)
-signal_cps = exp.(get(log_signal, data.campaign)) .* data.efficiency .* integrated_spectrum
-background_cps = exp.(get(log_background, data.campaign)) .+ data.background_correction_cps
-counts ~ Poisson.(data.exposure_s .* (signal_cps .+ background_cps))
+signal_cps = exp.(get(log_signal, data.campaign)) .*
+    data.efficiency .* integrated_spectrum  % Signal rate in counts per second
+background_cps = exp.(get(log_background, data.campaign)) .+
+    data.background_correction_cps  % Background rate in counts per second
+counts ~ Poisson.(data.exposure_s .* (signal_cps .+ background_cps))  % Modeled counts
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(
-  mass_squared_ev2 = mass_squared_ev2,
-  fsd_width_ev = fsd_width_ev,
-  nuisance = nuisance,
+    mass_squared_ev2 = mass_squared_ev2,
+    fsd_width_ev = fsd_width_ev,
+    nuisance = nuisance,
 ))
 K_model = kernelof(record(counts = counts), mass_squared_ev2, fsd_width_ev, nuisance)
 L = likelihoodof(K_model, record(counts = data.observed))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Mass squared, width and campaign parameters
 Pi_post_domain = cartprod(
-  mass_squared_ev2 = mass_domain,
-  fsd_width_ev = width_domain,
-  nuisance = observations.chart_vector,
+    mass_squared_ev2 = mass_domain,
+    fsd_width_ev = width_domain,
+    nuisance = observations.chart_vector,
 )
 
-neutrino_mass_ev = sqrt(mass_squared_ev2)
+###
+## Derived quantities
+###
+
+neutrino_mass_ev = sqrt(mass_squared_ev2)  % Neutrino mass in eV

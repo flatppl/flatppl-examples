@@ -4,90 +4,116 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+What is the shape of the Crab Nebula gamma-ray spectrum? The Bayesian fit uses the log-parabola and
+ON/OFF likelihood in Eqs. (2)–(4) of the MAGIC Collaboration paper.
 
-Nigro et al. (2019). [Towards open and reproducible multi-instrument analysis in gamma-ray astronomy](https://arxiv.org/abs/1903.06621).
-
-MAGIC Collaboration (2024). [Standardised formats and open-source analysis tools for the MAGIC telescopes data](https://arxiv.org/abs/2409.18823).
-
-## Published results
+**Paper.** Nigro et al. (2019),
+[Towards open and reproducible multi-instrument analysis in gamma-ray astronomy](https://arxiv.org/abs/1903.06621).
+MAGIC Collaboration (2024),
+[Standardised formats and open-source analysis tools for the MAGIC telescopes data](https://arxiv.org/abs/2409.18823).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | `amplitude` at 1 TeV ($10^{-11}\,\mathrm{cm}^{-2}\mathrm{s}^{-1}\mathrm{TeV}^{-1}$) | $4.15\pm0.30$ | [Nigro et al., Table 2](https://arxiv.org/html/1903.06621#S3.T2), MAGIC only |
 | Photon `index` at 1 TeV | $2.60\pm0.10$ | Nigro et al., Table 2, MAGIC only |
 | `curvature` in the natural-log convention | $0.191\pm0.048$ | Nigro et al., Table 2, divided by $\ln 10$ |
 
-## Bayesian reinterpretation
+Nigro et al. use an earlier reduction of the same observations and quote statistical errors. Their
+base-10 curvature is $0.44\pm0.11$.
 
-The Bayesian fit uses the log-parabola and ON/OFF likelihood in MAGIC
-Eqs. (2)–(4). The OFF counts constrain a separate background rate for
-each run and bin. Nigro et al. use an earlier reduction of the same
-observations and quote statistical errors. Their base-10 curvature
-is $0.44\pm0.11$.
-
-The PDR1 archive provides runs 5029747 and 5029748 under CC BY 4.0.
-The reduction uses three reflected OFF regions, the safe energy
-threshold and reconstructed energies from 80 GeV to 20 TeV.
-Point-like effective area includes the directional cut. Three-point
-Gauss–Legendre quadrature integrates across each true-energy bin.
-[MAGIC PDR1](https://doi.org/10.5281/zenodo.13898269)
-· [Gammapy 2.1 reduction settings](https://docs.gammapy.org/2.1/tutorials/data/magic.html)
-
-## Playground
-
-Sample `Pi_post` with NUTS. Open **Table** and set **Show → Quantiles**
-to `0.16, 0.5, 0.84`. The three spectral parameters appear first.
+**Try it.** Sample `Pi_post` with NUTS. Open **Table** and set **Show → Quantiles** to
+`0.16, 0.5, 0.84`. The three spectral parameters appear first.
 %%%
 flatppl_compat = "0.1"
+
 astro_gamma = load_module(
-  "https://raw.githubusercontent.com/flatppl-community/flatppl-astro-gamma/4ef7f6a001d6bf2701741653fa34a6a56019fe18/main.flatppl",
-)
-# MAGIC public Crab DL3 runs 5029747 and 5029748, with three reflected OFF regions. https://doi.org/10.5281/zenodo.13898269
-observations = load_module("observations.flatppl")
-data = observations.data
+    "https://raw.githubusercontent.com/flatppl-community/flatppl-astro-gamma/4ef7f6a001d6bf2701741653fa34a6a56019fe18/main.flatppl",
+)  % Gamma-ray spectrum functions
+
+###
+## Data
+
+The [MAGIC PDR1](https://doi.org/10.5281/zenodo.13898269) archive provides the public Crab DL3 runs
+5029747 and 5029748 under CC BY 4.0. The reduction uses three reflected OFF regions, the safe energy
+threshold and reconstructed energies from 80 GeV to 20 TeV. Point-like effective area includes the
+directional cut. See the
+[Gammapy 2.1 reduction settings](https://docs.gammapy.org/2.1/tutorials/data/magic.html).
+###
+
+observations = load_module("observations.flatppl")  % Counts and response module
+data = observations.data  % Counts and instrument response
 run_5029747 = data.run_5029747
 run_5029748 = data.run_5029748
-on_data = cat(run_5029747.on, run_5029748.on)
-off_data = cat(run_5029747.off, run_5029748.off)
-off_on_ratio = cat(run_5029747.off_on_ratio, run_5029748.off_on_ratio)
+on_data = cat(run_5029747.on, run_5029748.on)  % Observed ON counts
+off_data = cat(run_5029747.off, run_5029748.off)  % Observed OFF counts
+off_on_ratio = cat(run_5029747.off_on_ratio, run_5029748.off_on_ratio)  % OFF to ON ratio
 n_counts = lengthof(on_data)
-% Differential flux at 1 TeV in units of 10⁻¹¹ cm⁻² s⁻¹ TeV⁻¹
-amplitude ~ LogNormal(log(4.0), 1.0)
-% Photon index at 1 TeV
-index ~ Normal(2.5, 1.0)
-% Curvature in natural-log units
-curvature ~ Normal(0.0, 0.5)
-% Expected ON background counts
-background ~ iid(Gamma(1.0, 0.01), n_counts)
+
+###
+## Priors
+###
+
+amplitude ~ LogNormal(log(4.0), 1.0)  % Flux at 1 TeV in 10⁻¹¹ cm⁻² s⁻¹ TeV⁻¹
+index ~ Normal(2.5, 1.0)  % Photon index at 1 TeV
+curvature ~ Normal(0.0, 0.5)  % Curvature in natural-log units
+background ~ iid(Gamma(1.0, 0.01), n_counts)  % Expected ON background counts
+
+###
+## Model
+
+Three-point Gauss–Legendre quadrature integrates across each true-energy bin. The OFF counts
+constrain a separate background rate for each run and bin.
+###
+
 flux = astro_gamma.logparabola.(
-  data.true_energy_tev,
-  0.00000000001 * amplitude,
-  index,
-  curvature,
-  1.0,
+    data.true_energy_tev,
+    0.00000000001 * amplitude,
+    index,
+    curvature,
+    1.0,
+)  % Differential flux in cm⁻² s⁻¹ TeV⁻¹
+run_source_counts(run, true_flux) = astro_gamma.fold_spectrum(
+    run.migration,
+    run.area_cm2,
+    true_flux,
+    data.quadrature_width_tev,
+    run.livetime_s,
 )
-run_source_counts(run, true_flux) =
-  astro_gamma.fold_spectrum(run.migration, run.area_cm2, true_flux, data.quadrature_width_tev, run.livetime_s)
-source_counts = cat(run_source_counts(run_5029747, flux), run_source_counts(run_5029748, flux))
-on ~ Poisson.(source_counts .+ background)
-off ~ Poisson.(off_on_ratio .* background)
-Pi_prior = lawof(
-  record(amplitude = amplitude, index = index, curvature = curvature, background = background),
+source_counts = cat(
+    run_source_counts(run_5029747, flux),
+    run_source_counts(run_5029748, flux),
+)  % Expected source counts
+on ~ Poisson.(source_counts .+ background)  % Modeled ON counts
+off ~ Poisson.(off_on_ratio .* background)  % Modeled OFF counts
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    amplitude = amplitude,
+    index = index,
+    curvature = curvature,
+    background = background,
+))
+K_model = kernelof(
+    record(on = on, off = off),
+    amplitude = amplitude,
+    index = index,
+    curvature = curvature,
+    background = background,
 )
-K_model = kernelof(record(on = on, off = off), amplitude = amplitude, index = index, curvature = curvature, background = background)
 L = likelihoodof(K_model, record(on = on_data, off = off_data))
-% Spectrum and background posterior
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Spectrum and background posterior
 Pi_post_domain = cartprod(
-  amplitude = posreals,
-  index = reals,
-  curvature = reals,
-  background = cartpow(posreals, n_counts),
+    amplitude = posreals,
+    index = reals,
+    curvature = reals,
+    background = cartpow(posreals, n_counts),
 )
 Pi_post_input = record(
-  amplitude = 4.0,
-  index = 2.5,
-  curvature = 0.15,
-  background = max.(1.0, off_data ./ off_on_ratio),
+    amplitude = 4.0,
+    index = 2.5,
+    curvature = 0.15,
+    background = max.(1.0, off_data ./ off_on_ratio),
 )

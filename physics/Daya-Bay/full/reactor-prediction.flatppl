@@ -1,87 +1,140 @@
-flatppl_compat = "0.1"
 %%%
-The numerical inputs combine fixed Gauss–Legendre quadratures, IBD cross
-sections, isotope spectra and exposures from the Daya Bay Collaboration's
-[Full Data Release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-See `prepare-reactor-inputs.py` for their derivation with
-[dayabay-model 1.8.4](https://pypi.org/project/dayabay-model/1.8.4/).
-%%%
-reactor_data = load_data("reactor-inputs.json", cartprod(
-  inverse_energy = cartpow(reals, [240, 15]),
-  spectrum_left = cartpow(integers, 3600),
-  spectrum_fraction = cartpow(reals, 3600),
-  main = cartpow(reals, [4, 240, 15]),
-  neq = cartpow(reals, [3, 240, 15]),
-  snf = cartpow(reals, [6, 240, 15]),
-  fission_fractions = cartpow(reals, 4),
-  baselines = cartpow(reals, [8, 6]),
-  thermal_exposure = cartpow(reals, [8, 6]),
-  snf_exposure = cartpow(reals, [8, 6]),
-  period_thermal = cartpow(reals, [21, 6]),
-  period_snf = cartpow(reals, [21, 6]),
-))
+# Daya Bay reactor prediction
 
-% The released fit uses normal ordering, with mass splittings in eV².
-oscillation_phase(dm) = aggregate(sum, [.ad, .core, .bin, .node],
-  dm * reactor_data.baselines[.ad, .core] * reactor_data.inverse_energy[.bin, .node])
+This module predicts the ideal counts in each detector from the reactor flux and the oscillation
+parameters.
+
+**Source.** The numerical inputs combine fixed Gauss–Legendre quadratures, IBD cross sections,
+isotope spectra and exposures from the Daya Bay Collaboration's
+[Full Data Release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See `prepare-reactor-inputs.py` for
+their derivation with [dayabay-model 1.8.4](https://pypi.org/project/dayabay-model/1.8.4/).
+%%%
+flatppl_compat = "0.1"
+
+###
+## Data
+###
+
+reactor_data = load_data(
+    "reactor-inputs.json",
+    cartprod(
+        inverse_energy = cartpow(reals, [240, 15]),
+        spectrum_left = cartpow(integers, 3600),
+        spectrum_fraction = cartpow(reals, 3600),
+        main = cartpow(reals, [4, 240, 15]),
+        neq = cartpow(reals, [3, 240, 15]),
+        snf = cartpow(reals, [6, 240, 15]),
+        fission_fractions = cartpow(reals, 4),
+        baselines = cartpow(reals, [8, 6]),
+        thermal_exposure = cartpow(reals, [8, 6]),
+        snf_exposure = cartpow(reals, [8, 6]),
+        period_thermal = cartpow(reals, [21, 6]),
+        period_snf = cartpow(reals, [21, 6]),
+    ),
+)  % Quadratures, spectra and exposures
+
+###
+## Oscillation
+
+The released fit uses normal ordering, with mass splittings in eV².
+###
+
+oscillation_phase(dm) = aggregate(
+    sum,
+    [.ad, .core, .bin, .node],
+    dm * reactor_data.baselines[.ad, .core] * reactor_data.inverse_energy[.bin, .node],
+)
 sin_squared_phase(dm) = sin.(oscillation_phase(dm)) .^ 2
 cos2_theta(amplitude) = (1.0 + sqrt(1.0 - amplitude)) / 2.0
 atmospheric(dm32, dm21, c12) =
-  (1.0 - c12) .* sin_squared_phase(dm32) + c12 .* sin_squared_phase(dm32 + dm21)
-survival(a13, dm32, dm21, a12) = 1.0 .- a13 .* atmospheric(dm32, dm21, cos2_theta(a12)) .-
-  a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
-effective_survival(a13, dmee, dm21, a12) = 1.0 .- a13 .* sin_squared_phase(dmee) .-
-  a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
+    (1.0 - c12) .* sin_squared_phase(dm32) + c12 .* sin_squared_phase(dm32 + dm21)
+survival(a13, dm32, dm21, a12) =
+    1.0 .- a13 .* atmospheric(dm32, dm21, cos2_theta(a12)) .-
+    a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
+effective_survival(a13, dmee, dm21, a12) =
+    1.0 .- a13 .* sin_squared_phase(dmee) .-
+    a12 * cos2_theta(a13)^2 .* sin_squared_phase(dm21)
 
-% Interpolate the log spectrum correction at each integration node.
+###
+## Reactor flux
+
+Interpolate the log spectrum correction at each integration node.
+###
+
 log_spectrum_correction(left, right) = left + reactor_data.spectrum_fraction .* (right - left)
-spectrum_correction(theta) = array(exp.(log_spectrum_correction(
-  theta[reactor_data.spectrum_left], theta[reactor_data.spectrum_left .+ 1])), [240, 15], [1, 2])
+spectrum_correction(theta) = array(
+    exp.(log_spectrum_correction(
+        theta[reactor_data.spectrum_left],
+        theta[reactor_data.spectrum_left .+ 1],
+    )),
+    [240, 15],
+    [1, 2],
+)
 
-%%%
-Isotope order U235, U238, Pu239, Pu241. The absolute value of each corrected
-fraction appears in the released fit's fission-fraction nuisance model.
-%%%
+###
+Isotope order U235, U238, Pu239, Pu241. The absolute value of each corrected fraction appears in the
+released fit's fission-fraction nuisance model.
+###
+
 isotope_block(v, start) = array(v[start .+ indicesof0(zeros(24))], [6, 4], [1, 2])
 fractions(v, start) = isotope_block(v, start) .* addaxes(reactor_data.fission_fractions, 1, 0)
 fission_fractions(theta) = abs.(fractions(theta, 89))
 fission_per_mev(f, energy) = f ./ addaxes(f * energy, 0, 1)
 
-% Only U235, Pu239 and Pu241 have a non-equilibrium (NEQ) correction.
+# Only U235, Pu239 and Pu241 have a non-equilibrium (NEQ) correction.
 neq_scale(theta) = array(theta[71 .+ indicesof0(zeros(18))], [6, 3], [1, 2])
-isotope_flux(fissions, template) = aggregate(sum, [.core, .bin, .node],
-  fissions[.core, .isotope] * template[.isotope, .bin, .node])
+isotope_flux(fissions, template) = aggregate(
+    sum,
+    [.core, .bin, .node],
+    fissions[.core, .isotope] * template[.isotope, .bin, .node],
+)
 flux(fissions, correction, neq) =
-  isotope_flux(fissions, reactor_data.main) .* addaxes(correction, 1, 0) +
-  isotope_flux(fissions[:, [1, 3, 4]] .* neq, reactor_data.neq)
+    isotope_flux(fissions, reactor_data.main) .* addaxes(correction, 1, 0) +
+    isotope_flux(fissions[:, [1, 3, 4]] .* neq, reactor_data.neq)
 reactor_flux(theta, fissions) = flux(fissions, spectrum_correction(theta), neq_scale(theta))
-integrated_flux(thermal, snf, source, prob) = aggregate(sum, [.ad, .bin],
-  prob[.ad, .core, .bin, .node] * (thermal[.ad, .core] * source[.core, .bin, .node] +
-    snf[.ad, .core] * reactor_data.snf[.core, .bin, .node]))
+integrated_flux(thermal, snf, source, prob) = aggregate(
+    sum,
+    [.ad, .bin],
+    prob[.ad, .core, .bin, .node] * (thermal[.ad, .core] * source[.core, .bin, .node] +
+        snf[.ad, .core] * reactor_data.snf[.core, .bin, .node]),
+)
+
+###
+## Operating periods
+
+Each detector has a single baseline per reactor. Integrate once per baseline, then weight by the
+individual operating periods.
+###
 
 exposure(weights, v, start) = weights .* addaxes(v[start .+ indicesof0(zeros(6))], 1, 0)
-# Each detector has a single baseline per reactor. Integrate once per
-# baseline, then weight by the individual operating periods.
-integrate(prob, source) = aggregate(sum, [.ad, .core, .bin],
-  prob[.ad, .core, .bin, .node] * source[.core, .bin, .node])
-combine(integral, weights) = aggregate(sum, [.period, .bin],
-  weights[.period, .core] * integral[.period, .core, .bin])
-by_period(prob, source, detector_id, thermal, snf) =
-  combine(integrate(prob, source)[detector_id, :, :], thermal) +
-  combine(integrate(prob, reactor_data.snf)[detector_id, :, :], snf)
-source_spectrum(theta) =
-  reactor_flux(theta, fission_per_mev(fission_fractions(theta), theta[[61, 62, 63, 64]]))
-
-%%%
-Period-summed ideal counts before detector effects, in deposited-energy bins.
-Rows follow AD11, AD12, AD21, AD22, AD31, AD32, AD33, AD34. The parameter
-vector follows the names list in the
-[released 173-parameter fit](https://github.com/dagflow-team/dayabay-analysis/blob/bf8ffdce7c61697b668fb0d1d948851f33506d62/results/fits/fit-real-syst-chi2cnp-free_spectrum_shape-constrained_pull_all.yaml#L30113).
-%%%
-raw_spectra(theta) = integrated_flux(
-  exposure(reactor_data.thermal_exposure, theta, 55),
-  exposure(reactor_data.snf_exposure, theta, 65),
-  source_spectrum(theta),
-  survival(theta[1], theta[2], theta[22], theta[23]),
+integrate(prob, source) = aggregate(
+    sum,
+    [.ad, .core, .bin],
+    prob[.ad, .core, .bin, .node] * source[.core, .bin, .node],
 )
+combine(integral, weights) = aggregate(
+    sum,
+    [.period, .bin],
+    weights[.period, .core] * integral[.period, .core, .bin],
+)
+by_period(prob, source, detector_id, thermal, snf) =
+    combine(integrate(prob, source)[detector_id, :, :], thermal) +
+    combine(integrate(prob, reactor_data.snf)[detector_id, :, :], snf)
+source_spectrum(theta) =
+    reactor_flux(theta, fission_per_mev(fission_fractions(theta), theta[[61, 62, 63, 64]]))
+
+###
+## Ideal counts
+
+Period-summed ideal counts before detector effects, in deposited-energy bins. Rows follow AD11,
+AD12, AD21, AD22, AD31, AD32, AD33, AD34. The parameter vector follows the names list in the
+[released 173-parameter fit](https://github.com/dagflow-team/dayabay-analysis/blob/bf8ffdce7c61697b668fb0d1d948851f33506d62/results/fits/fit-real-syst-chi2cnp-free_spectrum_shape-constrained_pull_all.yaml#L30113).
+###
+
+raw_spectra(theta) = integrated_flux(
+    exposure(reactor_data.thermal_exposure, theta, 55),
+    exposure(reactor_data.snf_exposure, theta, 65),
+    source_spectrum(theta),
+    survival(theta[1], theta[2], theta[22], theta[23]),
+)  % Ideal counts by detector and energy

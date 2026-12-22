@@ -1,34 +1,50 @@
 %%%
 # LEGEND-200 events and detector partitions
 
-The partition order follows the published CSV. Each event points to the
-partition for its detector and timestamp. Background groups 1 and 2 are the
-golden and silver data sets. The fit excludes two gamma-line windows.
+This module loads the events and calibration partitions and selects the calibration of each event.
+
+**Source.** [LEGEND data release](https://doi.org/10.5281/zenodo.15411219), `l200-event-list.csv`
+and `l200-partition-parameters.csv`.
 %%%
 flatppl_compat = "0.1"
-n_partitions = 316
-n_events = 11
-# Match the 11 candidates in l200-event-list.csv by detector and timestamp to the 316
-# rows of l200-partition-parameters.csv. https://doi.org/10.5281/zenodo.15411219
+
+###
+## Data
+
+Match the 11 candidates in `l200-event-list.csv` by detector and timestamp to the 316 rows of
+`l200-partition-parameters.csv`. The partition order follows the published CSV. Each event points to
+the partition for its detector and timestamp. Background groups 1 and 2 are the golden and silver
+data sets.
+###
+
+n_partitions = 316  % Detector partitions
+n_events = 11  % Candidate events
 data = load_data(
-  "data.json",
-  cartprod(
-    exposure_kgyr = cartpow(posreals, n_partitions),
-    acceptance = cartpow(interval(0, 1), n_partitions),
-    acceptance_sd = cartpow(posreals, n_partitions),
-    background_group = cartpow(posintegers, n_partitions),
-    fwhm_kev = cartpow(posreals, n_partitions),
-    fwhm_sd_kev = cartpow(posreals, n_partitions),
-    bias_kev = cartpow(reals, n_partitions),
-    bias_sd_kev = cartpow(posreals, n_partitions),
-    event_kev = cartpow(posreals, n_events),
-    event_partition = cartpow(posintegers, n_events),
-  ),
-)
-# LEGEND-200 fit range with two 10 keV gamma-line windows removed. https://arxiv.org/abs/2505.10440
-fit_width_kev = 2190 - 1930 - 2 * 10
+    "data.json",
+    cartprod(
+        exposure_kgyr = cartpow(posreals, n_partitions),
+        acceptance = cartpow(interval(0, 1), n_partitions),
+        acceptance_sd = cartpow(posreals, n_partitions),
+        background_group = cartpow(posintegers, n_partitions),
+        fwhm_kev = cartpow(posreals, n_partitions),
+        fwhm_sd_kev = cartpow(posreals, n_partitions),
+        bias_kev = cartpow(reals, n_partitions),
+        bias_sd_kev = cartpow(posreals, n_partitions),
+        event_kev = cartpow(posreals, n_events),
+        event_partition = cartpow(posintegers, n_events),
+    ),
+)  % Events and detector partitions
+
+###
+## Fit range and calibration
+
+The [LEGEND-200](https://arxiv.org/abs/2505.10440) fit range excludes two 10 keV gamma-line windows.
+###
+
+fit_width_kev = 2190 - 1930 - 2 * 10  % Width of the fit range in keV
 fwhm_per_sigma = sqrt(8 * log(2))
-event_bias_kev = data.bias_kev[data.event_partition]
-event_bias_sd_kev = data.bias_sd_kev[data.event_partition]
-event_sigma_kev = data.fwhm_kev[data.event_partition] ./ fwhm_per_sigma
-event_sigma_sd_kev = data.fwhm_sd_kev[data.event_partition] ./ fwhm_per_sigma
+event_bias_kev = data.bias_kev[data.event_partition]  % Energy bias in keV
+event_bias_sd_kev = data.bias_sd_kev[data.event_partition]  % Bias error in keV
+event_sigma_kev = data.fwhm_kev[data.event_partition] ./ fwhm_per_sigma  % Resolution in keV
+event_sigma_sd_kev =
+    data.fwhm_sd_kev[data.event_partition] ./ fwhm_per_sigma  % Resolution error in keV

@@ -1,34 +1,52 @@
+%%%
+# Daya Bay detector response
+
+This module turns reactor spectra into expected prompt-energy counts. It holds the detector
+response, background rates and nuisance covariance.
+
+**Source.** The inputs come from the Daya Bay Collaboration's
+[full data release v1.0.0](https://doi.org/10.5281/zenodo.17587229)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). `prepare-pull-fit.py` reads them with
+dayabay-model 1.8.4.
+%%%
 flatppl_compat = "0.1"
-%%%
-Detector response, background rates and nuisance covariance
-from the Daya Bay Collaboration's full data release v1.0.0 (CC BY 4.0).
-https://doi.org/10.5281/zenodo.17587229
-https://creativecommons.org/licenses/by/4.0/
-prepare-pull-fit.py reads the inputs with dayabay-model 1.8.4.
-%%%
-data = load_data("detector-inputs.json", cartprod(
-  nominal = cartpow(reals, 173),
-  pull_scale = cartpow(posreals, 152),
-  whitener = cartpow(reals, [152, 152]),
-  background = cartpow(reals, 208),
-  background_response = cartpow(reals, [208, 61]),
-  period_background = cartpow(reals, 546),
-  period_background_response = cartpow(reals, [546, 61]),
-  edges = cartpow(reals, 241),
-  iav = cartpow(reals, [240, 240]),
-  iav_diagonal = cartpow(reals, 240),
-  iav_offdiagonal_sum = cartpow(reals, 240),
-  scintillator_curves = cartpow(reals, [5, 2085]),
-  segment_bin = cartpow(posintegers, 2084),
-  segment_start = cartpow(unitinterval, 2084),
-  segment_fraction = cartpow(posreals, 2084),
-))
-# Apply the same released energy bins to the predictions and observations. https://doi.org/10.5281/zenodo.17587229
-spectra = load_module("../spectra.flatppl")
-%%%
-The inner-acrylic-vessel uncertainty rescales only the off-diagonal
-response. Normalize each incoming-energy column as in the released matrix.
-%%%
+
+###
+## Data
+
+Apply the same [released energy bins](https://doi.org/10.5281/zenodo.17587229) to the predictions
+and observations.
+###
+
+data = load_data(
+    "detector-inputs.json",
+    cartprod(
+        nominal = cartpow(reals, 173),
+        pull_scale = cartpow(posreals, 152),
+        whitener = cartpow(reals, [152, 152]),
+        background = cartpow(reals, 208),
+        background_response = cartpow(reals, [208, 61]),
+        period_background = cartpow(reals, 546),
+        period_background_response = cartpow(reals, [546, 61]),
+        edges = cartpow(reals, 241),
+        iav = cartpow(reals, [240, 240]),
+        iav_diagonal = cartpow(reals, 240),
+        iav_offdiagonal_sum = cartpow(reals, 240),
+        scintillator_curves = cartpow(reals, [5, 2085]),
+        segment_bin = cartpow(posintegers, 2084),
+        segment_start = cartpow(unitinterval, 2084),
+        segment_fraction = cartpow(posreals, 2084),
+    ),
+)  % Response, backgrounds and covariance
+spectra = load_module("../spectra.flatppl")  % Observed histograms
+
+###
+## Acrylic energy loss
+
+The inner-acrylic-vessel uncertainty rescales only the off-diagonal response. Normalize each
+incoming-energy column as in the released matrix.
+###
+
 column_sum(scale) = data.iav_diagonal + scale .* data.iav_offdiagonal_sum
 nonzero_or_one(x) = ifelse.(iszero.(x), 1.0, x)
 iav_mix(w, scale) = scale .* (data.iav * w) + (1.0 - scale) .* data.iav_diagonal .* w
@@ -38,91 +56,154 @@ edge_left = data.edges[bin]
 edge_right = data.edges[bin .+ 1]
 bin_width = edge_right - edge_left
 bin_center = (edge_left + edge_right) ./ 2.0
-%%%
-Each linear calibration segment maps its share of a scintillation-energy
-bin uniformly between its two visible-energy endpoints. A flat segment
-deposits its entire mass in the visible-energy bin containing that value.
-%%%
+
+###
+## Scintillator light
+
+Each linear calibration segment maps its share of a scintillation-energy bin uniformly between its
+two visible-energy endpoints. A flat segment deposits its entire mass in the visible-energy bin
+containing that value.
+###
+
 segment = indicesof(data.segment_bin)
 clamp_bin(i) = integer.(min.(max.(i, 1), lengthof(bin)))
 containing_bin(x) = integer.(max.(1, aggregate(sum, [.s], edge_left[.b] <= x[.s])))
 overlap(left, right, lo, hi) = ifelse.(
-  iszero.(hi - lo),
-  ifelse.(left .<= lo .&& lo .< right, 1.0, 0.0),
-  max.(0.0, min.(right, hi) - max.(left, lo)) ./ nonzero_or_one(hi - lo),
-)
+    iszero.(hi - lo),
+    ifelse.(left .<= lo .&& lo .< right, 1.0, 0.0),
+    max.(0.0, min.(right, hi) - max.(left, lo)) ./ nonzero_or_one(hi - lo),
+)  % Share of a segment in each bin
 
-# Compute the overlap in each end bin and its left neighbour once. Counting touching bins
-# preserves the derivative when a calibration endpoint lies on a bin edge.
+###
+Compute the overlap in each end bin and its left neighbour once. Counting touching bins preserves
+the derivative when a calibration endpoint lies on a bin edge.
+###
+
 end_bins(first, last) = clamp_bin(cat(first .- 1, first, last .- 1, last))
-distinct_ends(first, last) = cat(first .> 1, fill(true, lengthof(first)), last .- 1 .> first, last .> first)
+distinct_ends(first, last) =
+    cat(first .> 1, fill(true, lengthof(first)), last .- 1 .> first, last .> first)
 end_mass(mass, lo, hi, i, keep) = scatter(
-  ifelse.(keep, tile(mass, 4) .* overlap(edge_left[i], edge_right[i], tile(lo, 4), tile(hi, 4)), 0.0),
-  lengthof(bin), i,
-)
+    ifelse.(
+        keep,
+        tile(mass, 4) .* overlap(edge_left[i], edge_right[i], tile(lo, 4), tile(hi, 4)),
+        0.0,
+    ),
+    lengthof(bin),
+    i,
+)  % Mass in the end bins
 
-# Every bin strictly between the end groups receives density times bin width.
-# Add and remove that density at its limits, then sum along the energy axis.
+###
+Every bin strictly between the end groups receives density times bin width. Add and remove that
+density at its limits, then sum along the energy axis.
+###
+
 interior_mass(density, first, last) = bin_width .* cumsum(
-  scatter(cat(density, .-density), lengthof(bin), clamp_bin(cat(first .+ 1, last .- 1))),
-)
+    scatter(cat(density, .-density), lengthof(bin), clamp_bin(cat(first .+ 1, last .- 1))),
+)  % Mass in the bins between the ends
 binned_mass(mass, lo, hi, first, last) =
-  end_mass(mass, lo, hi, end_bins(first, last), distinct_ends(first, last)) +
-  interior_mass(ifelse.(last .- first .> 2, mass ./ nonzero_or_one(hi - lo), 0.0), first, last)
+    end_mass(mass, lo, hi, end_bins(first, last), distinct_ends(first, last)) +
+    interior_mass(ifelse.(last .- first .> 2, mass ./ nonzero_or_one(hi - lo), 0.0), first, last)
 redistribute(mass, lo, hi) = binned_mass(mass, lo, hi, containing_bin(lo), containing_bin(hi))
 calibrate(mass, left, right) = redistribute(mass, min.(left, right), max.(left, right))
 visible_spectrum(scintillation, curve) = calibrate(
-  data.segment_fraction .* scintillation[data.segment_bin], curve[segment], curve[segment .+ 1])
+    data.segment_fraction .* scintillation[data.segment_bin],
+    curve[segment],
+    curve[segment .+ 1],
+)  % Visible-energy spectrum
 light_curve(curves, pulls) = aggregate(sum, [.edge], curves[.k, .edge] * cat([1.0], pulls)[.k])
 light_output(theta) = light_curve(data.scintillator_curves, theta[[27, 28, 29, 30]])
-%%%
-The release uses the Gaussian density at bin centers times the outgoing
-bin width, with matrix entries below 1e-10 set to zero.
-%%%
+
+###
+## Energy resolution
+
+The release uses the Gaussian density at bin centers times the outgoing bin width, with matrix
+entries below 1e-10 set to zero.
+###
+
 width(a, b, c) = sqrt.((a .* bin_center) .^ 2 + b^2 .* bin_center .+ c^2)
 resolution_width(theta) = width(theta[24], theta[25], theta[26])
-resolution_matrix(sigma) = aggregate(sum, [.i, .j], bin_width[.i] / (sqrt(2.0 * pi) * sigma[.j]) *
-  exp(-0.5 * ((bin_center[.i] - bin_center[.j]) / sigma[.j])^2))
+resolution_matrix(sigma) = aggregate(
+    sum,
+    [.i, .j],
+    bin_width[.i] / (sqrt(2.0 * pi) * sigma[.j]) *
+        exp(-0.5 * ((bin_center[.i] - bin_center[.j]) / sigma[.j])^2),
+)
 truncate_response(response) = ifelse.(response .< 1e-10, 0.0, response)
 resolution(theta) = spectra.rebin * truncate_response(resolution_matrix(resolution_width(theta)))
 
-detector_signal(d, theta, raw, light, smear) = theta[37 + 2 * d] .* (smear *
-  visible_spectrum(iav_response(raw[d, :], theta[30 + d]), theta[38 + 2 * d] .* light))
-signal(theta, raw, light, smear) =
-  joinblocks(detector_signal.(indicesof(raw)[1], [theta], [raw], [light], [smear]))
-background_index = indicesof(zeros(61)) .+ 112
-background_pulls(theta) =
-  (theta[background_index] - data.nominal[background_index]) ./ data.pull_scale[background_index .- 21]
-expected_counts(theta, raw) = signal(theta, raw, light_output(theta), resolution(theta)) +
-  data.background + data.background_response * background_pulls(theta)
+###
+## Detector-summed counts
+###
 
-# For a monotone light curve, invert the calibrated segments at the visible
-# bin edges. Each integral is the mass in preceding bins plus the fraction
-# of the bin containing the inverse edge. A flat segment maps to one bin.
-edge_segment(curve) = integer.(min.(lengthof(segment),
-  max.(1, aggregate(sum, [.i], curve[.s] < data.edges[.i]))))
-edge_fraction(left, width) = ifelse.(iszero.(width),
-  ifelse.(left .< data.edges, 1.0, 0.0),
-  min.(1.0, max.(0.0, (data.edges - left) ./ nonzero_or_one(width))))
+detector_signal(d, theta, raw, light, smear) = theta[37 + 2 * d] .* (smear *
+    visible_spectrum(iav_response(raw[d, :], theta[30 + d]), theta[38 + 2 * d] .* light))
+signal(theta, raw, light, smear) =
+    joinblocks(detector_signal.(indicesof(raw)[1], [theta], [raw], [light], [smear]))
+background_index = indicesof(zeros(61)) .+ 112
+background_pulls(theta) = (theta[background_index] - data.nominal[background_index]) ./
+    data.pull_scale[background_index .- 21]
+expected_counts(theta, raw) = signal(theta, raw, light_output(theta), resolution(theta)) +
+    data.background + data.background_response * background_pulls(theta)  % Signal and background
+
+###
+## Detector-period counts
+
+For a monotone light curve, invert the calibrated segments at the visible bin edges. Each integral
+is the mass in preceding bins plus the fraction of the bin containing the inverse edge. A flat
+segment maps to one bin.
+###
+
+edge_segment(curve) = integer.(min.(
+    lengthof(segment),
+    max.(1, aggregate(sum, [.i], curve[.s] < data.edges[.i])),
+))
+edge_fraction(left, width) = ifelse.(
+    iszero.(width),
+    ifelse.(left .< data.edges, 1.0, 0.0),
+    min.(1.0, max.(0.0, (data.edges - left) ./ nonzero_or_one(width))),
+)
 mass_below(mass, k, frac) = cumsum(mass)[k] - (1.0 .- frac) .* mass[k]
-cumulative(mass, curve, i) = mass_below(mass, data.segment_bin[i],
-  data.segment_start[i] + data.segment_fraction[i] .* edge_fraction(curve[i], curve[i .+ 1] - curve[i]))
+cumulative(mass, curve, i) = mass_below(
+    mass,
+    data.segment_bin[i],
+    data.segment_start[i] +
+        data.segment_fraction[i] .* edge_fraction(curve[i], curve[i .+ 1] - curve[i]),
+)  % Mass below each visible bin edge
 differences(values) = values[bin .+ 1] - values[bin]
 visible_bins(mass, curve) = differences(cumulative(mass, curve, edge_segment(curve)))
 period_signal(i, d, theta, raw, light, smear) = theta[37 + 2 * d] .* (smear *
-  visible_bins(iav_response(raw[i, :], theta[30 + d]), theta[38 + 2 * d] .* light))
+    visible_bins(iav_response(raw[i, :], theta[30 + d]), theta[38 + 2 * d] .* light))
 period_signal_counts(theta, raw, light, smear) = joinblocks(period_signal.(
-  indicesof(spectra.detector_id), spectra.detector_id, [theta], [raw], [light], [smear]))
-# The inverse requires a nondecreasing response. A folded light curve or
-# a nonpositive energy scale is outside the physical calibration domain.
+    indicesof(spectra.detector_id),
+    spectra.detector_id,
+    [theta],
+    [raw],
+    [light],
+    [smear],
+))
+
+###
+The inverse requires a nondecreasing response. A folded light curve or a nonpositive energy scale is
+outside the physical calibration domain.
+###
+
 monotone(curve) = iszero(sum(curve[segment .+ 1] .< curve[segment]))
 positive_scales(theta) = iszero(sum(theta[[40, 42, 44, 46, 48, 50, 52, 54]] .<= 0.0))
-period_prediction(theta, raw, light) = ifelse(monotone(light) && positive_scales(theta),
-  period_signal_counts(theta, raw, light, resolution(theta)) +
-    data.period_background + data.period_background_response * background_pulls(theta),
-  zeros(546))
+period_prediction(theta, raw, light) = ifelse(
+    monotone(light) && positive_scales(theta),
+    period_signal_counts(theta, raw, light, resolution(theta)) +
+        data.period_background + data.period_background_response * background_pulls(theta),
+    zeros(546),
+)  % Zero outside the calibration domain
 period_counts(theta, raw) = period_prediction(theta, raw, light_output(theta))
 
+###
+## Fit statistics
+###
+
 pull_index = indicesof(data.pull_scale) .+ 21
-pull_penalty(theta) = sum((data.whitener * ((theta[pull_index] - data.nominal[pull_index]) ./ data.pull_scale)) .^ 2)
-cnp(mu, observed) = sum(((observed - mu) .* sqrt.((1.0 ./ observed + 2.0 ./ mu) ./ 3.0)) .^ 2)
+pull_penalty(theta) = sum((data.whitener *
+    ((theta[pull_index] - data.nominal[pull_index]) ./ data.pull_scale)) .^ 2)  % Gaussian penalty
+cnp(mu, observed) = sum(
+    ((observed - mu) .* sqrt.((1.0 ./ observed + 2.0 ./ mu) ./ 3.0)) .^ 2,
+)  % Combined Neyman–Pearson statistic

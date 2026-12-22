@@ -4,62 +4,95 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How often does a charged kaon decay to a pion and two neutrinos? The fit uses 84 candidates in 21
+independent categories.
 
-NA62 Collaboration (2026). [Measurement of the $K^+\to\pi^+\nu\bar\nu$ branching ratio](https://arxiv.org/abs/2607.16413).
-
-## Published results
+**Paper.** NA62 Collaboration (2026),
+[Measurement of the $K^+\to\pi^+\nu\bar\nu$ branching ratio](https://arxiv.org/abs/2607.16413).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Combined 2016–2024 `branching_ratio_1e11` ($10^{-11}$) | $9.6^{+1.9}_{-1.8}$ | Eq. (6) |
 
-## Bayesian reinterpretation
+The paper reports a profile-likelihood interval.
 
-The fit uses 84 candidates in 21 independent categories. Each Poisson mean
-adds the expected signal and background. The signal-strength prior is
-uniform from 0 to 10. Signal yields have Gaussian uncertainties with a
-lower truncation at ten standard deviations. Independent standard-normal
-nuisances interpolate the background yields through their published
-nominal and shifted values. The paper reports a profile-likelihood interval.
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `branching_ratio_1e11` under **Generated**.
-Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
+**Try it.** Sample `Pi_post` with NUTS. Enable `branching_ratio_1e11` under **Generated**. Open
+**Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
-# The 21-category likelihood uses observed counts and signal/background estimates from NA62
-# Table 4 (2016–2022, first 15 categories) https://arxiv.org/abs/2412.12015 and
-# Table 3 (2023–2024, last six categories) https://arxiv.org/abs/2607.16413
-observations = load_module("observations.flatppl")
+
+###
+## Data
+
+The 21-category likelihood uses observed counts and signal/background estimates from NA62
+[Table 4](https://arxiv.org/abs/2412.12015) (2016–2022, first 15 categories) and
+[Table 3](https://arxiv.org/abs/2607.16413) (2023–2024, last six categories).
+###
+
+observations = load_module("observations.flatppl")  % Counts and expectations module
 pyhf = standard_module("pyhf-helpers", "0.1")
-data = observations.data
+data = observations.data  % Counts and expectations
 category_count = observations.category_count
+
+###
+## Priors
+
+The signal-strength prior is uniform from 0 to 10. Signal yields have Gaussian uncertainties with a
+lower truncation at ten standard deviations. The background nuisances are independent standard
+normals.
+###
 
 strength_domain = interval(0, 10)
 signal_z_domain = interval(-10, inf)
-signal_strength ~ Uniform(strength_domain)
-signal_z ~ iid(normalize(truncate(Normal(0, 1), signal_z_domain)), category_count)
-background_z ~ iid(Normal(0, 1), category_count)
+signal_strength ~ Uniform(strength_domain)  % Signal relative to the reference
+signal_z ~ iid(
+    normalize(truncate(Normal(0, 1), signal_z_domain)),
+    category_count,
+)  % Signal nuisances
+background_z ~ iid(Normal(0, 1), category_count)  % Background nuisances
+
+###
+## Model
+
+The nuisances interpolate the background yields through their published nominal and shifted values.
+Each Poisson mean adds the expected signal and background.
+###
 
 background_lo = 1 .- data.background_err_lo ./ data.background
 background_hi = 1 .+ data.background_err_hi ./ data.background
 signal_expectation = data.signal_sm .+ signal_z .* data.signal_sd
-background_expectation = data.background .* pyhf.normsys_factor.(background_lo, background_hi, background_z)
-expected_events = signal_strength .* signal_expectation .+ background_expectation
-counts ~ Poisson.(expected_events)
+background_expectation = data.background .*
+    pyhf.normsys_factor.(background_lo, background_hi, background_z)  % Expected background
+expected_events =
+    signal_strength .* signal_expectation .+ background_expectation  % Expected events
+counts ~ Poisson.(expected_events)  % Modeled events
 
-Pi_prior = lawof(record(signal_strength = signal_strength, signal_z = signal_z, background_z = background_z))
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    signal_strength = signal_strength,
+    signal_z = signal_z,
+    background_z = background_z,
+))
 K_model = kernelof(record(counts = counts), signal_strength, signal_z, background_z)
 L = likelihoodof(K_model, record(counts = data.observed))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Signal strength and nuisances
 Pi_post_domain = cartprod(
-  signal_strength = strength_domain,
-  signal_z = cartpow(signal_z_domain, category_count),
-  background_z = cartpow(reals, category_count),
+    signal_strength = strength_domain,
+    signal_z = cartpow(signal_z_domain, category_count),
+    background_z = cartpow(reals, category_count),
 )
-Pi_post_input = record(signal_strength = 1.0, signal_z = zeros(category_count), background_z = zeros(category_count))
+Pi_post_input = record(
+    signal_strength = 1.0,
+    signal_z = zeros(category_count),
+    background_z = zeros(category_count),
+)
 
-% Branching ratio in units of 10⁻¹¹
-branching_ratio_1e11 = observations.sm_branching_ratio_1e11 * signal_strength
+###
+## Derived quantities
+###
+
+branching_ratio_1e11 =
+    observations.sm_branching_ratio_1e11 * signal_strength  % Branching ratio in 10⁻¹¹

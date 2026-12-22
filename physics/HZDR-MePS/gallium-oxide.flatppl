@@ -4,37 +4,172 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-At 6 keV, the long lifetime increases by **7.9 ± 2.9 ps** in this fit.
+How do positron lifetimes change across the phase transition in irradiated gallium oxide? At 6 keV,
+the long lifetime increases by **7.9 ± 2.9 ps** in this fit.
 [Bektas et al., Fig. 4(a)](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9)
 show an increase of about **15 ps**. The fit captures about half of that change.
 
-## Change across the phase transition
+**Paper.** [Bektas et al. (2026)](https://doi.org/10.1002/adfm.202509688).
 
-Compare the two irradiated samples at **3.5 × 10¹⁵** (before) and
-**3.5 × 10¹⁶** (after) Ne⁺ ions/cm². Each difference is after minus
-before, evaluated within a single posterior draw.
+Compare the two irradiated samples at **3.5 × 10¹⁵** (before) and **3.5 × 10¹⁶** (after) Ne⁺
+ions/cm². Each difference is after minus before, evaluated within a single posterior draw.
 
 | Generated quantity | Fig. 4 | Posterior mean ± SD |
-| --- | ---: | ---: |
+| :--- | ---: | ---: |
 | `delta_tau1_ps` | +5.0 ps | +3.7 ± 0.8 ps |
 | `delta_tau2_ps` | +14.8 ps | +7.9 ± 2.9 ps |
 | `delta_I1_pp` | +4.5 pp | +3.4 ± 0.6 pp |
 | `delta_I2_pp` | −4.0 pp | −2.9 ± 0.6 pp |
 
-Sample `Pi_post` with **NUTS**. In **Table**, select the four
-`delta_` quantities under **Generated**. The lifetimes τ₁ and τ₂
-refer to the short and long components. Changes in their intensities
-I₁ and I₂ use percentage points (pp).
+The lifetimes τ₁ and τ₂ refer to the short and long components. Changes in their intensities I₁ and
+I₂ use percentage points (pp).
 
-## Measurements at 6 keV
+The posterior estimates use four NUTS chains with 1,000 warmup and 1,000 retained draws each, target
+acceptance 0.9 and seed 20261211.
+
+**Try it.** Sample `Pi_post` with **NUTS**. In **Table**, select the four `delta_` quantities under
+**Generated**.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Data
+
+The 6 keV MePS lifetime spectra UB06B1, UB06C1 and UB06R1 are in `PALS/PALS` of the
+[released spectra](https://rodare.hzdr.de/record/3706).
+###
+
+observations = load_module("observations.flatppl")  % Aligned spectra and sampling chart
+special = standard_module("special-functions", "0.1")
+data = observations.data
+
+edges = linspace(-0.480, 3.576, 170)  % Bin edges in ns
+lower_indices = indicesof(data.reference.counts)
+upper_indices = lower_indices .+ 1
+
+###
+## Lifetime spectrum
+
+[Bektas et al. (2026)](https://doi.org/10.1002/adfm.202509688) calibrated the timing response on
+zirconia and fitted the spectra by least squares. The released spectra omit that calibration. Here
+the two irradiated samples and the unirradiated reference jointly constrain a shared two-Gaussian
+response. Each has its own lifetimes, mixing fraction and time origin.
+###
+
+exgaussian_cdf(z, w) = invprobit.(z) .-
+    exp.(-w .* z .+ 0.5 * w^2 .+ special.log_ndtr.(z .- w))
+lifetime_cdf(tau, zero, width) = exgaussian_cdf((edges .- zero) ./ width, width / tau)
+response_cdf(tau, zero, response) =
+    response.fraction .* lifetime_cdf(tau, zero, response.core) .+
+    (1.0 - response.fraction) .*
+    lifetime_cdf(tau, zero + response.offset, response.wide)  % Two-Gaussian response
+spectrum_cdf(lifetime, response, spectrum) =
+    (1.0 - spectrum.tail_fraction) .*
+    (lifetime.fraction .* response_cdf(lifetime.short, lifetime.zero, response) .+
+    (1.0 - lifetime.fraction) .* response_cdf(lifetime.long, lifetime.zero, response)) .+
+    spectrum.tail_fraction .*
+    response_cdf(spectrum.tail_lifetime_ns, lifetime.zero, response)  % Two lifetimes and late tail
+bin_mass(cdf) = max.(get(cdf, upper_indices) .- get(cdf, lower_indices), 1e-15)
+scale_rates(mass, total) = (total / sum(mass)) .* mass
+rates(lifetime, response, spectrum) = scale_rates(
+    bin_mass(spectrum_cdf(lifetime, response, spectrum)) .+
+    spectrum.baseline_per_bin / sum(spectrum.counts),
+    sum(spectrum.counts),
+)  % Expected counts per bin
+
+###
+## Priors
+
+The affine chart preserves independent standard-normal priors on `z`.
+###
+
+coordinates ~ MvNormal(
+    data.chart.prior_mean, rowstack(data.chart.prior_cov),
+)  % Sampling coordinates
+z = data.chart.center .+ rowstack(data.chart.factor) * coordinates
+
+###
+The three spectra share the timing response.
+###
+
+core_width_ns = 0.085 * exp(0.35 * z[1])  % Width of the core Gaussian in ns
+wide_width_ns = core_width_ns + 0.045 * exp(0.65 * z[2])  % Width of the wide Gaussian in ns
+response_offset_ns = 0.075 + 0.07 * z[3]  % Offset of the wide Gaussian in ns
+core_fraction = invlogit(z[4])
+response = record(
+    core = core_width_ns,
+    wide = wide_width_ns,
+    offset = response_offset_ns,
+    fraction = core_fraction,
+)
+
+###
+Each sample has its own short and long lifetimes, mixing fraction and time origin.
+###
+
+short_lifetime(z) = 0.20 * exp(0.5 * z)
+lifetime_gap(z) = 0.20 * exp(0.9 * z)
+short_fraction(z) = invlogit(1.0 + z)
+lifetime(short, long, fraction, time) = record(
+    short = 0.001 * short,
+    long = 0.001 * long,
+    fraction = fraction,
+    zero = -0.14 + 0.08 * time,
+)
+short_reference_ps = 1000.0 * short_lifetime(z[5])  % Short lifetime, reference
+long_reference_ps = short_reference_ps + 1000.0 * lifetime_gap(z[6])  % Long lifetime, reference
+short_fraction_reference = short_fraction(z[7])
+short_before_ps = 1000.0 * short_lifetime(z[9])  % Short lifetime, before
+long_before_ps = short_before_ps + 1000.0 * lifetime_gap(z[10])  % Long lifetime, before
+short_fraction_before = short_fraction(z[11])
+short_after_ps = 1000.0 * short_lifetime(z[13])  % Short lifetime, after
+long_after_ps = short_after_ps + 1000.0 * lifetime_gap(z[14])  % Long lifetime, after
+short_fraction_after = short_fraction(z[15])
+reference = lifetime(short_reference_ps, long_reference_ps, short_fraction_reference, z[8])
+before = lifetime(short_before_ps, long_before_ps, short_fraction_before, z[12])
+after = lifetime(short_after_ps, long_after_ps, short_fraction_after, z[16])
+
+###
+## Model
+
+The Poisson likelihood uses fixed estimates of the baseline and late tail from separate time bins.
+###
+
+reference_counts ~ Poisson.(rates(reference, response, data.reference))
+before_counts ~ Poisson.(rates(before, response, data.before))
+after_counts ~ Poisson.(rates(after, response, data.after))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(coordinates = coordinates))
+K_model = kernelof(
+    record(
+        reference_counts = reference_counts,
+        before_counts = before_counts,
+        after_counts = after_counts,
+    ),
+    coordinates,
+)
+L = likelihoodof(K_model, record(
+    reference_counts = data.reference.counts,
+    before_counts = data.before.counts,
+    after_counts = data.after.counts,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Response and lifetimes, chart coordinates
+Pi_post_domain = cartprod(coordinates = cartpow(reals, 16))
+Pi_post_input = record(coordinates = zeros(16))
+
+###
+## Derived quantities
 
 The paper values below are approximate readings of the markers in
-[Figure 4](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9).
-Panel (a) gives lifetimes in ps. Panel (b) gives intensities in percent.
-The two intensities sum to less than 100% because the spectrum also has a late tail.
+[Figure 4](https://repository.tudelft.nl/file/File_b56e07f2-ecec-4881-bf39-19ea82582053#page=9) at
+6 keV. Panel (a) gives lifetimes in ps. Panel (b) gives intensities in percent.
 
 | Generated quantity | Fig. 4 | Posterior mean ± SD |
-| --- | ---: | ---: |
+| :--- | ---: | ---: |
 | `short_before_ps` | 191.5 | 193.4 ± 0.9 |
 | `short_after_ps` | 196.5 | 197.1 ± 0.8 |
 | `long_before_ps` | 387.4 | 390.6 ± 2.2 |
@@ -47,95 +182,19 @@ The two intensities sum to less than 100% because the spectrum also has a late t
 | `long_reference_ps` | 387.0 | 394.4 ± 2.4 |
 | `short_reference_pct` | 75.3 | 76.5 ± 0.5 |
 | `long_reference_pct` | 23.8 | 22.6 ± 0.5 |
+###
 
-## Bayesian reinterpretation
+short_lifetimes_ps = 200.0 .* exp.(0.5 .* get(z, [9, 13, 5]))  % Before, after, reference
+long_lifetimes_ps = short_lifetimes_ps .+
+    200.0 .* exp.(0.9 .* get(z, [10, 14, 6]))  % Before, after, reference
+short_fractions = invlogit.(1.0 .+ get(z, [11, 15, 7]))  % Before, after, reference
 
-[Bektas et al. (2026)](https://doi.org/10.1002/adfm.202509688) calibrated
-the timing response on zirconia and fitted the spectra by least squares.
-The [released spectra](https://rodare.hzdr.de/record/3706) omit that calibration.
-Here the two irradiated samples and the unirradiated reference jointly
-constrain a shared two-Gaussian response. Each has its own lifetimes,
-mixing fraction and time origin. The Poisson likelihood uses fixed estimates
-of the baseline and late tail from separate time bins.
+###
+Figure 4(b) reports intensities as percentages of the full spectrum. The two fitted components share
+the intensity left after the tail. The two intensities sum to less than 100% because the spectrum
+also has a late tail.
+###
 
-The estimates above use four NUTS chains with 1,000 warmup and 1,000
-retained draws each, target acceptance 0.9 and seed 20261211.
-%%%
-flatppl_compat = "0.1"
-# The 6 keV MePS lifetime spectra UB06B1, UB06C1 and UB06R1 are in PALS/PALS. https://rodare.hzdr.de/record/3706
-observations = load_module("observations.flatppl")
-special = standard_module("special-functions", "0.1")
-data = observations.data
-
-edges = linspace(-0.480, 3.576, 170)
-lower_indices = indicesof(data.reference.counts)
-upper_indices = lower_indices .+ 1
-
-exgaussian_cdf(z, w) = invprobit.(z) .- exp.(-w .* z .+ 0.5 * w^2 .+ special.log_ndtr.(z .- w))
-lifetime_cdf(tau, zero, width) = exgaussian_cdf((edges .- zero) ./ width, width / tau)
-response_cdf(tau, zero, response) =
-  response.fraction .* lifetime_cdf(tau, zero, response.core) .+
-  (1.0 - response.fraction) .* lifetime_cdf(tau, zero + response.offset, response.wide)
-spectrum_cdf(lifetime, response, spectrum) =
-  (1.0 - spectrum.tail_fraction) .* (
-    lifetime.fraction .* response_cdf(lifetime.short, lifetime.zero, response) .+
-    (1.0 - lifetime.fraction) .* response_cdf(lifetime.long, lifetime.zero, response)) .+
-  spectrum.tail_fraction .* response_cdf(spectrum.tail_lifetime_ns, lifetime.zero, response)
-bin_mass(cdf) = max.(get(cdf, upper_indices) .- get(cdf, lower_indices), 1e-15)
-scale_rates(mass, total) = (total / sum(mass)) .* mass
-rates(lifetime, response, spectrum) =
-  scale_rates(bin_mass(spectrum_cdf(lifetime, response, spectrum)) .+
-    spectrum.baseline_per_bin / sum(spectrum.counts), sum(spectrum.counts))
-
-# The affine chart preserves independent standard-normal priors on z.
-coordinates ~ MvNormal(data.chart.prior_mean, rowstack(data.chart.prior_cov))
-z = data.chart.center .+ rowstack(data.chart.factor) * coordinates
-
-core_width_ns = 0.085 * exp(0.35 * z[1])
-wide_width_ns = core_width_ns + 0.045 * exp(0.65 * z[2])
-response_offset_ns = 0.075 + 0.07 * z[3]
-core_fraction = invlogit(z[4])
-response = record(core = core_width_ns, wide = wide_width_ns, offset = response_offset_ns, fraction = core_fraction)
-
-short_lifetime(z) = 0.20 * exp(0.5 * z)
-lifetime_gap(z) = 0.20 * exp(0.9 * z)
-short_fraction(z) = invlogit(1.0 + z)
-lifetime(short, long, fraction, time) = record(
-  short = 0.001 * short,
-  long = 0.001 * long,
-  fraction = fraction,
-  zero = -0.14 + 0.08 * time,
-)
-short_reference_ps = 1000.0 * short_lifetime(z[5])
-long_reference_ps = short_reference_ps + 1000.0 * lifetime_gap(z[6])
-short_fraction_reference = short_fraction(z[7])
-short_before_ps = 1000.0 * short_lifetime(z[9])
-long_before_ps = short_before_ps + 1000.0 * lifetime_gap(z[10])
-short_fraction_before = short_fraction(z[11])
-short_after_ps = 1000.0 * short_lifetime(z[13])
-long_after_ps = short_after_ps + 1000.0 * lifetime_gap(z[14])
-short_fraction_after = short_fraction(z[15])
-reference = lifetime(short_reference_ps, long_reference_ps, short_fraction_reference, z[8])
-before = lifetime(short_before_ps, long_before_ps, short_fraction_before, z[12])
-after = lifetime(short_after_ps, long_after_ps, short_fraction_after, z[16])
-
-reference_counts ~ Poisson.(rates(reference, response, data.reference))
-before_counts ~ Poisson.(rates(before, response, data.before))
-after_counts ~ Poisson.(rates(after, response, data.after))
-
-Pi_prior = lawof(record(coordinates = coordinates))
-K_model = kernelof(record(reference_counts = reference_counts, before_counts = before_counts, after_counts = after_counts), coordinates)
-L = likelihoodof(K_model, record(reference_counts = data.reference.counts, before_counts = data.before.counts, after_counts = data.after.counts))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(coordinates = cartpow(reals, 16))
-Pi_post_input = record(coordinates = zeros(16))
-
-short_lifetimes_ps = 200.0 .* exp.(0.5 .* get(z, [9, 13, 5]))
-long_lifetimes_ps = short_lifetimes_ps .+ 200.0 .* exp.(0.9 .* get(z, [10, 14, 6]))
-short_fractions = invlogit.(1.0 .+ get(z, [11, 15, 7]))
-
-# Figure 4(b) reports intensities as percentages of the full spectrum.
-# The two fitted components share the intensity left after the tail.
 intensity_pct(fraction, tail) = 100.0 * (1.0 - tail) * fraction
 short_reference_pct = intensity_pct(short_fraction_reference, data.reference.tail_fraction)
 long_reference_pct = intensity_pct(1.0 - short_fraction_reference, data.reference.tail_fraction)
@@ -144,8 +203,11 @@ long_before_pct = intensity_pct(1.0 - short_fraction_before, data.before.tail_fr
 short_after_pct = intensity_pct(short_fraction_after, data.after.tail_fraction)
 long_after_pct = intensity_pct(1.0 - short_fraction_after, data.after.tail_fraction)
 
-# High fluence minus low fluence, computed within each posterior draw.
-delta_tau1_ps = short_after_ps - short_before_ps
-delta_tau2_ps = long_after_ps - long_before_ps
-delta_I1_pp = short_after_pct - short_before_pct
-delta_I2_pp = long_after_pct - long_before_pct
+###
+The differences are high fluence minus low fluence, computed within each posterior draw.
+###
+
+delta_tau1_ps = short_after_ps - short_before_ps  % Change in the short lifetime in ps
+delta_tau2_ps = long_after_ps - long_before_ps  % Change in the long lifetime in ps
+delta_I1_pp = short_after_pct - short_before_pct  % Change in the short intensity in pp
+delta_I2_pp = long_after_pct - long_before_pct  % Change in the long intensity in pp

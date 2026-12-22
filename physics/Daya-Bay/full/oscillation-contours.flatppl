@@ -4,112 +4,138 @@
 **Preliminary.** This example tests FlatPPL’s capabilities.
 It does not reproduce the full depth of the experimental analysis.
 
-## Paper
+Which mixing amplitudes and effective mass splittings fit the Daya Bay spectra? Each point of the
+scan refits all 171 nuisance parameters.
 
-F. P. An et al. (Daya Bay), [Precision Measurement of Reactor Antineutrino
-Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/pdf/2211.14988#page=5),
+**Paper.** F. P. An et al. (Daya Bay),
+[Precision Measurement of Reactor Antineutrino Oscillation at Kilometer-Scale Baselines by Daya Bay](https://arxiv.org/pdf/2211.14988#page=5),
 Phys. Rev. Lett. **130**, 161802 (2023).
 
-## Published results
-
 | Quantity | Paper | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Mixing amplitude `sin2_2theta13` | $0.0852 \pm 0.0024$ | Eq. (2) fit, Fig. 1 |
 | Effective splitting `delta_m2_ee` ($10^{-3}\,\mathrm{eV}^2$) | $2.519 \pm 0.060$ | Eq. (2) fit, Fig. 1 |
 
-## Playground
-
-Select `Pi_post`, open **Fit…** and choose **Maximum likelihood**.
-Choose **Profile grid** and press **Fit**. Both axes load automatically.
-The table shows the continuous maximum. The diamond marks the best
-grid point. Each point refits all 171 nuisance parameters. The plot
-uses the change in −2 log likelihood from the best grid point.
-The scan can take several minutes in a browser.
-Use **Profile grid** here. The continuous endpoint search in
-**Contour with profiles** can stall at calibration knots.
-
-## Reanalysis
-
-1. `spectra.flatppl` reads the [Daya Bay full data release](https://doi.org/10.5281/zenodo.17587229)
-   (v1.0.0, CC BY 4.0). It groups 5,546,118 candidates into 26 energy
-   bins for each of 21 detector-periods. All 546 counts enter `L`.
-   The [detector-summed example](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post)
-   combines the periods and fits the normal-ordering splitting of Eq. (1).
-2. `reactor.effective_survival` evaluates Eq. (2) at each reactor baseline.
-   `reactor.by_period` integrates over 15 quadrature nodes per deposited-energy
-   bin, then weights the six reactor contributions by each period’s exposure.
-   The [dayabay-model 1.8.4 reactor model](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L1679-L1738)
-   interpolates 19 free log spectrum corrections before exponentiation.
-3. `detector.period_counts` applies acrylic losses, the 2,084 scintillator
-   calibration segments, detector energy scale, resolution and efficiency.
-   For an increasing calibration, integrating to the inverse bin edges gives
-   the same counts as splitting every segment over its overlapping bins.
-   We restrict the light curve to be nondecreasing and require positive
-   detector energy scales. All 546 observed bins are nonempty, so zero
-   predictions outside this domain give zero likelihood.
-   The five background spectra and their rate shifts enter separately
-   for each detector-period. `prepare-reactor-inputs.py` and
-   `prepare-pull-fit.py` extract only fixed inputs. No fitted values,
-   confidence regions or projected response enter this fit.
-4. Following the [Poisson model in dayabay-model](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L3564-L3571),
-   fit the observed counts including backgrounds. Each pull is a shift
-   in units of its marginal uncertainty. The release’s inverse Cholesky
-   factor converts these to 152 independent standardized residuals.
-   Observing zero in the auxiliary normal measurements adds the Gaussian
-   penalty of Eq. (3) once, including in maximum likelihood fits.
-5. For Bayesian inference, `Pi_prior` gives the amplitude a Beta(2, 20)
-   prior, the splitting a truncated Normal(2.5, 0.5) prior and the 19 log
-   corrections independent Normal(0, 0.15) priors. Lebesgue measure on
-   the pull coordinates leaves their constraints entirely in `L`.
-   Maximum likelihood drops the first 21 priors and retains the calibration
-   measurements.
-
-## Limits of the comparison
-
-The paper’s [supplement](https://authors.library.caltech.edu/records/1g2ty-5pk30),
-Eqs. (10)–(12), uses Pearson χ² and 26 free prompt-bin corrections.
-Here we fold the light response into the prediction and use 19 spectrum
-corrections with the detector correlations from `dayabay-model`.
-The contours have a weaker negative tilt than in Fig. 1. The
-[fixed-covariance approximation](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post)
-and the [Newtrinos.jl scan](#/files/physics/Daya-Bay/Newtrinos/reactor-oscillation.flatppl?target=Pi_post)
+The contours have a weaker negative tilt than in Fig. 1. The paper’s
+[supplement](https://authors.library.caltech.edu/records/1g2ty-5pk30), Eqs. (10)–(12), uses Pearson
+χ² and 26 free prompt-bin corrections. Here we fold the light response into the prediction and use
+19 spectrum corrections with the detector correlations from `dayabay-model`. The fixed-covariance
+[approximation](#/files/physics/Daya-Bay/reduced/oscillation-contours.flatppl?target=Pi_post) and
+the
+[Newtrinos.jl scan](#/files/physics/Daya-Bay/Newtrinos/reactor-oscillation.flatppl?target=Pi_post)
 are separate comparisons.
+
+**Try it.** Select `Pi_post`, open **Fit…** and choose **Maximum likelihood**. Choose **Profile
+grid** and press **Fit**. Both axes load automatically. The table shows the continuous maximum. The
+diamond marks the best grid point. The plot uses the change in −2 log likelihood from the best grid
+point. The scan can take several minutes in a browser.
+
+Use **Profile grid** here. The continuous endpoint search in **Contour with profiles** can stall at
+calibration knots.
 %%%
 flatppl_compat = "0.1"
-reactor = load_module("reactor-prediction.flatppl")
-detector = load_module("detector-response.flatppl")
-spectra = load_module("../spectra.flatppl")
 
-sin2_2theta13_grid = linspace(0.075, 0.095, 11)
-delta_m2_ee_grid = linspace(2.25, 2.75, 11)
+###
+## Data
 
-# Eq. (2) uses the effective splitting directly. Only the phase calculation uses eV².
+`spectra.flatppl` reads the [Daya Bay full data release](https://doi.org/10.5281/zenodo.17587229)
+(v1.0.0, CC BY 4.0). It groups 5,546,118 candidates into 26 energy bins for each of 21
+detector-periods. All 546 counts enter `L`. The
+[detector-summed example](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post)
+combines the periods and fits the normal-ordering splitting of Eq. (1).
+
+`prepare-reactor-inputs.py` and `prepare-pull-fit.py` extract only fixed inputs. No fitted values,
+confidence regions or projected response enter this fit.
+###
+
+reactor = load_module("reactor-prediction.flatppl")  % Reactor flux and oscillation
+detector = load_module("detector-response.flatppl")  % Detector response and backgrounds
+spectra = load_module("../spectra.flatppl")  % Observed histograms
+
+sin2_2theta13_grid = linspace(0.075, 0.095, 11)  % Scan values, mixing amplitude
+delta_m2_ee_grid = linspace(2.25, 2.75, 11)  % Scan values, splitting in 10⁻³ eV²
+
+###
+## Reactor prediction
+
+`reactor.effective_survival` evaluates Eq. (2) at each reactor baseline. Eq. (2) uses the effective
+splitting directly. Only the phase calculation uses eV². `reactor.by_period` integrates over 15
+quadrature nodes per deposited-energy bin, then weights the six reactor contributions by each
+period’s exposure. The
+[dayabay-model 1.8.4 reactor model](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L1679-L1738)
+interpolates 19 free log spectrum corrections before exponentiation.
+###
+
 period_spectra(theta) = reactor.by_period(
-  reactor.effective_survival(theta[1], theta[2], theta[22], theta[23]),
-  reactor.source_spectrum(theta), spectra.detector_id,
-  reactor.exposure(reactor.reactor_data.period_thermal, theta, 55),
-  reactor.exposure(reactor.reactor_data.period_snf, theta, 65),
-)
+    reactor.effective_survival(theta[1], theta[2], theta[22], theta[23]),
+    reactor.source_spectrum(theta),
+    spectra.detector_id,
+    reactor.exposure(reactor.reactor_data.period_thermal, theta, 55),
+    reactor.exposure(reactor.reactor_data.period_snf, theta, 65),
+)  % Ideal counts by detector and period
+
+###
+## Detector response
+
+`detector.period_counts` applies acrylic losses, the 2,084 scintillator calibration segments,
+detector energy scale, resolution and efficiency. For an increasing calibration, integrating to the
+inverse bin edges gives the same counts as splitting every segment over its overlapping bins.
+
+We restrict the light curve to be nondecreasing and require positive detector energy scales. All 546
+observed bins are nonempty, so zero predictions outside this domain give zero likelihood. The five
+background spectra and their rate shifts enter separately for each detector-period.
+###
+
 prediction(theta) = detector.period_counts(theta, period_spectra(theta))
 nominal = detector.data.nominal[detector.pull_index]
 physical(pull) = nominal + detector.data.pull_scale .* pull
 
-sin2_2theta13 = elementof(unitinterval)
-delta_m2_ee = elementof(interval(1.5, 3.5))
-log_spectrum = elementof(cartpow(reals, 19))
+###
+## Model
+
+Following the
+[Poisson model in dayabay-model](https://github.com/dagflow-team/dayabay-model/blob/v1.8.4/src/dayabay_model/model_dayabay.py#L3564-L3571),
+fit the observed counts including backgrounds. Each pull is a shift in units of its marginal
+uncertainty. The release’s inverse Cholesky factor converts these to 152 independent standardized
+residuals. Observing zero in the auxiliary normal measurements adds the Gaussian penalty of Eq. (3)
+once, including in maximum likelihood fits.
+###
+
+sin2_2theta13 = elementof(unitinterval)  % Mixing amplitude
+delta_m2_ee = elementof(interval(1.5, 3.5))  % Effective splitting in 10⁻³ eV²
+log_spectrum = elementof(cartpow(reals, 19))  % Log spectrum corrections
 pull_domain = cartpow(reals, 152)
-pull = elementof(pull_domain)
+pull = elementof(pull_domain)  % Shifts in marginal uncertainties
 theta = cat([sin2_2theta13, 0.001 * delta_m2_ee], log_spectrum, physical(pull))
-expected = max.(prediction(theta), 0.0)
-standardized = detector.data.whitener * pull
+expected = max.(prediction(theta), 0.0)  % Expected counts
+standardized = detector.data.whitener * pull  % Standardized residuals
+
+###
+## Priors
+
+For Bayesian inference, `Pi_prior` gives the amplitude a Beta(2, 20) prior, the splitting a
+truncated Normal(2.5, 0.5) prior and the 19 log corrections independent Normal(0, 0.15) priors.
+Lebesgue measure on the pull coordinates leaves their constraints entirely in `L`. Maximum
+likelihood drops the first 21 priors and retains the calibration measurements.
+###
 
 Pi_prior = joint(
-  sin2_2theta13 = Beta(2.0, 20.0),
-  delta_m2_ee = normalize(truncate(Normal(2.5, 0.5), interval(1.5, 3.5))),
-  log_spectrum = iid(Normal(0.0, 0.15), 19),
-  pull = Lebesgue(pull_domain),
+    sin2_2theta13 = Beta(2.0, 20.0),
+    delta_m2_ee = normalize(truncate(Normal(2.5, 0.5), interval(1.5, 3.5))),
+    log_spectrum = iid(Normal(0.0, 0.15), 19),
+    pull = Lebesgue(pull_domain),
 )
-K_model = functionof(joint(counts = Poisson.(expected), calibration = Normal.(standardized, 1.0)),
-                     sin2_2theta13, delta_m2_ee, log_spectrum, pull)
-L = likelihoodof(K_model, record(counts = spectra.detector_period_counts, calibration = zeros(152)))
-Pi_post = bayesupdate(L, Pi_prior)
+
+###
+## Posterior
+###
+
+K_model = functionof(
+    joint(counts = Poisson.(expected), calibration = Normal.(standardized, 1.0)),
+    sin2_2theta13, delta_m2_ee, log_spectrum, pull,
+)
+L = likelihoodof(
+    K_model,
+    record(counts = spectra.detector_period_counts, calibration = zeros(152)),
+)
+Pi_post = bayesupdate(L, Pi_prior)  % Oscillation, spectrum and pull parameters

@@ -1,53 +1,65 @@
 %%%
 # KATRIN electron counts and integrated beta response
 
-The [seven released run configurations](https://zenodo.org/records/13644900)
-are KNM1, KNM2, KNM3-SAP, KNM3-NAP, KNM4-NOM, KNM4-OPT and KNM5.
-The 104 voltage settings sum counts over detector patches and use the
-range above 18,556 eV after the mean voltage-offset correction.
+This module loads the counts and response inputs for 104 voltage settings. The count release and
+`prepare-data.py` reproduce these inputs.
 
-Each response is a polynomial in scaled mass squared and endpoint,
-interpolating numerical evaluations of the integrated beta spectrum.
-The independent variables are $(m^2-2)/2.4$ and $(E+0.2)/1.3$,
-where $E$ is the endpoint offset from 18,574 eV. Each set of fifteen
-rows belongs to one voltage. Row powers correspond to endpoint.
-Column powers correspond to mass squared.
-
-The tritium ground-state response uses the 1.7 eV mean excitation and
-0.4 eV spread stated in the [KATRIN Letter of Intent, §3.3](https://www.katrin.kit.edu/publikationen/loi.pdf).
-The narrower window stays below the first electronic excitation at
-19.65 eV in [Doss (2007), Table 5.8](https://discovery.ucl.ac.uk/id/eprint/1445423/).
-Angular integration uses sixteen Gauss–Legendre
-nodes and the released magnetic fields. Gaussian broadening includes
-the calibrated transmission, source potential, drift and Doppler terms.
-The response uses the measured excitation Gaussians and a continuous
-power-law approximation to the single-scatter ionization tail. It
-weights zero through three scatters by their probabilities in the gas
-column. The Penning correction averages the quadratic rate over the dwell.
-The count release and `prepare-data.py` reproduce these inputs.
+**Source.** The [seven released run configurations](https://zenodo.org/records/13644900) are KNM1,
+KNM2, KNM3-SAP, KNM3-NAP, KNM4-NOM, KNM4-OPT and KNM5.
 %%%
 flatppl_compat = "0.1"
-bin_count = 104
-degrees = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+
+###
+## Response
+
+Each response is a polynomial in scaled mass squared and endpoint, interpolating numerical
+evaluations of the integrated beta spectrum. The independent variables are $(m^2-2)/2.4$ and
+$(E+0.2)/1.3$, where $E$ is the endpoint offset from 18,574 eV. Each set of fifteen rows belongs to
+one voltage. Row powers correspond to endpoint. Column powers correspond to mass squared.
+
+The tritium ground-state response uses the 1.7 eV mean excitation and 0.4 eV spread stated in the
+[KATRIN Letter of Intent, §3.3](https://www.katrin.kit.edu/publikationen/loi.pdf). The narrower
+window stays below the first electronic excitation at 19.65 eV in
+[Doss (2007), Table 5.8](https://discovery.ucl.ac.uk/id/eprint/1445423/).
+
+Angular integration uses sixteen Gauss–Legendre nodes and the released magnetic fields. Gaussian
+broadening includes the calibrated transmission, source potential, drift and Doppler terms. The
+response uses the measured excitation Gaussians and a continuous power-law approximation to the
+single-scatter ionization tail. It weights zero through three scatters by their probabilities in the
+gas column. The Penning correction averages the quadratic rate over the dwell.
+###
+
+bin_count = 104  % Voltage settings
+degrees = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]  % Polynomial powers
 order = lengthof(degrees)
 chart_size = 21
 chart_vector = cartpow(reals, chart_size)
 chart_matrix = cartpow(chart_vector, chart_size)
 chart_schema = cartprod(
-  center = chart_vector,
-  factor = chart_matrix,
-  prior_mean = chart_vector,
-  prior_cov = chart_matrix,
-  mass_direction = chart_vector,
+    center = chart_vector,
+    factor = chart_matrix,
+    prior_mean = chart_vector,
+    prior_cov = chart_matrix,
+    mass_direction = chart_vector,
 )
-# Sum KATRIN_data_KNM1-5.json counts over detector patches at 104 corrected voltage
-# settings above 18,556 eV. KATRIN_inputs_KNM1-5.json supplies response inputs. https://zenodo.org/records/13644900
-data = load_data("data.json", cartprod(
-  campaign = cartpow(posintegers, bin_count),
-  exposure_s = cartpow(posreals, bin_count),
-  observed = cartpow(nonnegintegers, bin_count),
-  efficiency = cartpow(posreals, bin_count),
-  background_correction_cps = cartpow(reals, bin_count),
-  beta_spectrum_coefficients = cartpow(cartpow(reals, order), bin_count * order),
-  chart = chart_schema,
-))
+
+###
+## Data
+
+Sum the counts in `KATRIN_data_KNM1-5.json` over detector patches at 104 voltage settings. Use the
+range above 18,556 eV after the mean voltage-offset correction. `KATRIN_inputs_KNM1-5.json` supplies
+response inputs.
+###
+
+data = load_data(
+    "data.json",
+    cartprod(
+        campaign = cartpow(posintegers, bin_count),
+        exposure_s = cartpow(posreals, bin_count),
+        observed = cartpow(nonnegintegers, bin_count),
+        efficiency = cartpow(posreals, bin_count),
+        background_correction_cps = cartpow(reals, bin_count),
+        beta_spectrum_coefficients = cartpow(cartpow(reals, order), bin_count * order),
+        chart = chart_schema,
+    ),
+)  % Counts and response inputs

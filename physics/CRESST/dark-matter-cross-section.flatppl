@@ -4,99 +4,119 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-At a dark-matter mass of **1 GeV/c²**, the 90% upper limit on the
-spin-independent nucleon cross section depends on the background model.
+How strongly can dark matter scatter from nucleons? At a dark-matter mass of **1 GeV/c²**, the 90%
+upper limit on the spin-independent nucleon cross section depends on the background model.
+
+**Paper.** CRESST, [arXiv:1904.00498](https://arxiv.org/pdf/1904.00498#page=7), with the
+[Phase 1 data release](https://arxiv.org/abs/1905.07335).
 
 | Model quantity | Construction | Upper limit |
-| --- | --- | ---: |
+| :--- | :--- | ---: |
 | `cross_section_pb` | [CRESST analytic response](https://arxiv.org/src/1905.07335v3/anc/C3P1_DetA_DataRelease_SI.xy), 90% confidence | 0.00736 pb |
 | `cross_section_pb` | This posterior, 90% probability | ≈ 0.0051 pb |
 
-Sample `Pi_post` with NUTS. Select `cross_section_pb` under **Generated**.
-In **Table**, set **Show → Quantiles** to `0.9`. The top of a central 90%
-interval gives the 95th percentile instead.
+[CRESST](https://arxiv.org/pdf/1904.00498#page=7) searched for recoil-energy intervals with fewer
+events than the signal predicts. This optimum-interval method treats every candidate as possible
+signal. The published curve above uses the
+[analytic detector response](https://arxiv.org/pdf/1905.07335#page=5). Figure 7 of the original paper
+uses simulated pulses.
 
-## Why the limits differ
-
-[CRESST](https://arxiv.org/pdf/1904.00498#page=7) searched for recoil-energy
-intervals with fewer events than the signal predicts. This optimum-interval
-method treats every candidate as possible signal. The published curve above
-uses the [analytic detector response](https://arxiv.org/pdf/1905.07335#page=5).
-Figure 7 of the original paper uses simulated pulses.
-
-Here the 441 candidates enter 44 Poisson bins. A flat continuum and two
-falling exponentials describe the background **after selection**. The fit
-can assign part of the low-energy excess to these components. The resulting
-bound depends on the background priors. CRESST also found a stronger limit
-when it [modelled the background](https://arxiv.org/pdf/2403.03824#page=12).
-
-The prior is uniform in the expected signal count from 0 to 1,000. The
-released efficiencies give 33,800 accepted events per pb. The 90th
-percentile is about 172 signal events. Four NUTS chains with 1,500 warmup
-steps and 4,000 retained draws each gave 171 events (seed 42, target 0.9).
+**Try it.** Sample `Pi_post` with NUTS. Select `cross_section_pb` under **Generated**. In **Table**,
+set **Show → Quantiles** to `0.9`. The top of a central 90% interval gives the 95th percentile
+instead.
 %%%
 flatppl_compat = "0.1"
-# CRESST-III Phase 1 Detector A recoil energies, acceptance and efficiency. https://arxiv.org/abs/1905.07335
-observations = load_module("observations.flatppl")
+
+###
+## Data
+
+The [CRESST-III Phase 1 release](https://arxiv.org/abs/1905.07335) gives the Detector A recoil
+energies, acceptance and efficiency. The 441 candidates enter 44 Poisson bins. The released
+efficiencies give 33,800 accepted events per pb.
+###
+
+observations = load_module("observations.flatppl")  % Binned recoil spectrum
 data = observations.data
 
-counts_per_pb = sum(data.signal_counts_per_pb)
-signal_bin_mass = data.signal_counts_per_pb ./ counts_per_pb
+counts_per_pb = sum(data.signal_counts_per_pb)  % Accepted signal events per pb
+signal_bin_mass = data.signal_counts_per_pb ./ counts_per_pb  % Signal fraction in each bin
+
+###
+## Priors
+
+The prior is uniform in the expected signal count from 0 to 1,000.
+###
+
 signal_domain = interval(0, 1000)
 fraction_domain = interval(0, 1)
 
-% Expected accepted dark-matter events
-signal_events ~ Uniform(signal_domain)
-% Expected continuum events
-continuum_events ~ Exponential(0.02)
-% Expected events in the steeper excess
-fast_events ~ Exponential(0.002)
-% Expected events in the shallower excess
-slow_events ~ Exponential(0.002)
-% Decay scale of the shallower excess in keV
-slow_scale_kev ~ LogNormal(log(0.1), 1)
-% Ratio of the steeper to the shallower decay scale
-scale_ratio ~ Beta(2, 2)
+signal_events ~ Uniform(signal_domain)  % Expected accepted dark-matter events
+continuum_events ~ Exponential(0.02)  % Expected continuum events
+fast_events ~ Exponential(0.002)  % Expected events in the steeper excess
+slow_events ~ Exponential(0.002)  % Expected events in the shallower excess
+slow_scale_kev ~ LogNormal(log(0.1), 1)  % Decay scale of the shallower excess in keV
+scale_ratio ~ Beta(2, 2)  % Steeper decay scale over the shallower
 
-fast_scale_kev = scale_ratio * slow_scale_kev
+###
+## Model
+
+A flat continuum and two falling exponentials describe the background **after selection**. The fit
+can assign part of the low-energy excess to these components. The resulting bound depends on the
+background priors. CRESST also found a stronger limit when it
+[modelled the background](https://arxiv.org/pdf/2403.03824#page=12).
+###
+
+fast_scale_kev = scale_ratio * slow_scale_kev  % Decay scale of the steeper excess in keV
 expected_counts =
-  signal_events .* signal_bin_mass .+
-  continuum_events .* observations.uniform_bin_mass .+
-  fast_events .* observations.excess_bin_mass(fast_scale_kev) .+
-  slow_events .* observations.excess_bin_mass(slow_scale_kev)
-counts ~ Poisson.(expected_counts)
+    signal_events .* signal_bin_mass .+
+    continuum_events .* observations.uniform_bin_mass .+
+    fast_events .* observations.excess_bin_mass(fast_scale_kev) .+
+    slow_events .* observations.excess_bin_mass(slow_scale_kev)  % Expected events per bin
+counts ~ Poisson.(expected_counts)  % Modeled events
+
+###
+## Posterior
+
+The 90th percentile is about 172 signal events. Four NUTS chains with 1,500 warmup steps and 4,000
+retained draws each gave 171 events (seed 42, target 0.9).
+###
 
 Pi_prior = lawof(record(
-  signal_events = signal_events,
-  continuum_events = continuum_events,
-  fast_events = fast_events,
-  slow_events = slow_events,
-  slow_scale_kev = slow_scale_kev,
-  scale_ratio = scale_ratio,
+    signal_events = signal_events,
+    continuum_events = continuum_events,
+    fast_events = fast_events,
+    slow_events = slow_events,
+    slow_scale_kev = slow_scale_kev,
+    scale_ratio = scale_ratio,
 ))
 K_model = kernelof(
-  record(counts = counts),
-  signal_events, continuum_events, fast_events, slow_events, slow_scale_kev, scale_ratio,
+    record(counts = counts),
+    signal_events, continuum_events, fast_events, slow_events, slow_scale_kev, scale_ratio,
 )
 L = likelihoodof(K_model, record(counts = data.counts))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Signal and background parameters
 Pi_post_domain = cartprod(
-  signal_events = signal_domain,
-  continuum_events = posreals,
-  fast_events = posreals,
-  slow_events = posreals,
-  slow_scale_kev = posreals,
-  scale_ratio = fraction_domain,
+    signal_events = signal_domain,
+    continuum_events = posreals,
+    fast_events = posreals,
+    slow_events = posreals,
+    slow_scale_kev = posreals,
+    scale_ratio = fraction_domain,
 )
 Pi_post_input = record(
-  signal_events = 10.0,
-  continuum_events = 1.0,
-  fast_events = 335.0,
-  slow_events = 95.0,
-  slow_scale_kev = 0.08,
-  scale_ratio = 0.2,
+    signal_events = 10.0,
+    continuum_events = 1.0,
+    fast_events = 335.0,
+    slow_events = 95.0,
+    slow_scale_kev = 0.08,
+    scale_ratio = 0.2,
 )
 
-% Spin-independent dark-matter–nucleon cross section in pb
-cross_section_pb = signal_events / counts_per_pb
+###
+## Derived quantities
+
+`cross_section_pb` is the spin-independent dark-matter–nucleon cross section.
+###
+
+cross_section_pb = signal_events / counts_per_pb  % Cross section in pb
 cross_section_interval = [cross_section_pb]

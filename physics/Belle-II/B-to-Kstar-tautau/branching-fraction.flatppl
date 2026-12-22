@@ -1,186 +1,205 @@
 %%%
 # Belle II's rare neutral B decay to a tau pair
 
-## Paper
+How often does a neutral B meson decay to $K^{*0}\tau^+\tau^-$? The released HistFactory workspace
+contains 5,842 measured candidates across 60 bins in four tau decay categories.
 
-Belle II Collaboration (2025). [Search for $B^0\to K^{*0}\tau^+\tau^-$ decays at the Belle II experiment](https://arxiv.org/abs/2504.10042).
-
-## Published results
+**Paper.** Belle II Collaboration (2025),
+[Search for $B^0\to K^{*0}\tau^+\tau^-$ decays at the Belle II experiment](https://arxiv.org/abs/2504.10042).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Branching fraction `branching_fraction_1e3` ($10^{-3}$), best fit | $-0.15\pm0.86\ ({\rm stat})\pm0.52\ ({\rm syst})$ | Fig. 2 and Table 2 |
 | Branching fraction ($10^{-3}$), observed 90% CL upper limit | $<1.8$ | Text accompanying Fig. 2 |
 | Branching fraction ($10^{-3}$), expected 90% CL upper limit | $<1.7$ | Sensitivity paragraph preceding Fig. 2 |
 
-## Bayesian reinterpretation
+The paper permits a signed signal in its profile fit and uses CL$_s$ for the upper limit.
 
-The released HistFactory workspace contains 5,842 measured candidates
-across 60 bins in four tau decay categories. The paper permits a signed
-signal in its profile fit and uses CL$_s$ for the upper limit. The posterior
-uses a half-normal signal prior of width 3 in units of $10^{-3}$, truncated
-at 10. The nuisance priors are uniform within the fit bounds.
-[HEPData workspace](https://www.hepdata.net/record/ins2911582)
-
-`likelihood.flatppl` comes from the pyhf converter at Rust revision
-`14200c7b`. The conversion omits the workspace's binning metadata
-under `content`, as in the released pyhf fitting script.
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `branching_fraction_1e3` under **Generated**.
-Open **Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
+**Try it.** Sample `Pi_post` with NUTS. Enable `branching_fraction_1e3` under **Generated**. Open
+**Table** and set **Show → Quantiles** to `0.9` for the Bayesian upper limit.
 %%%
 flatppl_compat = "0.1"
-# Belle II likelihood.json contains 5,842 candidates in 60 bins across four tau decay
-# categories. Conversion omits the content binning metadata. https://doi.org/10.17182/hepdata.159541.v1/r1
-workspace = load_module("likelihood.flatppl")
+
+###
+## Data
+
+The Belle II `likelihood.json` comes from the
+[HEPData workspace](https://www.hepdata.net/record/ins2911582)
+([file](https://doi.org/10.17182/hepdata.159541.v1/r1)). `likelihood.flatppl` comes from the pyhf
+converter at Rust revision `14200c7b`. The conversion omits the workspace's binning metadata under
+`content`, as in the released pyhf fitting script.
+###
+
+workspace = load_module("likelihood.flatppl")  % Converted Belle II workspace
+
+###
+## Priors
+
+The posterior uses a half-normal signal prior of width 3 in units of $10^{-3}$, truncated at 10. The
+nuisance priors are uniform within the fit bounds.
+###
+
 mu_domain = interval(0, 10)
 shape_domain = interval(-5, 5)
 stat_domain = interval(1e-10, 10)
-mu ~ normalize(truncate(Normal(0, 3), mu_domain))
+mu ~ normalize(truncate(Normal(0, 3), mu_domain))  % Signal strength
 
 Pi_post_domain = cartprod(
-  BR_corr_0 = shape_domain,
-  BR_corr_1 = shape_domain,
-  BR_corr_2 = shape_domain,
-  BR_corr_3 = shape_domain,
-  BR_corr_4 = shape_domain,
-  BR_corr_5 = shape_domain,
-  BR_corr_6 = shape_domain,
-  BR_corr_7 = shape_domain,
-  BR_corr_8 = shape_domain,
-  BR_corr_9 = shape_domain,
-  Combinatorial_ll = shape_domain,
-  D_KL = shape_domain,
-  Eextra_corr_0 = shape_domain,
-  Eextra_corr_1 = shape_domain,
-  Eextra_corr_2 = shape_domain,
-  Eextra_corr_3 = shape_domain,
-  Eextra_corr_4 = shape_domain,
-  Eextra_corr_5 = shape_domain,
-  Embedding = shape_domain,
-  Gap_modes = shape_domain,
-  HadronID_corr_0 = shape_domain,
-  HadronID_corr_1 = shape_domain,
-  HadronID_corr_2 = shape_domain,
-  HadronID_corr_3 = shape_domain,
-  HadronID_corr_4 = shape_domain,
-  HadronID_corr_5 = shape_domain,
-  LeptonID_efficiency = shape_domain,
-  Signal_F_F_ = shape_domain,
-  Combinatorial_pil = shape_domain,
-  Combinatorial_pipi = shape_domain,
-  Combinatorial_rho = shape_domain,
-  Pi0_efficiency = shape_domain,
-  mu = mu_domain,
-  B_counting = shape_domain,
-  f00___ = shape_domain,
-  Continuum_scaling_ll = shape_domain,
-  Luminosity = shape_domain,
-  Continuum_scaling_pil = shape_domain,
-  Continuum_scaling_pipi = shape_domain,
-  Continuum_scaling_rho = shape_domain,
-  staterror_ll_region = cartpow(stat_domain, 6),
-  staterror_pil_region = cartpow(stat_domain, 15),
-  staterror_pipi_region = cartpow(stat_domain, 15),
-  staterror_rho_region = cartpow(stat_domain, 24),
+    BR_corr_0 = shape_domain,
+    BR_corr_1 = shape_domain,
+    BR_corr_2 = shape_domain,
+    BR_corr_3 = shape_domain,
+    BR_corr_4 = shape_domain,
+    BR_corr_5 = shape_domain,
+    BR_corr_6 = shape_domain,
+    BR_corr_7 = shape_domain,
+    BR_corr_8 = shape_domain,
+    BR_corr_9 = shape_domain,
+    Combinatorial_ll = shape_domain,
+    D_KL = shape_domain,
+    Eextra_corr_0 = shape_domain,
+    Eextra_corr_1 = shape_domain,
+    Eextra_corr_2 = shape_domain,
+    Eextra_corr_3 = shape_domain,
+    Eextra_corr_4 = shape_domain,
+    Eextra_corr_5 = shape_domain,
+    Embedding = shape_domain,
+    Gap_modes = shape_domain,
+    HadronID_corr_0 = shape_domain,
+    HadronID_corr_1 = shape_domain,
+    HadronID_corr_2 = shape_domain,
+    HadronID_corr_3 = shape_domain,
+    HadronID_corr_4 = shape_domain,
+    HadronID_corr_5 = shape_domain,
+    LeptonID_efficiency = shape_domain,
+    Signal_F_F_ = shape_domain,
+    Combinatorial_pil = shape_domain,
+    Combinatorial_pipi = shape_domain,
+    Combinatorial_rho = shape_domain,
+    Pi0_efficiency = shape_domain,
+    mu = mu_domain,
+    B_counting = shape_domain,
+    f00___ = shape_domain,
+    Continuum_scaling_ll = shape_domain,
+    Luminosity = shape_domain,
+    Continuum_scaling_pil = shape_domain,
+    Continuum_scaling_pipi = shape_domain,
+    Continuum_scaling_rho = shape_domain,
+    staterror_ll_region = cartpow(stat_domain, 6),
+    staterror_pil_region = cartpow(stat_domain, 15),
+    staterror_pipi_region = cartpow(stat_domain, 15),
+    staterror_rho_region = cartpow(stat_domain, 24),
 )
 
 Pi_prior = joint(
-  BR_corr_0 = Uniform(shape_domain),
-  BR_corr_1 = Uniform(shape_domain),
-  BR_corr_2 = Uniform(shape_domain),
-  BR_corr_3 = Uniform(shape_domain),
-  BR_corr_4 = Uniform(shape_domain),
-  BR_corr_5 = Uniform(shape_domain),
-  BR_corr_6 = Uniform(shape_domain),
-  BR_corr_7 = Uniform(shape_domain),
-  BR_corr_8 = Uniform(shape_domain),
-  BR_corr_9 = Uniform(shape_domain),
-  Combinatorial_ll = Uniform(shape_domain),
-  D_KL = Uniform(shape_domain),
-  Eextra_corr_0 = Uniform(shape_domain),
-  Eextra_corr_1 = Uniform(shape_domain),
-  Eextra_corr_2 = Uniform(shape_domain),
-  Eextra_corr_3 = Uniform(shape_domain),
-  Eextra_corr_4 = Uniform(shape_domain),
-  Eextra_corr_5 = Uniform(shape_domain),
-  Embedding = Uniform(shape_domain),
-  Gap_modes = Uniform(shape_domain),
-  HadronID_corr_0 = Uniform(shape_domain),
-  HadronID_corr_1 = Uniform(shape_domain),
-  HadronID_corr_2 = Uniform(shape_domain),
-  HadronID_corr_3 = Uniform(shape_domain),
-  HadronID_corr_4 = Uniform(shape_domain),
-  HadronID_corr_5 = Uniform(shape_domain),
-  LeptonID_efficiency = Uniform(shape_domain),
-  Signal_F_F_ = Uniform(shape_domain),
-  Combinatorial_pil = Uniform(shape_domain),
-  Combinatorial_pipi = Uniform(shape_domain),
-  Combinatorial_rho = Uniform(shape_domain),
-  Pi0_efficiency = Uniform(shape_domain),
-  mu = lawof(mu),
-  B_counting = Uniform(shape_domain),
-  f00___ = Uniform(shape_domain),
-  Continuum_scaling_ll = Uniform(shape_domain),
-  Luminosity = Uniform(shape_domain),
-  Continuum_scaling_pil = Uniform(shape_domain),
-  Continuum_scaling_pipi = Uniform(shape_domain),
-  Continuum_scaling_rho = Uniform(shape_domain),
-  staterror_ll_region = iid(Uniform(stat_domain), 6),
-  staterror_pil_region = iid(Uniform(stat_domain), 15),
-  staterror_pipi_region = iid(Uniform(stat_domain), 15),
-  staterror_rho_region = iid(Uniform(stat_domain), 24),
+    BR_corr_0 = Uniform(shape_domain),
+    BR_corr_1 = Uniform(shape_domain),
+    BR_corr_2 = Uniform(shape_domain),
+    BR_corr_3 = Uniform(shape_domain),
+    BR_corr_4 = Uniform(shape_domain),
+    BR_corr_5 = Uniform(shape_domain),
+    BR_corr_6 = Uniform(shape_domain),
+    BR_corr_7 = Uniform(shape_domain),
+    BR_corr_8 = Uniform(shape_domain),
+    BR_corr_9 = Uniform(shape_domain),
+    Combinatorial_ll = Uniform(shape_domain),
+    D_KL = Uniform(shape_domain),
+    Eextra_corr_0 = Uniform(shape_domain),
+    Eextra_corr_1 = Uniform(shape_domain),
+    Eextra_corr_2 = Uniform(shape_domain),
+    Eextra_corr_3 = Uniform(shape_domain),
+    Eextra_corr_4 = Uniform(shape_domain),
+    Eextra_corr_5 = Uniform(shape_domain),
+    Embedding = Uniform(shape_domain),
+    Gap_modes = Uniform(shape_domain),
+    HadronID_corr_0 = Uniform(shape_domain),
+    HadronID_corr_1 = Uniform(shape_domain),
+    HadronID_corr_2 = Uniform(shape_domain),
+    HadronID_corr_3 = Uniform(shape_domain),
+    HadronID_corr_4 = Uniform(shape_domain),
+    HadronID_corr_5 = Uniform(shape_domain),
+    LeptonID_efficiency = Uniform(shape_domain),
+    Signal_F_F_ = Uniform(shape_domain),
+    Combinatorial_pil = Uniform(shape_domain),
+    Combinatorial_pipi = Uniform(shape_domain),
+    Combinatorial_rho = Uniform(shape_domain),
+    Pi0_efficiency = Uniform(shape_domain),
+    mu = lawof(mu),
+    B_counting = Uniform(shape_domain),
+    f00___ = Uniform(shape_domain),
+    Continuum_scaling_ll = Uniform(shape_domain),
+    Luminosity = Uniform(shape_domain),
+    Continuum_scaling_pil = Uniform(shape_domain),
+    Continuum_scaling_pipi = Uniform(shape_domain),
+    Continuum_scaling_rho = Uniform(shape_domain),
+    staterror_ll_region = iid(Uniform(stat_domain), 6),
+    staterror_pil_region = iid(Uniform(stat_domain), 15),
+    staterror_pipi_region = iid(Uniform(stat_domain), 15),
+    staterror_rho_region = iid(Uniform(stat_domain), 24),
 )
-Pi_post = bayesupdate(workspace.likelihood, Pi_prior)
+
+###
+## Posterior
+###
+
+Pi_post = bayesupdate(workspace.likelihood, Pi_prior)  % Signal strength and nuisance parameters
 
 Pi_post_input = record(
-  BR_corr_0 = 0.0,
-  BR_corr_1 = 0.0,
-  BR_corr_2 = 0.0,
-  BR_corr_3 = 0.0,
-  BR_corr_4 = 0.0,
-  BR_corr_5 = 0.0,
-  BR_corr_6 = 0.0,
-  BR_corr_7 = 0.0,
-  BR_corr_8 = 0.0,
-  BR_corr_9 = 0.0,
-  Combinatorial_ll = 0.0,
-  D_KL = 0.0,
-  Eextra_corr_0 = 0.0,
-  Eextra_corr_1 = 0.0,
-  Eextra_corr_2 = 0.0,
-  Eextra_corr_3 = 0.0,
-  Eextra_corr_4 = 0.0,
-  Eextra_corr_5 = 0.0,
-  Embedding = 0.0,
-  Gap_modes = 0.0,
-  HadronID_corr_0 = 0.0,
-  HadronID_corr_1 = 0.0,
-  HadronID_corr_2 = 0.0,
-  HadronID_corr_3 = 0.0,
-  HadronID_corr_4 = 0.0,
-  HadronID_corr_5 = 0.0,
-  LeptonID_efficiency = 0.0,
-  Signal_F_F_ = 0.0,
-  Combinatorial_pil = 0.0,
-  Combinatorial_pipi = 0.0,
-  Combinatorial_rho = 0.0,
-  Pi0_efficiency = 0.0,
-  mu = 1.0,
-  B_counting = 0.0,
-  f00___ = 0.0,
-  Continuum_scaling_ll = 0.0,
-  Luminosity = 0.0,
-  Continuum_scaling_pil = 0.0,
-  Continuum_scaling_pipi = 0.0,
-  Continuum_scaling_rho = 0.0,
-  staterror_ll_region = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-  staterror_pil_region = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-  staterror_pipi_region = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-  staterror_rho_region = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    BR_corr_0 = 0.0,
+    BR_corr_1 = 0.0,
+    BR_corr_2 = 0.0,
+    BR_corr_3 = 0.0,
+    BR_corr_4 = 0.0,
+    BR_corr_5 = 0.0,
+    BR_corr_6 = 0.0,
+    BR_corr_7 = 0.0,
+    BR_corr_8 = 0.0,
+    BR_corr_9 = 0.0,
+    Combinatorial_ll = 0.0,
+    D_KL = 0.0,
+    Eextra_corr_0 = 0.0,
+    Eextra_corr_1 = 0.0,
+    Eextra_corr_2 = 0.0,
+    Eextra_corr_3 = 0.0,
+    Eextra_corr_4 = 0.0,
+    Eextra_corr_5 = 0.0,
+    Embedding = 0.0,
+    Gap_modes = 0.0,
+    HadronID_corr_0 = 0.0,
+    HadronID_corr_1 = 0.0,
+    HadronID_corr_2 = 0.0,
+    HadronID_corr_3 = 0.0,
+    HadronID_corr_4 = 0.0,
+    HadronID_corr_5 = 0.0,
+    LeptonID_efficiency = 0.0,
+    Signal_F_F_ = 0.0,
+    Combinatorial_pil = 0.0,
+    Combinatorial_pipi = 0.0,
+    Combinatorial_rho = 0.0,
+    Pi0_efficiency = 0.0,
+    mu = 1.0,
+    B_counting = 0.0,
+    f00___ = 0.0,
+    Continuum_scaling_ll = 0.0,
+    Luminosity = 0.0,
+    Continuum_scaling_pil = 0.0,
+    Continuum_scaling_pipi = 0.0,
+    Continuum_scaling_rho = 0.0,
+    staterror_ll_region = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    staterror_pil_region = [
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    ],
+    staterror_pipi_region = [
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    ],
+    staterror_rho_region = [
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    ],
 )
 
-% Branching fraction in units of 10⁻³.
-branching_fraction_1e3 = 1.0 * mu
+###
+## Derived quantities
+###
+
+branching_fraction_1e3 = 1.0 * mu  % Branching fraction in units of 10⁻³

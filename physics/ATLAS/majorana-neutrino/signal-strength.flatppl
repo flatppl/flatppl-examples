@@ -1,179 +1,244 @@
 %%%
 # A 50 GeV Majorana neutrino in top-quark decays
 
-## Same-sign dimuon channel
+Do same-sign dimuon events contain a signal from a 50 GeV Majorana neutrino? Fit the same-sign
+dimuon channel at a fixed neutrino mass of 50 GeV. ATLAS observed **51 events** in four signal bins
+(22, 20, 3, 6) and 48 and 188 events in the control regions.
+
+**Paper.** ATLAS (2024), [arXiv:2408.05000](https://arxiv.org/pdf/2408.05000#page=18).
 
 | Model name | ATLAS quantity | Published | Posterior |
-| --- | --- | ---: | ---: |
+| :--- | :--- | ---: | ---: |
 | `ttw_scale` | tt̄W scale | 1.05 ± 0.41 | 1.26 ± 0.49 |
 | `heavy_flavor_scale` | Heavy-flavour fake scale | 0.75 ± 0.32 | 0.93 ± 0.41 |
 | `background_events` | Total background (events) | 56 ± 4 | 54.5 ± 4.6 |
 
-ATLAS (2024) reports the two normalisations on [p. 18](https://arxiv.org/pdf/2408.05000#page=18)
-and the total in [Table 2](https://arxiv.org/pdf/2408.05000#page=20)
-(separate μμ fit). ATLAS fitted the background alone. The posterior column
-gives the mean ± SD with the signal strength free.
+ATLAS (2024) reports the two normalisations on
+[p. 18](https://arxiv.org/pdf/2408.05000#page=18) and the total in
+[Table 2](https://arxiv.org/pdf/2408.05000#page=20) (separate μμ fit). ATLAS fitted the background
+alone. The posterior column gives the mean ± SD with the signal strength free.
 
-ATLAS observed **51 events** in four signal bins (22, 20, 3, 6) and
-48 and 188 events in the control regions.
+[Table 3](https://arxiv.org/pdf/2408.05000#page=21) gives a 95% upper limit of **3.1 fb** on the
+dimuon cross section. `signal_strength` is a dimensionless template multiplier. Its posterior 95th
+percentile is **0.068**. The two limits have different units.
 
-[Table 3](https://arxiv.org/pdf/2408.05000#page=21) gives a 95% upper limit
-of **3.1 fb** on the dimuon cross section. `signal_strength` is a dimensionless
-template multiplier. Its posterior 95th percentile is **0.068**.
-The two limits have different units.
-
-The posterior uses four NUTS chains of 1,000 draws each after 1,000 warmup
-steps per chain (target acceptance 0.9, seed 20261211).
-
-## Model
-
-Fit the same-sign dimuon channel at a fixed neutrino mass of 50 GeV. The likelihood uses the four signal bins, both control regions and the released auxiliary constraints. The signal strength multiplies the workspace's reference signal template. The scale factors for top backgrounds, systematic shifts and finite-simulation bin yields are marginalized. Their priors are uniform within the published fit ranges. The signal prior is uniform on the physical part of its fit range, from zero to six.
-
-To reproduce the conversion, unpack [the ATLAS signal-plus-background likelihoods](https://doi.org/10.17182/hepdata.155342.v1/r3). The file contains both the observed and the expected (Asimov) analysis. Select the observed likelihood before conversion with FlatPPL Rust `5ca3c721`:
-
-```sh
-jq '(.analyses, .likelihoods) |= map(select(.name == "simPdf_obsData"))' likelihood_mm_HNL50.json > observed.hs3.json
-flatppl convert --from hs3 observed.hs3.json likelihood.flatppl
-```
+The posterior uses four NUTS chains of 1,000 draws each after 1,000 warmup steps per chain (target
+acceptance 0.9, seed 20261211).
 %%%
 flatppl_compat = "0.1"
-# likelihood_mm_HNL50.json, simPdf_obsData, contains the two control counts and four signal bins.
-# https://doi.org/10.17182/hepdata.155342.v1/r3
-workspace = load_module("likelihood.flatppl")
+
+###
+## Data
+
+The likelihood uses the four signal bins, both control regions and the released auxiliary
+constraints. To reproduce the conversion, unpack
+[the ATLAS signal-plus-background likelihoods](https://doi.org/10.17182/hepdata.155342.v1/r3). The
+file contains both the observed and the expected (Asimov) analysis. Select the observed likelihood
+before conversion with FlatPPL Rust `5ca3c721`:
+
+```sh
+jq '(.analyses, .likelihoods) |= map(select(.name == "simPdf_obsData"))' \
+    likelihood_mm_HNL50.json > observed.hs3.json
+flatppl convert --from hs3 observed.hs3.json likelihood.flatppl
+```
+###
+
+workspace = load_module("likelihood.flatppl")  % Likelihood from simPdf_obsData
+
+###
+## Priors
+
+The priors of the scale factors for top backgrounds, the systematic shifts and the finite-simulation
+bin yields are uniform within the published fit ranges. The signal prior is uniform on the physical
+part of its fit range, from zero to six.
+
+`stat_upper` holds the upper bounds for `gamma_stat` in `default_domain`, in control-region then
+signal-bin order ([HEPData](https://doi.org/10.17182/hepdata.155342.v1/r3)).
+###
 
 signal_domain = interval(0, 6)
 background_domain = interval(0.1, 10)
 shape_domain = cartpow(interval(-5, 5), 95)
-# Upper bounds for gamma_stat in default_domain, in control-region then signal-bin order.
-# https://doi.org/10.17182/hepdata.155342.v1/r3
-stat_upper = [1.2071031819749396, 1.0614776150101146, 1.1826302934131339, 1.258372574041613, 1.3625487004100438, 1.521368491577702]
+stat_upper = [
+    1.2071031819749396, 1.0614776150101146, 1.1826302934131339,
+    1.258372574041613, 1.3625487004100438, 1.521368491577702,
+]  % Upper bounds of the bin-yield factors
 stat_domain = cartpow(unitinterval, 6)
-signal_strength ~ Uniform(signal_domain)
-ttw_scale ~ Uniform(background_domain)
-heavy_flavor_scale ~ Uniform(background_domain)
-shape_shift ~ iid(Uniform(interval(-5, 5)), 95)
-stat_fraction ~ iid(Uniform(unitinterval), 6)
+signal_strength ~ Uniform(signal_domain)  % Multiplier of the signal template
+ttw_scale ~ Uniform(background_domain)  % tt̄W scale
+heavy_flavor_scale ~ Uniform(background_domain)  % Heavy-flavour fake scale
+shape_shift ~ iid(Uniform(interval(-5, 5)), 95)  % Systematic shifts
+stat_fraction ~ iid(Uniform(unitinterval), 6)  % Bin yields over their upper bounds
 
-# The HS3 default parameter point fixes Lumi at one.
-workspace_parameters(signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction) = record(
-  Lumi = 1.0,
-  SigXsecOverSM_50_N2 = signal_strength,
-  k_ttW = ttw_scale,
-  k_ttDmu = heavy_flavor_scale,
-  staterror = stat_upper .* stat_fraction,
-  alpha_BTag_B_NP0 = shape_shift[1],
-  alpha_BTag_B_NP1 = shape_shift[2],
-  alpha_BTag_C_NP0 = shape_shift[3],
-  alpha_BTag_C_NP3 = shape_shift[4],
-  alpha_BTag_L_NP0 = shape_shift[5],
-  alpha_EG_Resolution = shape_shift[6],
-  alpha_EG_SCALE_AF2 = shape_shift[7],
-  alpha_EG_SCALE_ALL = shape_shift[8],
-  alpha_FJVT = shape_shift[9],
-  alpha_FSRAlphaS_ttH = shape_shift[10],
-  alpha_FSRAlphaS_ttbar = shape_shift[11],
-  alpha_Fscale_HNL = shape_shift[12],
-  alpha_Fscale_ttH = shape_shift[13],
-  alpha_Fscale_ttW = shape_shift[14],
-  alpha_Fscale_ttZ = shape_shift[15],
-  alpha_Fscale_ttbar = shape_shift[16],
-  alpha_Herwig7VsPythia8 = shape_shift[17],
-  alpha_ISRAlphaS_ttH = shape_shift[18],
-  alpha_ISRAlphaS_ttbar = shape_shift[19],
-  alpha_JET_BJES_Response = shape_shift[20],
-  alpha_JET_EffectiveNP_Detector1_Loose = shape_shift[21],
-  alpha_JET_EffectiveNP_Detector2_Loose = shape_shift[22],
-  alpha_JET_EffectiveNP_Mixed1 = shape_shift[23],
-  alpha_JET_EffectiveNP_Mixed2 = shape_shift[24],
-  alpha_JET_EffectiveNP_Mixed3 = shape_shift[25],
-  alpha_JET_EffectiveNP_Modelling1 = shape_shift[26],
-  alpha_JET_EffectiveNP_Modelling2 = shape_shift[27],
-  alpha_JET_EffectiveNP_Modelling3 = shape_shift[28],
-  alpha_JET_EffectiveNP_Modelling4 = shape_shift[29],
-  alpha_JET_EffectiveNP_Statistical1 = shape_shift[30],
-  alpha_JET_EffectiveNP_Statistical2 = shape_shift[31],
-  alpha_JET_EffectiveNP_Statistical3 = shape_shift[32],
-  alpha_JET_EffectiveNP_Statistical5 = shape_shift[33],
-  alpha_JET_EffectiveNP_Statistical6 = shape_shift[34],
-  alpha_JET_EtaIntercalibration_Modelling = shape_shift[35],
-  alpha_JET_EtaIntercalibration_NonClosure_2018data = shape_shift[36],
-  alpha_JET_EtaIntercalibration_NonClosure_negEta = shape_shift[37],
-  alpha_JET_EtaIntercalibration_NonClosure_posEta = shape_shift[38],
-  alpha_JET_EtaIntercalibration_TotalStat = shape_shift[39],
-  alpha_JET_Flavor_Composition = shape_shift[40],
-  alpha_JET_Flavor_Response = shape_shift[41],
-  alpha_JET_JER_DataVsMC_AFII = shape_shift[42],
-  alpha_JET_JER_DataVsMC_MC16 = shape_shift[43],
-  alpha_JET_JER_EffectiveNP_1 = shape_shift[44],
-  alpha_JET_JER_EffectiveNP_10 = shape_shift[45],
-  alpha_JET_JER_EffectiveNP_11 = shape_shift[46],
-  alpha_JET_JER_EffectiveNP_12restTerm = shape_shift[47],
-  alpha_JET_JER_EffectiveNP_2 = shape_shift[48],
-  alpha_JET_JER_EffectiveNP_3 = shape_shift[49],
-  alpha_JET_JER_EffectiveNP_4 = shape_shift[50],
-  alpha_JET_JER_EffectiveNP_5 = shape_shift[51],
-  alpha_JET_JER_EffectiveNP_6 = shape_shift[52],
-  alpha_JET_JER_EffectiveNP_7 = shape_shift[53],
-  alpha_JET_JER_EffectiveNP_8 = shape_shift[54],
-  alpha_JET_JER_EffectiveNP_9 = shape_shift[55],
-  alpha_JET_Pileup_OffsetMu = shape_shift[56],
-  alpha_JET_Pileup_OffsetNPV = shape_shift[57],
-  alpha_JET_Pileup_PtTerm = shape_shift[58],
-  alpha_JET_Pileup_RhoTopology = shape_shift[59],
-  alpha_JET_RelativeNonClosure_AFII = shape_shift[60],
-  alpha_JVT = shape_shift[61],
-  alpha_MUON_CB = shape_shift[62],
-  alpha_MUON_SAGITTA_RESBIAS = shape_shift[63],
-  alpha_MUON_SCALE = shape_shift[64],
-  alpha_PDF11 = shape_shift[65],
-  alpha_PDF17 = shape_shift[66],
-  alpha_PDF19 = shape_shift[67],
-  alpha_PDF2 = shape_shift[68],
-  alpha_PDF22 = shape_shift[69],
-  alpha_PDF28 = shape_shift[70],
-  alpha_PDF4 = shape_shift[71],
-  alpha_PDF5 = shape_shift[72],
-  alpha_PDF6 = shape_shift[73],
-  alpha_Pileup = shape_shift[74],
-  alpha_Rscale_HNL = shape_shift[75],
-  alpha_Rscale_ttH = shape_shift[76],
-  alpha_Rscale_ttW = shape_shift[77],
-  alpha_Rscale_ttZ = shape_shift[78],
-  alpha_Rscale_ttbar = shape_shift[79],
-  alpha_VEW_sec = shape_shift[80],
-  alpha_leptonSF_EL_SF_ID = shape_shift[81],
-  alpha_leptonSF_EL_SF_Isol = shape_shift[82],
-  alpha_leptonSF_MU_SF_Isol_SYST = shape_shift[83],
-  alpha_otherTop_sec = shape_shift[84],
-  alpha_ttH_PS = shape_shift[85],
-  alpha_ttH_pThard1 = shape_shift[86],
-  alpha_ttHsec = shape_shift[87],
-  alpha_ttW_ME = shape_shift[88],
-  alpha_ttW_PS_QCD = shape_shift[89],
-  alpha_ttZ_A14Var3 = shape_shift[90],
-  alpha_ttZ_Herwig7 = shape_shift[91],
-  alpha_ttZsec = shape_shift[92],
-  alpha_tt_other_sec = shape_shift[93],
-  alpha_ttbar_hdamp = shape_shift[94],
-  alpha_ttbar_pThard1 = shape_shift[95],
+###
+## Model
+
+The signal strength multiplies the workspace's reference signal template. The HS3 default parameter
+point fixes `Lumi` at one.
+###
+
+workspace_parameters(
+    signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction
+) = record(
+    Lumi = 1.0,
+    SigXsecOverSM_50_N2 = signal_strength,
+    k_ttW = ttw_scale,
+    k_ttDmu = heavy_flavor_scale,
+    staterror = stat_upper .* stat_fraction,
+    alpha_BTag_B_NP0 = shape_shift[1],
+    alpha_BTag_B_NP1 = shape_shift[2],
+    alpha_BTag_C_NP0 = shape_shift[3],
+    alpha_BTag_C_NP3 = shape_shift[4],
+    alpha_BTag_L_NP0 = shape_shift[5],
+    alpha_EG_Resolution = shape_shift[6],
+    alpha_EG_SCALE_AF2 = shape_shift[7],
+    alpha_EG_SCALE_ALL = shape_shift[8],
+    alpha_FJVT = shape_shift[9],
+    alpha_FSRAlphaS_ttH = shape_shift[10],
+    alpha_FSRAlphaS_ttbar = shape_shift[11],
+    alpha_Fscale_HNL = shape_shift[12],
+    alpha_Fscale_ttH = shape_shift[13],
+    alpha_Fscale_ttW = shape_shift[14],
+    alpha_Fscale_ttZ = shape_shift[15],
+    alpha_Fscale_ttbar = shape_shift[16],
+    alpha_Herwig7VsPythia8 = shape_shift[17],
+    alpha_ISRAlphaS_ttH = shape_shift[18],
+    alpha_ISRAlphaS_ttbar = shape_shift[19],
+    alpha_JET_BJES_Response = shape_shift[20],
+    alpha_JET_EffectiveNP_Detector1_Loose = shape_shift[21],
+    alpha_JET_EffectiveNP_Detector2_Loose = shape_shift[22],
+    alpha_JET_EffectiveNP_Mixed1 = shape_shift[23],
+    alpha_JET_EffectiveNP_Mixed2 = shape_shift[24],
+    alpha_JET_EffectiveNP_Mixed3 = shape_shift[25],
+    alpha_JET_EffectiveNP_Modelling1 = shape_shift[26],
+    alpha_JET_EffectiveNP_Modelling2 = shape_shift[27],
+    alpha_JET_EffectiveNP_Modelling3 = shape_shift[28],
+    alpha_JET_EffectiveNP_Modelling4 = shape_shift[29],
+    alpha_JET_EffectiveNP_Statistical1 = shape_shift[30],
+    alpha_JET_EffectiveNP_Statistical2 = shape_shift[31],
+    alpha_JET_EffectiveNP_Statistical3 = shape_shift[32],
+    alpha_JET_EffectiveNP_Statistical5 = shape_shift[33],
+    alpha_JET_EffectiveNP_Statistical6 = shape_shift[34],
+    alpha_JET_EtaIntercalibration_Modelling = shape_shift[35],
+    alpha_JET_EtaIntercalibration_NonClosure_2018data = shape_shift[36],
+    alpha_JET_EtaIntercalibration_NonClosure_negEta = shape_shift[37],
+    alpha_JET_EtaIntercalibration_NonClosure_posEta = shape_shift[38],
+    alpha_JET_EtaIntercalibration_TotalStat = shape_shift[39],
+    alpha_JET_Flavor_Composition = shape_shift[40],
+    alpha_JET_Flavor_Response = shape_shift[41],
+    alpha_JET_JER_DataVsMC_AFII = shape_shift[42],
+    alpha_JET_JER_DataVsMC_MC16 = shape_shift[43],
+    alpha_JET_JER_EffectiveNP_1 = shape_shift[44],
+    alpha_JET_JER_EffectiveNP_10 = shape_shift[45],
+    alpha_JET_JER_EffectiveNP_11 = shape_shift[46],
+    alpha_JET_JER_EffectiveNP_12restTerm = shape_shift[47],
+    alpha_JET_JER_EffectiveNP_2 = shape_shift[48],
+    alpha_JET_JER_EffectiveNP_3 = shape_shift[49],
+    alpha_JET_JER_EffectiveNP_4 = shape_shift[50],
+    alpha_JET_JER_EffectiveNP_5 = shape_shift[51],
+    alpha_JET_JER_EffectiveNP_6 = shape_shift[52],
+    alpha_JET_JER_EffectiveNP_7 = shape_shift[53],
+    alpha_JET_JER_EffectiveNP_8 = shape_shift[54],
+    alpha_JET_JER_EffectiveNP_9 = shape_shift[55],
+    alpha_JET_Pileup_OffsetMu = shape_shift[56],
+    alpha_JET_Pileup_OffsetNPV = shape_shift[57],
+    alpha_JET_Pileup_PtTerm = shape_shift[58],
+    alpha_JET_Pileup_RhoTopology = shape_shift[59],
+    alpha_JET_RelativeNonClosure_AFII = shape_shift[60],
+    alpha_JVT = shape_shift[61],
+    alpha_MUON_CB = shape_shift[62],
+    alpha_MUON_SAGITTA_RESBIAS = shape_shift[63],
+    alpha_MUON_SCALE = shape_shift[64],
+    alpha_PDF11 = shape_shift[65],
+    alpha_PDF17 = shape_shift[66],
+    alpha_PDF19 = shape_shift[67],
+    alpha_PDF2 = shape_shift[68],
+    alpha_PDF22 = shape_shift[69],
+    alpha_PDF28 = shape_shift[70],
+    alpha_PDF4 = shape_shift[71],
+    alpha_PDF5 = shape_shift[72],
+    alpha_PDF6 = shape_shift[73],
+    alpha_Pileup = shape_shift[74],
+    alpha_Rscale_HNL = shape_shift[75],
+    alpha_Rscale_ttH = shape_shift[76],
+    alpha_Rscale_ttW = shape_shift[77],
+    alpha_Rscale_ttZ = shape_shift[78],
+    alpha_Rscale_ttbar = shape_shift[79],
+    alpha_VEW_sec = shape_shift[80],
+    alpha_leptonSF_EL_SF_ID = shape_shift[81],
+    alpha_leptonSF_EL_SF_Isol = shape_shift[82],
+    alpha_leptonSF_MU_SF_Isol_SYST = shape_shift[83],
+    alpha_otherTop_sec = shape_shift[84],
+    alpha_ttH_PS = shape_shift[85],
+    alpha_ttH_pThard1 = shape_shift[86],
+    alpha_ttHsec = shape_shift[87],
+    alpha_ttW_ME = shape_shift[88],
+    alpha_ttW_PS_QCD = shape_shift[89],
+    alpha_ttZ_A14Var3 = shape_shift[90],
+    alpha_ttZ_Herwig7 = shape_shift[91],
+    alpha_ttZsec = shape_shift[92],
+    alpha_tt_other_sec = shape_shift[93],
+    alpha_ttbar_hdamp = shape_shift[94],
+    alpha_ttbar_pThard1 = shape_shift[95],
+)  % Workspace names of the parameters
+parameters = workspace_parameters(
+    signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction,
 )
-parameters = workspace_parameters(signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction)
 score_observation = logweighted(logdensityof(workspace.likelihood, parameters), Dirac(0))
-L = likelihoodof(functionof(score_observation, signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction), 0)
-Pi_prior = lawof(record(signal_strength = signal_strength, ttw_scale = ttw_scale,
-  heavy_flavor_scale = heavy_flavor_scale, shape_shift = shape_shift, stat_fraction = stat_fraction))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(signal_strength = signal_domain, ttw_scale = background_domain,
-  heavy_flavor_scale = background_domain, shape_shift = shape_domain, stat_fraction = stat_domain)
-Pi_post_input = record(signal_strength = 0.02, ttw_scale = 1.0, heavy_flavor_scale = 1.0,
-  shape_shift = zeros(95), stat_fraction = 1.0 ./ stat_upper)
+L = likelihoodof(
+    functionof(
+        score_observation,
+        signal_strength, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction,
+    ),
+    0,
+)
 
-# Sum of the four HNL50_N2 nominal signal yields in the released dimuon model.
-# https://doi.org/10.17182/hepdata.155342.v1/r3
-nominal_signal_events = 124.7645277883475 * signal_strength
+###
+## Posterior
 
-# Table 2, separate dimuon fit. Use only the four signal bins from likelihood_mm_HNL50.json.
-# https://arxiv.org/pdf/2408.05000#page=20 · https://doi.org/10.17182/hepdata.155342.v1/r3
-# At zero signal strength the negative log density of four zero counts is the sum of the background rates.
-background_parameters = workspace_parameters(0.0, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction)
-background_events = -logdensityof(workspace.model_SR1_2L_mu_model(background_parameters), zeros(4))
+The scale factors for top backgrounds, systematic shifts and finite-simulation bin yields are
+marginalized.
+###
+
+Pi_prior = lawof(record(
+    signal_strength = signal_strength,
+    ttw_scale = ttw_scale,
+    heavy_flavor_scale = heavy_flavor_scale,
+    shape_shift = shape_shift,
+    stat_fraction = stat_fraction,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Signal strength and nuisance parameters
+Pi_post_domain = cartprod(
+    signal_strength = signal_domain,
+    ttw_scale = background_domain,
+    heavy_flavor_scale = background_domain,
+    shape_shift = shape_domain,
+    stat_fraction = stat_domain,
+)
+Pi_post_input = record(
+    signal_strength = 0.02,
+    ttw_scale = 1.0,
+    heavy_flavor_scale = 1.0,
+    shape_shift = zeros(95),
+    stat_fraction = 1.0 ./ stat_upper,
+)
+
+###
+## Derived quantities
+
+`nominal_signal_events` scales the sum of the four `HNL50_N2` nominal signal yields in the
+[released dimuon model](https://doi.org/10.17182/hepdata.155342.v1/r3).
+
+`background_events` compares with [Table 2](https://arxiv.org/pdf/2408.05000#page=20), separate dimuon
+fit. Use only the four signal bins from `likelihood_mm_HNL50.json`. At zero signal strength the
+negative log density of four zero counts is the sum of the background rates.
+###
+
+nominal_signal_events = 124.7645277883475 * signal_strength  % Signal events
+background_parameters = workspace_parameters(
+    0.0, ttw_scale, heavy_flavor_scale, shape_shift, stat_fraction,
+)
+background_events = -logdensityof(
+    workspace.model_SR1_2L_mu_model(background_parameters),
+    zeros(4),
+)  % Total background events

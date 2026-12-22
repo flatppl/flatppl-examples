@@ -1,34 +1,59 @@
 %%%
 # KamLAND prompt energy spectra
 
-The [2022 KamLAND data release](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html)
-gives 18 prompt-energy bins per period. The first 17 cover the paper's
-0.9–2.6 MeV fit window. The files retain the original headers and values.
+This module loads the counts and templates for three periods and joins them into one spectrum.
 
-The templates already include the energy-dependent selection efficiency.
-Normalize each geoneutrino template across all three periods so its
-amplitude is the total expected yield in the fit window.
+**Source.** The
+[2022 KamLAND data release](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html) gives
+18 prompt-energy bins per period. The first 17 cover the paper's 0.9–2.6 MeV fit window. The files
+retain the original headers and values.
 %%%
 flatppl_compat = "0.1"
-fit_spectrum = cartpow(
-  cartprod(
-    KamLAND_data = nonnegintegers, Reactor = nonnegreals,
-    Spallation = nonnegreals, Accidental = nonnegreals, AlphaN = nonnegreals,
-    Geo_U = nonnegreals, Geo_Th = nonnegreals,
-  ), 17,
-)
 
-# KamLAND (2022), Fig. 1(b), period 1. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_b.dat
-period_1 = load_data("Fig1_b.wsv", fit_spectrum)
-# KamLAND (2022), Fig. 1(c), period 2. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_c.dat
-period_2 = load_data("Fig1_c.wsv", fit_spectrum)
-# KamLAND (2022), Fig. 1(d), period 3. https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_d.dat
-period_3 = load_data("Fig1_d.wsv", fit_spectrum)
+###
+## Data
+
+The tables are KamLAND (2022),
+[Fig. 1(b)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_b.dat),
+[Fig. 1(c)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_c.dat) and
+[Fig. 1(d)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/Pictures/Fig1_d.dat).
+###
+
+fit_spectrum = cartpow(
+    cartprod(
+        KamLAND_data = nonnegintegers, Reactor = nonnegreals,
+        Spallation = nonnegreals, Accidental = nonnegreals, AlphaN = nonnegreals,
+        Geo_U = nonnegreals, Geo_Th = nonnegreals,
+    ),
+    17,
+)
+period_1 = load_data("Fig1_b.wsv", fit_spectrum)  % Period 1, Fig. 1(b)
+period_2 = load_data("Fig1_c.wsv", fit_spectrum)  % Period 2, Fig. 1(c)
+period_3 = load_data("Fig1_d.wsv", fit_spectrum)  % Period 3, Fig. 1(d)
+
+###
+## Templates
+
+The templates already include the energy-dependent selection efficiency. Normalize each geoneutrino
+template across all three periods so its amplitude is the total expected yield in the fit window.
+###
 
 background(period) = period.Reactor .+ period.Spallation .+ period.Accidental .+ period.AlphaN
 normalize_bins(bins) = bins ./ sum(bins)
 
-counts = cat(period_1.KamLAND_data, period_2.KamLAND_data, period_3.KamLAND_data)
-background_counts = cat(background(period_1), background(period_2), background(period_3))
-uranium_bin_mass = normalize_bins(cat(period_1.Geo_U, period_2.Geo_U, period_3.Geo_U))
-thorium_bin_mass = normalize_bins(cat(period_1.Geo_Th, period_2.Geo_Th, period_3.Geo_Th))
+counts = cat(
+    period_1.KamLAND_data,
+    period_2.KamLAND_data,
+    period_3.KamLAND_data,
+)  % Observed events per bin
+background_counts = cat(
+    background(period_1),
+    background(period_2),
+    background(period_3),
+)  % Expected background events per bin
+uranium_bin_mass = normalize_bins(
+    cat(period_1.Geo_U, period_2.Geo_U, period_3.Geo_U),
+)  % Uranium-238 template
+thorium_bin_mass = normalize_bins(
+    cat(period_1.Geo_Th, period_2.Geo_Th, period_3.Geo_Th),
+)  % Thorium-232 template

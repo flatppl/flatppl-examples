@@ -1,41 +1,55 @@
 %%%
 # CB200 matched-filter windows
 
-Each 235-bin window comes from the released combined spectrum, its binwise
-noise, and the matching axion line shape. The data also include the
-collaboration's grand-spectrum value and coupling limit at each mass.
+This module loads one spectrum window per configuration and applies the matched filter.
 
-The ratio of our matched filter output to the released grand spectrum is
-0.958408 in both configurations. The paper rounds this scale to 0.96.
-The reference SNR uses the coupling given in the release for each
-configuration.
+**Source.** `CB200_config1.hdf5` and `CB200_config2.hdf5` in the
+[MADMAX data release](https://zenodo.org/records/15496833).
 %%%
 flatppl_compat = "0.1"
-window_size = 235
-window_schema = cartprod(
-  mass_uev = posreals,
-  reference_coupling = posreals,
-  released_excess = reals,
-  released_limit = posreals,
-  combined_excess = cartpow(reals, window_size),
-  combined_sd = cartpow(posreals, window_size),
-  lineshape = cartpow(nonnegreals, window_size),
-)
-# CB200_config1.hdf5 and CB200_config2.hdf5 supply the 235-bin combined-spectrum windows,
-# noise, axion line shapes and corresponding grand-spectrum and Fig. 4 values. https://zenodo.org/records/15496833
-data = load_data("data.json", cartprod(config_1 = window_schema, config_2 = window_schema))
 
-# Both CB200 HDF5 files give the inverse grand-spectrum width as rescale. https://zenodo.org/records/15496833
+###
+## Data
+
+Each 235-bin window comes from the released combined spectrum, its binwise noise, and the matching
+axion line shape. The data also include the collaboration's grand-spectrum value and Fig. 4 coupling
+limit at each mass.
+###
+
+window_size = 235  % Bins per window
+window_schema = cartprod(
+    mass_uev = posreals,
+    reference_coupling = posreals,
+    released_excess = reals,
+    released_limit = posreals,
+    combined_excess = cartpow(reals, window_size),
+    combined_sd = cartpow(posreals, window_size),
+    lineshape = cartpow(nonnegreals, window_size),
+)
+data = load_data(
+    "data.json",
+    cartprod(config_1 = window_schema, config_2 = window_schema),
+)  % Spectrum windows
+
+###
+## Matched filter
+
+The ratio of our matched filter output to the released grand spectrum is 0.958408 in both
+configurations. The paper rounds this scale to 0.96. Both CB200 HDF5 files give the inverse
+grand-spectrum width as `rescale`. The reference SNR uses the coupling given in the release for each
+configuration.
+###
+
 grand_spectrum_width = 1.0 / 1.043397
 reference_snr(shape, sd) = sqrt(sum((shape ./ sd) .^ 2))
 matched_excess(excess, sd, shape, snr) =
-  sum((excess ./ sd) .* (shape ./ sd)) / (grand_spectrum_width * snr)
+    sum((excess ./ sd) .* (shape ./ sd)) / (grand_spectrum_width * snr)
 match_window(window) = record(
-  reference_snr = reference_snr(window.lineshape, window.combined_sd),
-  excess = matched_excess(
-    window.combined_excess,
-    window.combined_sd,
-    window.lineshape,
-    reference_snr(window.lineshape, window.combined_sd),
-  ),
-)
+    reference_snr = reference_snr(window.lineshape, window.combined_sd),
+    excess = matched_excess(
+        window.combined_excess,
+        window.combined_sd,
+        window.lineshape,
+        reference_snr(window.lineshape, window.combined_sd),
+    ),
+)  % Reference SNR and matched excess
