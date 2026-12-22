@@ -1,35 +1,59 @@
 %%%
-# Eight Schools model (Rubin, 1981)
+# Eight schools
 
-Classic hierarchical Normal model. Eight high-school coaching programmes each
-have an estimated treatment effect $y_j$ with known standard error $\sigma_j$.
-A shared hyperprior on the programme mean $\mu$ and scale $\tau$ partially pools
-the estimates. The half-Cauchy prior on $\tau$ is rendered with
-`normalize(truncate(...))`.
+How much does coaching raise SAT scores? Eight high-school programmes each report an estimated
+effect $y_j$ with a known standard error $\sigma_j$. A shared mean $\mu$ and scale $\tau$ partially
+pool the estimates.
 
-Sample the school effects in standard Normal coordinates to avoid the
-funnel near zero between-school variation. View `theta` under **Intervals
-by index** for the effects in SAT points.
+**Paper.** Rubin (1981).
+
+**Try it.** Sample `Pi_post` and view `theta` under **Intervals by index** for the effects in SAT
+points.
 %%%
 flatppl_compat = "0.1"
 
-# Each coaching programme supplies an estimated effect and its known standard error.
-schools = table(
-    estimate       = [28, 8, -3, 7, -1, 1, 18, 12],
-    standard_error = [15, 10, 16, 11, 9, 11, 10, 18],
-)
+###
+## Data
 
-# The programmes share a population; tau determines how much their effects can differ.
+Each coaching programme supplies an estimated effect and its known standard error.
+###
+
+schools = table(
+    estimate = [28, 8, -3, 7, -1, 1, 18, 12],
+    standard_error = [15, 10, 16, 11, 9, 11, 10, 18],
+)  % Estimated effects and standard errors
+
+###
+## Priors
+
+The programmes share a population. The scale `tau` determines how much their effects can differ. Its
+half-Cauchy prior is written with `normalize(truncate(...))`. Sample the effects in standard Normal
+coordinates to avoid the funnel near zero between-programme variation.
+###
+
 mu ~ Normal(0, 5)  % Population mean effect
 tau ~ normalize(truncate(Cauchy(0, 5), interval(0, inf)))  % Between-programme scale
-school_offset ~ iid(Normal(0, 1), lengthof(schools))
+school_offset ~ iid(Normal(0, 1), lengthof(schools))  % Standardized programme effects
 theta = mu .+ tau .* school_offset  % Programme-specific effects
 
-Pi_prior = lawof(record(mu = mu, tau = tau, school_offset = school_offset))
+Pi_prior = lawof(record(mu = mu, tau = tau, school_offset = school_offset))  % Joint prior
 
-# Different standard errors give the eight estimates different amounts of information.
+###
+## Model
+
+Different standard errors give the eight estimates different amounts of information.
+###
+
 y ~ Normal.(theta, schools.standard_error)  % Modeled effect estimates
 
-K_model = kernelof(record(y = y), mu = mu, tau = tau, school_offset = school_offset) % Forward kernel (observation model)
+K_model = kernelof(
+    record(y = y),
+    mu = mu, tau = tau, school_offset = school_offset,
+)  % Forward kernel (observation model)
+
+###
+## Posterior
+###
+
 L = likelihoodof(K_model, record(y = schools.estimate))  % Likelihood of the eight estimates
 Pi_post = bayesupdate(L, Pi_prior)  % Partially pooled programme effects
