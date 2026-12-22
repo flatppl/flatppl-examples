@@ -1,0 +1,319 @@
+%%%
+# Optical state translation at LMU
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+An interferometer converts a photon’s early and late arrival times into
+two paths. Can Alice still distinguish Bob’s choices of polarization?
+Look for changes in the phase and contrast of the coincidence fringes.
+
+**Data.** M. Weber (2000), [Wie man die Werte von σx, σy und σz eines
+Spin-½ Teilchens bestimmt](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=40), LMU Munich,
+§§4.3–4.4. O. Schulz et al. presented the related
+[DPG contribution Q 43.3](https://www.dpg-verhandlungen.de/year/2000/conference/bonn/part/q/session/43/contribution/3?lang=en).
+The measurements here come from Weber’s thesis.
+
+| Quantity | Thesis result or prediction | Source |
+| :--- | ---: | :--- |
+| Initial H, V contrast, `translation_pct` | 95.7 ± 0.8%, 96.8 ± 0.5% | [Fig. 4.7 and p. 39](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=41) |
+| With compensation, `compensated_pct` | 84% | [Fig. 4.8](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=42) |
+| Contrast at 80% transmission, `contrast_at_80_pct` | 97.6% calculated | [Fig. 4.9](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=43) |
+| H/V basis, `linear_pct` | constant rates expected | [Fig. 4.10](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=44) |
+| H/V rate relative to peak, `linear_ratio` | ¼ expected | [§4.4.1](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=43) |
+| Circular contrast, `circular_pct` | 92–93% | [§4.4.2](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=45) |
+| Circular amplitude, `circular_ratio` | ½ of control expected | [§4.4.2](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=45) |
+| Circular phase shifts, `circular_deg` | +90° and −90° expected | [Figs. 4.11–4.13](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=46) |
+| Diagonal contrast, `diagonal_pct` | 90% | [p. 45](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=47) |
+
+**Try it.** Sample `Pi_post` with NUTS and select the percentages under
+**Generated**. Compare `loss_points` before and after compensation.
+Check `circular_deg` against the quarter turns and `leakage_pct` for the
+two nominally dark outputs. Repeat with `Pi_weighted` to compare with
+the sinusoidal fits drawn in the thesis.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the original state translation scan
+
+Alice records coincidences between A(V) and either B(H) or B(V) in
+five seconds. The middle arrival pulse selects the interfering paths.
+In [Fig. 4.7](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=40) circles give H and squares give V.
+
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/historical/LMU-Mean-King/extract.py) reads vector marker centers against the axis ticks in each panel,
+using centroids for triangles. The path differences in µm are unevenly
+spaced. Average the horizontal coordinates at matching steps across
+traces, keeping four decimals. Match the two incomplete scans to their
+nearest grid positions. Round counts to the nearest integer.
+The plots resolve counts only to about one photon. No fitted curve or
+theoretical probability plot supplies observations.
+###
+
+data = load_data("state-translation.json", cartprod(
+    h_data = cartpow(nonnegintegers, 45),
+    v_data = cartpow(nonnegintegers, 45),
+    ch_data = cartpow(nonnegintegers, 81),
+    cv_data = cartpow(nonnegintegers, 81),
+    scan3_data = cartpow(nonnegintegers, 81),
+    scan4_data = cartpow(nonnegintegers, 81),
+    scan17_data = cartpow(nonnegintegers, 81),
+    scan18_data = cartpow(nonnegintegers, 27),
+    scan7_data = cartpow(nonnegintegers, 81),
+    scan8_data = cartpow(nonnegintegers, 81),
+    scan9_data = cartpow(nonnegintegers, 81),
+    scan10_data = cartpow(nonnegintegers, 81),
+    scan11_data = cartpow(nonnegintegers, 81),
+    scan12_data = cartpow(nonnegintegers, 81),
+    scan14_data = cartpow(nonnegintegers, 79),
+    scan15_data = cartpow(nonnegintegers, 81),
+    scan5_data = cartpow(nonnegintegers, 81),
+    scan6_data = cartpow(nonnegintegers, 81),
+    first_um = cartpow(reals, 45),
+    path_um = cartpow(reals, 81),
+    path14_um = cartpow(reals, 79),
+    path18_um = cartpow(reals, 27),
+))
+
+###
+## 2. Identify the control measurements
+
+[Fig. 4.8](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=42) adds quartz plates to compensate polarization
+changes on reflection. Open circles give H and filled circles give V.
+All subsequent scans use the same longer grid. The two traces reappear
+as scans 16 and 13, respectively. Scan 7 also appears twice. The counts
+match to within 1.3 photons at every step. Enter each control once.
+
+## 3. Check for residual interference with a linear polarizer
+
+In the H/V basis Bob removes one of the two interfering alternatives.
+The remaining rate should be independent of path difference.
+[Fig. 4.10](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=44) groups scans 3 and 4 under B(H) and scans
+17 and 18 under B(V). Scan 18 stops early. It shows the first 26 points
+and a final marker near zero at step 29. Keep all 27 markers.
+
+## 4. Compare the circular states to their controls
+
+[Fig. 4.11](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=46) shows right circular scans 8 and 9 with
+control 7. In [Fig. 4.13](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=49) the caption names 11 and 13
+as controls but also calls them polarization measurements. Use the
+higher peaks as controls. Scan 13 repeats the compensated V scan, and
+scan 10 has comparable amplitude. This pairs the left circular scans
+11 and 12 with 10 and 13. Check the amplitude ratios below.
+
+## 5. Find the two dark outputs
+
+[Fig. 4.15](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=51) puts scans 5, 6, 7 above scans 14, 15, 16.
+The caption’s top and bottom assignments disagree with the legends.
+Use the scan numbers. Compare the bright fringes 5 and 15 with their
+controls 7 and 16. Scans 6 and 14 measure leakage in the other output.
+Scan 14 has no markers at steps 59 and 60.
+
+## 6. Fit each of the twelve bright fringes
+
+Use the sinusoid in Eq. (4.9). Its mean is $C_0/2$ and the ratio of
+amplitude to mean is the contrast $V$ of Eq. (4.10). The horizontal
+axis gives optical path difference, so fit a period in µm for each
+trace. The scans show about two cycles. Allow periods from 0.6 to 1 µm
+to cover the observed spans while excluding harmonic aliases.
+
+Use a uniform contrast and a full turn of uniform phase. Shift the
+phase origin to the nearest quarter turn suggested by each plot. This
+keeps the wrap point away from the observed peak without excluding
+any phases or changing the uniform prior.
+The mean rates have broad log priors on the scale of the axes.
+
+Trace order is initial H, V, compensated H, V, then scans 7, 8, 9,
+10, 11, 12, 5, 15. Fit the phase at 1.1 µm for the short scan and
+1.3 µm for the rest. Shot noise alone understates the observed scatter.
+Fit a separate excess variance proportional to the rate in each scan.
+###
+
+mean_z ~ iid(Normal(0.0, 1.0), 12)
+contrast ~ iid(Uniform(interval(0.0, 1.0)), 12)
+period_um ~ iid(Uniform(interval(0.6, 1.0)), 12)
+turn ~ iid(Uniform(interval(-0.5, 0.5)), 12)
+noise_z ~ iid(Normal(0.0, 1.0), 12)
+
+level = 500.0 .* exp.(mean_z)
+origin_turn = [0.25, 0.75, 0.5, 0.0, 0.25, 0.75, 0.75, 0.25, 0.0, 0.25, 0.5, 0.75]
+peak_turn = origin_turn .+ turn
+distance = cat(tile(data.first_um .- 1.1, 2), tile(data.path_um .- 1.3, 10))
+expand(x) = cat(
+    fill(x[1], 45), fill(x[2], 45), fill(x[3], 81), fill(x[4], 81),
+    fill(x[5], 81), fill(x[6], 81), fill(x[7], 81), fill(x[8], 81),
+    fill(x[9], 81), fill(x[10], 81), fill(x[11], 81), fill(x[12], 81),
+)
+angle = (2.0 * pi) .* (distance ./ expand(period_um) .- expand(peak_turn))
+bright_rate = expand(level) .* (1.0 .+ expand(contrast) .* cos.(angle))
+variance_ratio = 1.0 .+ exp.(2.0 .* noise_z)
+bright ~ Normal.(bright_rate, sqrt.(bright_rate .* expand(variance_ratio)))
+bright_data = cat(
+    data.h_data, data.v_data, data.ch_data, data.cv_data, data.scan7_data, data.scan8_data,
+    data.scan9_data, data.scan10_data, data.scan11_data, data.scan12_data, data.scan5_data, data.scan15_data,
+)
+
+###
+## 7. Allow weak fringes in the other six scans
+
+A flat trace gives little information about phase. Fit cosine and sine
+coefficients directly and constrain their combined amplitude below
+the mean. Use the mean period of the compensated controls for the H/V
+test and the partner’s bright period for each dark output. Order the
+six traces as 3, 4, 17, 18, 6, 14.
+
+Score the small counts with a Poisson model. Use the same law for the
+three complete H/V scans. In scan 18 the last marker falls from about
+240 photons to nearly zero after a gap. Use Cauchy errors on the scale
+of counting noise throughout this short scan so a single reading has
+limited influence. Its short span leaves the contrast uncertain.
+###
+
+weak_z ~ iid(Normal(0.0, 1.0), 6)
+cos_z ~ iid(Normal(0.0, 1.0), 6)
+sin_z ~ iid(Normal(0.0, 1.0), 6)
+
+weak_level = [300.0, 300.0, 300.0, 300.0, 5.0, 5.0] .* exp.(weak_z)
+radius_sq = cos_z .^ 2 .+ sin_z .^ 2
+scale = sqrt.(1.0 .+ radius_sq)
+cos_part = cos_z ./ scale
+sin_part = sin_z ./ scale
+control_period = (period_um[3] + period_um[4]) / 2.0
+weak_period = cat(fill(control_period, 4), period_um[[11, 12]])
+wave_angle(x, period) = (2.0 * pi) .* (x .- 1.3) ./ period
+weak_curve(x, i, baseline, a, b, period) = baseline[i] .* (
+    1.0 .+ a[i] .* cos.(wave_angle(x, period[i]))
+        .+ b[i] .* sin.(wave_angle(x, period[i]))
+)
+weak_rate = cat(
+    weak_curve(data.path_um, 1, weak_level, cos_part, sin_part, weak_period),
+    weak_curve(data.path_um, 2, weak_level, cos_part, sin_part, weak_period),
+    weak_curve(data.path_um, 3, weak_level, cos_part, sin_part, weak_period),
+    weak_curve(data.path_um, 5, weak_level, cos_part, sin_part, weak_period),
+    weak_curve(data.path14_um, 6, weak_level, cos_part, sin_part, weak_period),
+)
+weak ~ Poisson.(weak_rate)
+weak_data = cat(data.scan3_data, data.scan4_data, data.scan17_data, data.scan6_data, data.scan14_data)
+short_rate = weak_curve(data.path18_um, 4, weak_level, cos_part, sin_part, weak_period)
+short ~ Cauchy.(short_rate, sqrt.(short_rate))
+
+###
+## 8. Condition on all 1,330 readings
+
+The published contrasts and phase shifts enter only as comparisons.
+###
+
+Pi_prior = lawof(record(
+    mean_z = mean_z, contrast = contrast, period_um = period_um,
+    turn = turn, noise_z = noise_z, weak_z = weak_z, cos_z = cos_z, sin_z = sin_z,
+))
+K_model = kernelof(
+    record(bright = bright, weak = weak, short = short),
+    mean_z, contrast, period_um, turn, noise_z, weak_z, cos_z, sin_z,
+)
+readings = record(bright = bright_data, weak = weak_data, short = data.scan18_data)
+L = likelihoodof(K_model, readings)
+Pi_post = bayesupdate(L, Pi_prior)  % Count variance from the expected rate
+
+###
+Weber does not specify the fit weights. As a second fit, fix the counting
+variance of each bright reading at its observed count. Retain the same
+excess variance factors, priors and six weak scans. This approximates a
+weighted least-squares fit. Downward fluctuations receive more weight.
+
+We checked the choice of weights against the eleven plotted fit curves.
+For each curve this rule gave a closer sinusoid than constant weights
+or a Poisson fit. Only the measured points enter either likelihood.
+###
+
+weighted ~ Normal.(bright_rate, sqrt.(bright_data .* expand(variance_ratio)))
+K_weighted = kernelof(
+    record(bright = weighted, weak = weak, short = short),
+    mean_z, contrast, period_um, turn, noise_z, weak_z, cos_z, sin_z,
+)
+L_weighted = likelihoodof(K_weighted, readings)
+Pi_weighted = bayesupdate(L_weighted, Pi_prior)  % Count variance from the observations
+
+Pi_post_domain = cartprod(
+    mean_z = cartpow(reals, 12),
+    contrast = cartpow(interval(0.0, 1.0), 12),
+    period_um = cartpow(interval(0.6, 1.0), 12),
+    turn = cartpow(interval(-0.5, 0.5), 12),
+    noise_z = cartpow(reals, 12),
+    weak_z = cartpow(reals, 6),
+    cos_z = cartpow(reals, 6),
+    sin_z = cartpow(reals, 6),
+)
+Pi_post_input = record(
+    mean_z = zeros(12), contrast = fill(0.5, 12), period_um = fill(0.8, 12),
+    turn = zeros(12), noise_z = zeros(12), weak_z = zeros(6), cos_z = zeros(6), sin_z = zeros(6),
+)
+Pi_weighted_domain = Pi_post_domain
+Pi_weighted_input = Pi_post_input
+
+###
+## 9. Test the compensation hypothesis
+
+Could unequal transmission explain the contrast loss? In Weber’s
+[Fig. 4.9](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=43)
+the two interfering amplitudes are in the ratio $T:1$. Their extreme
+intensities are proportional to $(1+T)^2$ and $(1-T)^2$. Substitution
+in Eq. (4.10) gives 97.6% contrast for 20% attenuation. Invert that
+relation to estimate how much attenuation alone would be needed for
+the measured contrast. The inversion assumes perfect mode overlap.
+###
+
+translation_pct = 100.0 .* contrast[[1, 2]]
+compensated = contrast[[3, 4]]
+compensated_pct = 100.0 .* compensated
+loss_points = translation_pct .- compensated_pct
+contrast_at_80_pct = 100.0 * 2.0 * 0.8 / (1.0 + 0.8 ^ 2)
+required_transmission = compensated ./ (1.0 .+ sqrt.(1.0 .- compensated .^ 2))
+
+###
+## 10. Compare the bases
+
+For H/V compare the four mean rates with the corresponding control
+peak. The ideal constant level is one quarter of that peak (§4.4.1).
+
+Measure the circular shifts from control peak to prepared peak at
+the reference position, wrapping into a single turn. Right circular
+scans 8 and 9 share the H control 7. For the left circular pair compare
+11 with the H control 10 and 12 with the V control 13. Express all
+shifts relative to H by adding half a cycle to the V control as in
+Fig. 4.12. The thesis predicts half the control amplitude. The left
+pair departs from the ideal quarter turn by about 9–13 degrees.
+
+Compare the fits with Eq. (4.10) applied directly to the measured extrema.
+For scans 8 and 9 the extrema give 92% and 93% after rounding, while
+the fitted curves in Fig. 4.11 give about 91% each. For scans 11 and 12
+the extrema give about 94%. No single rule recovers all four contrasts.
+
+For the diagonal basis report the fraction of the combined mean rate
+in the nominally dark detector. This includes any background. Count
+rounding matters most for these few-photon measurements.
+###
+
+weak_pct = 100.0 .* sqrt.(radius_sq ./ (1.0 .+ radius_sq))
+linear_pct = weak_pct[[1, 2, 3, 4]]  % Residual modulation for 3, 4, 17, 18
+linear_counts = weak_level[[1, 2, 3, 4]]
+control_peak = level[[3, 4]] .* (1.0 .+ compensated)
+linear_ratio = linear_counts ./ control_peak[[1, 1, 2, 2]]
+circular = [6, 7, 9, 10]
+controls = [5, 5, 8, 4]
+circular_pct = 100.0 .* contrast[circular]
+contrast_pct(hi, lo) = 100.0 * (hi - lo) / (hi + lo)
+extrema_pct(y) = contrast_pct(maximum(1.0 .* y), minimum(1.0 .* y))
+circular_extrema_pct = [
+    extrema_pct(data.scan8_data), extrema_pct(data.scan9_data),
+    extrema_pct(data.scan11_data), extrema_pct(data.scan12_data),
+]
+phase_deg(turns) = 360.0 .* (turns .- floor.(turns .+ 0.5))
+reference_turn = peak_turn[controls] .+ [0.0, 0.0, 0.0, 0.5]
+circular_deg = phase_deg(peak_turn[circular] .- reference_turn)
+amplitude = level .* contrast
+circular_ratio = amplitude[circular] ./ amplitude[controls]
+diagonal_pct = 100.0 .* contrast[[11, 12]]
+diagonal_deg = phase_deg(peak_turn[[11, 12]] .- peak_turn[[5, 3]])
+dark_counts = weak_level[[5, 6]]
+leakage_pct = 100.0 .* dark_counts ./ (dark_counts .+ level[[11, 12]])

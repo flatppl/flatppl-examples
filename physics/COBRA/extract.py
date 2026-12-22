@@ -1,8 +1,10 @@
 """Read the vector plots in Oliver Schulz's 2011 COBRA thesis (doi:10.17877/DE290R-2913).
 
 Run 'python extract.py schulz.pdf > data.json' with Python 3 and pdftocairo 26.09.0.
+For chapter 4, run 'python extract.py schulz.pdf NAME > NAME.json' with
+amplifier-resolution, energy-resolution or wavelet-compression for NAME.
 PDF SHA-256 9ebb8880355e76348249121853d55b8e033a60c839fbef77ae2cf7a283d90487
-Only the transcription needs Poppler. The notebook reads the published rates and cell indices.
+Only the transcription needs Poppler. The notebooks use the saved data.
 """
 
 import json
@@ -24,14 +26,58 @@ def page(pdf, number):
     return paths, {i: vertices(p) for i, p in enumerate(strokes, 1)}
 
 
-def spectrum(line, bins, scale):
+def spectrum(line, bins, scale, zero=None):
     x0, y0 = line[0]
+    if zero is not None:
+        y0 = zero
     width = (line[-1][0] - x0) / bins
     rates = []
     for (_, y), (x, _) in zip(line, line[1:]):
         stop = round((x - x0) / width)
         rates.extend([round((y - y0) * scale, 8)] * (stop - len(rates)))
     return rates
+
+
+def counts(paths, line, bins, bottom, top, value):
+    zero = paths[bottom][0][1]
+    scale = value / (paths[top][0][1] - zero)
+    return [round(n) for n in spectrum(paths[line], bins, scale, zero)]
+
+
+def amplifier(pdf):
+    # Fig. 4.18. Each histogram has its own bin edges. Ticks span 1998 to 2002.
+    _, s = page(pdf, "59")
+    x0 = s[5][0][0]
+    dx = (s[45][0][0] - x0) / 4
+    data = {}
+    for name, line in [("direct", 94), ("gain1", 90), ("gain20", 3)]:
+        data[name] = counts(s, line, 100, 50, 82, 1600)
+        ends = s[line][0], s[line][-1]
+        data[name + "_range"] = [round(1998 + (x - x0) / dx, 2) for x, _ in ends]
+    return data
+
+
+def photopeak(pdf):
+    # Fig. 4.23. The two panels show the same events at different horizontal scales.
+    _, s = page(pdf, "63")
+    zoom = counts(s, 84, 45, 114, 144, 600)
+    assert zoom == counts(s, 3, 791, 47, 77, 600)[640:685]
+    return {"counts": zoom}
+
+
+def wavelet(pdf):
+    # Figs. 4.31 and 4.33. Both comparisons use the same calibration run.
+    _, errors = page(pdf, "72")
+    _, energy = page(pdf, "73")
+    data = {}
+    for factor, line in [(10, 3), (20, 91)]:
+        histogram = counts(errors, line, 256, 57, 87, 3000)
+        occupied = [i for i, n in enumerate(histogram, 1) if n]
+        data[f"bins_{factor}"] = occupied
+        data[f"counts_{factor}"] = [histogram[i - 1] for i in occupied]
+    data["original"] = counts(energy, 3, 805, 48, 78, 600)
+    data["compressed"] = counts(energy, 83, 805, 48, 78, 600)
+    return data
 
 
 def search_cells(paths, frame):
@@ -84,4 +130,11 @@ def extract(pdf):
 
 
 if __name__ == "__main__":
-    print(json.dumps(extract(sys.argv[1]), indent=2))
+    sources = {
+        "data": extract,
+        "amplifier-resolution": amplifier,
+        "energy-resolution": photopeak,
+        "wavelet-compression": wavelet,
+    }
+    read = sources[sys.argv[2] if len(sys.argv) > 2 else "data"]
+    print(json.dumps(read(sys.argv[1]), indent=2))
