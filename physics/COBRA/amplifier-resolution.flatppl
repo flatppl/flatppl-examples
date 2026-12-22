@@ -1,0 +1,131 @@
+%%%
+# How much does COBRA’s differential amplifier broaden the pulser peak?
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+Oliver Schulz sent repeated test pulses to the analog-to-digital converter (ADC)
+both directly and through the differential amplifier. At gain 20 he attenuated
+the pulser signal by the same factor. All three peaks lie near channel 2000.
+
+**Source.** Oliver Schulz (2011), TU Dortmund,
+[Exploration of new Data Acquisition and Background Reduction Techniques for the COBRA Experiment](https://doi.org/10.17877/DE290R-2913),
+[pp. 58–59, Fig. 4.18](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=59).
+
+| Signal path | Published resolution | Source |
+| :--- | ---: | :--- |
+| Direct, `direct_fwhm` | 0.3 bit | p. 58, Fig. 4.18 |
+| Gain 1, `gain1_fwhm` | 0.9 bit | p. 58, Fig. 4.18 |
+| Gain 20, `gain20_fwhm` | 1.0 bit | p. 58, Fig. 4.18 |
+
+**Try it.** Sample `Pi_post` with NUTS and select the three widths under **Generated**.
+Compare `gain1_over_direct` with `gain20_over_gain1`. Which change broadens the peak more?
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Recover the histograms
+
+[Figure 4.18](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=59)
+shows three stepped traces with different bin widths.
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py) reads the counts from the steps,
+leaving the smooth curves out of the fit. Round each trace’s endpoints to 0.01 channel.
+Each histogram contains 35,000 pulses in 100 bins. Keep the empty bins at both ends.
+Work in offsets from channel 2000, in the order direct, gain 1, gain 20.
+###
+
+data = load_data("amplifier-resolution.json", cartprod(
+    direct = cartpow(nonnegintegers, 100),
+    direct_range = cartpow(reals, 2),
+    gain1 = cartpow(nonnegintegers, 100),
+    gain1_range = cartpow(reals, 2),
+    gain20 = cartpow(nonnegintegers, 100),
+    gain20_range = cartpow(reals, 2),
+))
+
+pulses = [sum(data.direct), sum(data.gain1), sum(data.gain20)]
+bins = indicesof(data.direct)
+edges(bounds) = (bounds[1] - 2000.0) .+
+    ((bounds[2] - bounds[1]) / 100) .* (indicesof(zeros(101)) .- 1)
+direct_edges = edges(data.direct_range)
+gain1_edges = edges(data.gain1_range)
+gain20_edges = edges(data.gain20_range)
+
+###
+## 2. Set the sampling scale
+
+Use bin centers to initialize each Gaussian peak. With $n$ pulses, its mean and
+log standard deviation have approximate standard errors $s/\sqrt{n}$ and
+$1/\sqrt{2n}$, where $s$ is the observed spread. Sample in these units so
+that all six parameters move on comparable scales.
+
+Transform the priors too. In channel units, every mean offset and every log
+standard deviation has an independent standard normal prior.
+###
+
+centers(x) = 0.5 .* (x[bins] .+ x[bins .+ 1])
+average(x, counts) = sum(x .* counts) / sum(counts)
+centroid(x, counts) = average(centers(x), counts)
+spread(x, counts) = sqrt(average((centers(x) .- centroid(x, counts)) .^ 2, counts))
+
+mean_start = [
+    centroid(direct_edges, data.direct),
+    centroid(gain1_edges, data.gain1),
+    centroid(gain20_edges, data.gain20),
+]
+sd_start = [
+    spread(direct_edges, data.direct),
+    spread(gain1_edges, data.gain1),
+    spread(gain20_edges, data.gain20),
+]
+mean_step = sd_start ./ sqrt.(pulses)
+log_sd_step = 1.0 ./ sqrt.(2.0 .* pulses)
+
+mean_z ~ Normal.(-mean_start ./ mean_step, 1.0 ./ mean_step)
+log_sd_z ~ Normal.(-log.(sd_start) ./ log_sd_step, 1.0 ./ log_sd_step)
+offset = mean_start .+ mean_step .* mean_z
+sigma = sd_start .* exp.(log_sd_step .* log_sd_z)
+
+###
+## 3. Fit the three peaks
+
+Assume independent pulses within and across runs. For each run, integrate its
+Gaussian over every bin by differencing the cumulative probabilities at the edges.
+Condition on the total inside the plotted range, so the bin probabilities sum to one.
+###
+
+bin_mass(cdf) = cdf[bins .+ 1] .- cdf[bins]
+probabilities(mass) = mass ./ sum(mass)
+peak(x, mu, sd) = probabilities(bin_mass(invprobit.((x .- mu) ./ sd)))
+
+direct ~ Multinomial(pulses[1], peak(direct_edges, offset[1], sigma[1]))
+gain1 ~ Multinomial(pulses[2], peak(gain1_edges, offset[2], sigma[2]))
+gain20 ~ Multinomial(pulses[3], peak(gain20_edges, offset[3], sigma[3]))
+
+Pi_prior = lawof(record(mean_z = mean_z, log_sd_z = log_sd_z))
+K_model = kernelof(record(direct = direct, gain1 = gain1, gain20 = gain20), mean_z, log_sd_z)
+L = likelihoodof(K_model, record(direct = data.direct, gain1 = data.gain1, gain20 = data.gain20))
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(mean_z = cartpow(reals, 3), log_sd_z = cartpow(reals, 3))
+Pi_post_input = record(mean_z = zeros(3), log_sd_z = zeros(3))
+
+###
+## 4. Compare the resolutions
+
+For a Gaussian, the full width at half maximum (FWHM) is $2\sqrt{2\ln 2}\,\sigma$.
+[Page 58](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=58)
+reports resolution in bits without specifying the width estimator. For this comparison
+take one ADC channel as one least significant bit. The direct and gain 20 widths round
+to the quoted values. At gain 1 the fit gives 0.829 channels. As a cross-check,
+the half-height crossings of the smooth curve in Fig. 4.18 give 0.830 channels.
+Both round to 0.8, below the reported 0.9. Only the histogram enters the fit.
+The posterior covers counting uncertainty under the Gaussian model.
+It excludes uncertainty in the transcription and the choice of peak shape.
+###
+
+fwhm = sqrt(8.0 * log(2.0)) .* sigma
+direct_fwhm = fwhm[1]  % Direct pulser width in channels
+gain1_fwhm = fwhm[2]  % Width at gain 1 in channels
+gain20_fwhm = fwhm[3]  % Width at gain 20 in channels
+gain1_over_direct = gain1_fwhm / direct_fwhm  % Broadening from the differential signal chain
+gain20_over_gain1 = gain20_fwhm / gain1_fwhm  % Broadening from gain 1 to gain 20

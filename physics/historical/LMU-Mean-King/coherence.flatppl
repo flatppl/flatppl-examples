@@ -1,0 +1,115 @@
+%%%
+# Finding the interference envelope in the Mean King experiment
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+An interferometer scans too coarsely to resolve individual fringes.
+What does the scatter in the photon rate tell us about their envelope?
+
+**Source.** M. Weber (2000), LMU Munich, [Wie man die Werte von σx, σy und σz eines
+Spin-½ Teilchens bestimmt](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=37),
+§4.3.1, Fig. 4.5. Weber estimates the width visually. This Bayesian
+reanalysis fits the single-detector rate as a function of motor position.
+
+| Quantity | Thesis estimate | Source |
+| :--- | ---: | :--- |
+| Single-photon coherence length | 90 ± 10 µm | Eq. (4.8), p. 35 |
+
+**Try it.** Sample `Pi_post` with NUTS. Compare `amplitude_fwhm_um` and
+`power_fwhm_um` under **Generated**. The thesis gives no width convention
+for its estimate. Section 4 explains the comparison.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Recover the scan
+
+Weber moved one retroprism until the paths overlapped. Outside that region
+the two contributions add incoherently and the mean rate stays constant.
+[Figure 4.5](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=37)
+connects 198 readings. [The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/historical/LMU-Mean-King/extract.py)
+converts the vertices to 10 µm motor steps and whole counts per second.
+Keep every reading. The detector integration time is unspecified.
+###
+
+data = load_data("coherence.json", cartprod(
+    motor_um = cartpow(reals, 198),
+    rate = cartpow(posintegers, 198),
+))
+
+###
+## 2. Model the envelope
+
+Model the fringe amplitude by a Gaussian in stage position.
+Condition on the visible group of large fluctuations between 4.5 and 4.9 mm
+to identify the peak. Allow its center anywhere in this bracket.
+Give the baseline a uniform prior over the full vertical axis.
+The modulation can reach the baseline at most.
+
+Give the amplitude width a broad log prior centered on the geometric mean
+of one step and the scan span. Fit the unknown scatter of the rate readings
+with a Gaussian error model. Its prior scale uses one vertical tick interval.
+###
+
+center_um ~ Uniform(interval(4500.0, 4900.0))
+baseline ~ Uniform(interval(600.0, 1100.0))
+contrast ~ Uniform(interval(0.0, 1.0))
+log_width ~ Normal(0.0, 1.0)
+log_noise ~ Normal(0.0, 1.5)
+
+span_um = maximum(data.motor_um) - minimum(data.motor_um)
+amplitude_fwhm_um = sqrt(10.0 * span_um) * exp(log_width)
+noise = 100.0 * exp(log_noise)
+distance = (data.motor_um .- center_um) ./ amplitude_fwhm_um
+amplitude = baseline * contrast .* exp.(-4.0 * log(2.0) .* distance .^ 2)
+
+###
+## 3. Integrate over the unobserved phases
+
+The motor steps cover many fringes. Following Weber’s description of
+random phase sampling, take a fresh uniform phase for each reading.
+For each phase the mean is the baseline plus the amplitude times the cosine.
+Average the Gaussian densities before taking the log.
+
+Cosine symmetry reduces the integral to half a turn. Use 32 equally spaced
+midpoints. Change `nodes` to 64 to check quadrature accuracy.
+The weighted point measure passes this integrated score to the update.
+###
+
+nodes = 32
+phase_cos = cos.((indicesof(zeros(nodes)) .- 0.5) .* (pi / nodes))
+log_rate_density(residual, a, sd) =
+    logsumexp(-0.5 .* ((residual .- a .* phase_cos) ./ sd) .^ 2) - log(nodes * sd * sqrt(2.0 * pi))
+log_score = sum(log_rate_density.(data.rate .- baseline, amplitude, noise))
+score = logweighted(log_score, Dirac(0))
+
+Pi_prior = lawof(record(
+    center_um = center_um, baseline = baseline, contrast = contrast,
+    log_width = log_width, log_noise = log_noise,
+))
+L = likelihoodof(functionof(score, center_um, baseline, contrast, log_width, log_noise), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+    center_um = interval(4500.0, 4900.0), baseline = interval(600.0, 1100.0),
+    contrast = interval(0.0, 1.0), log_width = reals, log_noise = reals,
+)
+Pi_post_input = record(center_um = 4700.0, baseline = 850.0, contrast = 0.5, log_width = 0.0, log_noise = 0.0)
+
+###
+## 4. Interpret the width
+
+The amplitude envelope describes the range of fringe heights.
+The excess variance at each position equals half the squared amplitude.
+Its full width at half maximum is smaller by a factor of √2.
+Inspect `upper_rate` and `lower_rate` together under **Intervals by index**.
+
+Both widths use motor travel, the axis in Fig. 4.5. Converting travel
+into optical path difference would also require the stage calibration.
+For a retroprism moving along the beam the round trip doubles the displacement.
+Equation (4.8) alone cannot establish which comparison Weber intended.
+###
+
+power_fwhm_um = amplitude_fwhm_um / sqrt(2.0)
+upper_rate = baseline .+ amplitude
+lower_rate = baseline .- amplitude

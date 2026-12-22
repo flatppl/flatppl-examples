@@ -1,0 +1,137 @@
+%%%
+# A CHSH test with photon pairs at LMU
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How much do chance coincidences dilute the polarization correlations of a
+Φ+ photon pair? Reconstruct the Bell statistic $S$ from 16 measurements,
+then estimate it with a Poisson model.
+
+**Source.** Carsten Schuck (2003), LMU diploma thesis,
+[Experimental Implementation of a Quantum Game](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=72),
+§4.1.2. Schuck [thanks Oliver Schulz](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=124)
+for his help in the lab. Schulz also coauthored a related
+[2004 DPG presentation](https://www.dpg-verhandlungen.de/year/2004/conference/muenchen/part/q/session/45/contribution/5?lang=en).
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Accidental coincidences per setting | 242.6 | p. 73 |
+| Raw $S$, `S_raw` | $2.722 \pm 0.006$ | Eq. (4.8) |
+| Excess over 2 | $122\sigma$ | p. 73 |
+| Corrected $S$, `S_corrected` | $2.766 \pm 0.006$ | Eq. (4.9) |
+| Excess over 2 after subtraction | $130\sigma$ | p. 73 |
+
+**Try it.** Compare `raw` and `corrected` in the notebook. Sample `Pi_post`
+with NUTS and select `S_raw` and `S_corrected` under **Generated**.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Count coincidences
+
+[Table 4.1](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=72)
+gives five seconds per setting. Rows follow 22.5°, 112.5°, 67.5°, 157.5°
+and columns follow 0°, 90°, 45°, 135°. Within each pair, the first angle
+measures +1 and the orthogonal angle measures −1.
+###
+
+counts_data = rowstack([
+    [24582, 4020, 23617, 5340],
+    [6280, 25965, 3435, 28643],
+    [3850, 23959, 21616, 5670],
+    [27466, 5056, 5264, 28827],
+])
+
+###
+## 2. Estimate accidental coincidences
+
+Multiply the two single-detector rates by the coincidence window
+([Eq. (4.4)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=70))
+and integrate over one exposure. Use the average singles for the CHSH run
+on [p. 73](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=73).
+Hold this background fixed across all settings.
+###
+
+exposure_s = 5.0
+singles = [304000, 190000]
+window_s = 21e-9
+accidentals = prod(singles ./ exposure_s) * window_s * exposure_s
+net = counts_data .- accidentals
+
+###
+## 3. Combine four correlations
+
+Each two-by-two block contains equal outcomes on the diagonal and opposite
+outcomes off it. Estimate the mean product of the detected outcomes by their
+count difference divided by the total, as in Eqs. (4.5)–(4.6). This assumes
+the detected pairs fairly represent the source. Follow the sign order in
+[Eq. (2.6)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=15),
+$S = E(\alpha,\beta) - E(\alpha,\beta') + E(\alpha',\beta) + E(\alpha',\beta')$.
+###
+
+equal_pairs(n) = [n[1, 1] + n[2, 2], n[3, 1] + n[4, 2], n[1, 3] + n[2, 4], n[3, 3] + n[4, 4]]
+opposite_pairs(n) = [n[1, 2] + n[2, 1], n[3, 2] + n[4, 1], n[1, 4] + n[2, 3], n[3, 4] + n[4, 3]]
+correlation(p, m) = (p .- m) ./ (p .+ m)
+chsh(e) = e[1] - e[2] + e[3] + e[4]
+
+###
+## 4. Reproduce the quoted counting errors
+
+For $E=(p-m)/(p+m)$ the two derivatives are $(1-E)/(p+m)$ and
+$-(1+E)/(p+m)$. With independent Poisson variances $p$ and $m$,
+Eq. (4.7) gives $\mathrm{Var}(E)=(1-E^2)/(p+m)$. Add the four variances
+and compare $S$ with the local bound of 2 before rounding.
+
+Repeating this prescription on the net counts reproduces the quoted
+$130\sigma$. Subtraction removes the mean background but leaves its noise.
+Using the original Poisson variances adds $4A(1+E^2)/(p+m)^2$ to each
+net variance for $A$ accidentals per setting.
+###
+
+chsh_sd(e, total, background) = sqrt(sum(
+    (1.0 .- e .^ 2) ./ total .+ 4.0 .* background .* (1.0 .+ e .^ 2) ./ total .^ 2
+))
+result(s, sd) = record(S = s, sigma = sd, excess_sigma = (s - 2.0) / sd)
+estimate(p, m, background) =
+    result(chsh(correlation(p, m)), chsh_sd(correlation(p, m), p .+ m, background))
+
+raw = estimate(equal_pairs(counts_data), opposite_pairs(counts_data), 0.0)
+corrected = estimate(equal_pairs(net), opposite_pairs(net), 0.0)
+corrected_with_counting_noise = estimate(equal_pairs(net), opposite_pairs(net), accidentals)
+
+###
+## 5. Infer the signal at each setting
+
+Fit the 16 raw counts with independent Poisson laws that include the
+accidental background. Give each signal mean a log-normal prior with
+median 10,000 per exposure and log standard deviation 1.5. Working in
+units of 10,000 keeps the log parameters near zero. No polarization
+curve constrains the fit.
+###
+
+signal_scale = 10000.0
+log_relative_signal ~ iid(Normal(0.0, 1.5), [4, 4])
+signal = signal_scale .* exp.(log_relative_signal)
+expected = signal .+ accidentals
+counts ~ Poisson.(expected)
+
+Pi_prior = lawof(record(log_relative_signal = log_relative_signal))
+K_model = kernelof(record(counts = counts), log_relative_signal)
+L = likelihoodof(K_model, record(counts = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Log signal means relative to 10,000 counts
+Pi_post_domain = cartprod(log_relative_signal = cartpow(reals, [4, 4]))
+Pi_post_input = record(log_relative_signal = log.(net ./ signal_scale))
+
+###
+## 6. Compare the same draws with and without accidentals
+
+The equal and opposite sums contain two copies of the background each.
+It cancels in their difference and increases their sum, reducing $|E|$.
+###
+
+correlations(n) = correlation(equal_pairs(n), opposite_pairs(n))
+E_raw = correlations(expected)
+E_corrected = correlations(signal)
+S_raw = chsh(E_raw)
+S_corrected = chsh(E_corrected)

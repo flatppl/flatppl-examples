@@ -1,0 +1,150 @@
+%%%
+# An entanglement witness for the LMU photon source
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+Do the polarization measurements certify entanglement even before subtracting
+chance coincidences? A negative witness value rules out separable states.
+The ideal Φ+ state gives −½.
+
+**Source.** C. Schuck (2003), [Experimental Implementation of a Quantum Game](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=74),
+LMU Munich diploma thesis, §4.1.3, Table 4.2. Schuck [thanks Oliver Schulz](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=124)
+for his help in the lab. Both coauthored a [related DPG presentation](https://www.dpg-verhandlungen.de/year/2004/conference/muenchen/part/q/session/45/contribution/5?lang=en) in 2004.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Raw witness, `raw_witness` | −0.467 ± 0.001 | Eq. (4.10) |
+| Raw Φ+ fraction, `raw_p_pct` | 95.6% | p. 74, after Eq. (4.10) |
+| Corrected witness, `corrected_witness` | −0.480 ± 0.001 | Eq. (4.11) |
+| Corrected Φ+ fraction, `corrected_p_pct` | 97.3% | p. 74, after Eq. (4.11) |
+
+**Try it.** Inspect `observed_witness`, `witness_se` and `observed_p_pct`
+in raw, corrected order. Sample `Pi_post` with NUTS and select the four
+quantities above under **Generated** for the Bayesian estimates.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Count pairs and single clicks
+
+Schuck used two detectors and measured each polarizer combination for
+five seconds. The rows below follow the three bases in Table 4.2.
+Each group of four follows the same order in all three arrays.
+
+| Basis | Polarizations in arms A and B |
+| :--- | :--- |
+| Horizontal and vertical | HH, HV, VH, VV |
+| Diagonal at +45° and −45° | PP, PM, MP, MM |
+| Right and left circular | RR, RL, LR, LL |
+###
+
+coincidences_data = [
+    28300, 771, 296, 27857,
+    25053, 534, 623, 30662,
+    431, 28396, 25701, 1060,
+]
+singles_a = 1000.0 .* [
+    340, 340, 271, 273,
+    310, 312, 299, 301,
+    301, 302, 301, 302,
+]
+singles_b = 1000.0 .* [
+    172, 206, 172, 213,
+    180, 201, 180, 204,
+    184, 196, 183, 197,
+]
+
+###
+## 2. Estimate accidental coincidences
+
+[Eq. (4.4)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=70)
+multiplies the two single rates by the coincidence window. For counts
+accumulated over time T the expected number is A × B × τ / T.
+Rounding gives the last column of Table 4.2. Keep full precision below.
+###
+
+exposure_s = 5.0
+window_s = 21e-9
+accidentals = singles_a .* singles_b .* (window_s / exposure_s)
+table_accidentals = round.(accidentals)
+net_counts = coincidences_data .- accidentals
+
+###
+## 3. Combine the three bases
+
+For Φ+ the polarizations agree in both linear bases and differ in the
+circular basis. Count departures from this pattern and normalize within
+each basis. This assumes stable flux and equal detection efficiency
+across the four settings of each basis.
+
+[Eq. (2.12)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=19)
+gives half the sum of the probabilities for HV, VH, LL and RR minus
+half the sum for PP and MM. Replace the PP and MM sum with one minus
+the PM and MP sum. The witness is then half the sum of the three error
+fractions minus one half.
+###
+
+errors(x) = x[[2, 6, 9]] .+ x[[3, 7, 12]]
+matches(x) = x[[1, 5, 10]] .+ x[[4, 8, 11]]
+error_fractions(x) = errors(x) ./ (errors(x) .+ matches(x))
+witness(x) = (sum(error_fractions(x)) - 1.0) / 2.0
+observed_witness = [witness(coincidences_data), witness(net_counts)]
+
+###
+## 4. Interpret the witness and check the errors
+
+In [Eq. (2.10)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=18)
+the source produces Φ+ with probability p and white noise otherwise.
+White noise gives a witness of ¼. Solving w = −p/2 + (1 − p)/4 gives
+p = (1 − 4w)/3. Only this interpretation requires the white noise model.
+
+As an independent check on the quoted uncertainties, propagate Poisson
+counting errors through each fraction a/(a + b). Its derivatives are
+b/(a + b)² and −a/(a + b)². Subtracting a fixed background leaves the
+raw count variances unchanged. Both standard errors round to 0.001.
+###
+
+phi_plus_pct(w) = 100.0 * (1.0 - 4.0 * w) / 3.0
+observed_p_pct = phi_plus_pct.(observed_witness)
+
+fraction_variance(a, b, var_a, var_b) = (b ^ 2 * var_a + a ^ 2 * var_b) / (a + b) ^ 4
+witness_error(x) = sqrt(sum(fraction_variance.(
+    errors(x), matches(x), errors(coincidences_data), matches(coincidences_data),
+))) / 2.0
+witness_se = [witness_error(coincidences_data), witness_error(net_counts)]
+
+###
+## 5. Infer the signal at each setting
+
+Give each signal mean an independent log-normal prior with median 2,000
+pairs per exposure and log standard deviation 2.5. One standard deviation
+allows a factor of about twelve in either direction, accommodating both
+bright and faint settings. Fit the twelve raw coincidence counts once.
+Each Poisson mean includes both the signal and the expected accidentals.
+This conditions on the reported singles and timing window. The intervals
+exclude uncertainty from their calibration and from detector efficiencies.
+
+Evaluate both witnesses on the same draws. The raw prediction includes
+accidentals and the corrected prediction uses signal alone. Estimating
+each setting separately lets the three error fractions differ. The Φ+
+fractions summarize the equivalent white noise mixture.
+###
+
+signal_scale = 2000.0
+log_relative_signal ~ iid(Normal(0.0, 2.5), 12)
+signal = signal_scale .* exp.(log_relative_signal)
+total = signal .+ accidentals
+coincidences ~ Poisson.(total)
+
+Pi_prior = lawof(record(log_relative_signal = log_relative_signal))
+K_model = kernelof(record(coincidences = coincidences), log_relative_signal)
+L = likelihoodof(K_model, record(coincidences = coincidences_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Log signal means relative to 2,000 counts
+Pi_post_domain = cartprod(log_relative_signal = cartpow(reals, 12))
+Pi_post_input = record(log_relative_signal = log.(net_counts ./ signal_scale))
+
+raw_witness = witness(total)
+corrected_witness = witness(signal)
+raw_p_pct = phi_plus_pct(raw_witness)
+corrected_p_pct = phi_plus_pct(corrected_witness)

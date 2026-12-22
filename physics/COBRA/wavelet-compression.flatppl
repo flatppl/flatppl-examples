@@ -1,0 +1,169 @@
+%%%
+# How much does wavelet compression change COBRA’s energy measurements?
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+COBRA recorded detector pulses during a ¹³⁷Cs calibration. How much do the
+reconstructed energies shift and scatter when the pulse files shrink tenfold
+or twentyfold?
+
+**Source.** Oliver Schulz (2011), TU Dortmund,
+[Exploration of new Data Acquisition and Background Reduction Techniques for the COBRA Experiment](https://doi.org/10.17877/DE290R-2913),
+[§4.5.3, pp. 69–73](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=69).
+
+| Quantity in keV | Published result | Source |
+| :--- | ---: | :--- |
+| 10× statistical error, `sd_10` | 0.45 | Fig. 4.31, Table 4.1 |
+| 10× systematic shift, `shift_10` | −0.21 | Fig. 4.31 |
+| 20× statistical error, `sd_20` | 1.21 | Fig. 4.31, Table 4.1 |
+| 20× systematic shift, `shift_20` | −0.16 | Fig. 4.31 |
+
+**Try it.** Sample `Pi_post` for 10× and `Pi_post_20` for 20×. Select the corresponding
+shift and standard deviation under **Generated**. Section 4 checks the 10× result
+against the energy spectra.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Check the compression ratios
+
+Schulz discarded small CDF(2, 2) wavelet coefficients at fine scales, then
+compressed the remaining data with gzip in ROOT. The pulse files are unavailable here.
+Start with the file sizes in [Table 4.1](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=69).
+
+| Scale and coefficient thresholds | Size in MB | Published ratio | Published error in keV |
+| :--- | ---: | ---: | ---: |
+| 5, 75 | 21.5 | 10.1 | 0.45 |
+| 7, 70 | 21.6 | 10.0 | 0.96 |
+| 6, 250 | 10.2 | 21.2 | 1.21 |
+| 7, 200 | 9.9 | 21.3 | 1.96 |
+
+Divide the original size by each compressed size. The first three ratios
+round to the published values. The last gives 21.88. Even allowing ±0.05 MB
+for rounding both sizes, the ratio exceeds 21.76. Only the first and third
+rows have published error histograms.
+###
+
+original_mb = 216.6
+compressed_mb = [21.5, 21.6, 10.2, 9.9]
+ratios = original_mb ./ compressed_mb
+ratio_min = (original_mb - 0.05) ./ (compressed_mb .+ 0.05)
+ratio_max = (original_mb + 0.05) ./ (compressed_mb .- 0.05)
+
+###
+## 2. Recover the shift and spread
+
+[Figure 4.31](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=72)
+plots the energy error ΔE from −5 to 5 keV.
+[The extraction script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
+reads each step against the 0 and 3,000 count ticks and rounds to whole pulses.
+Each height is within 0.061 count of an integer. For each 256-bin histogram
+store the occupied bins by index and count. All omitted bins have zero count.
+
+Use the signed mean for the shift and the standard deviation about that mean
+for the statistical error. Table 4.1 calls its error a mean square error but
+gives it in keV. The root mean square about zero gives 0.503 and 1.223 keV.
+The centered widths agree with both published errors after rounding.
+###
+
+data = load_data("wavelet-compression.json", cartprod(
+    bins_10 = cartpow(posintegers, 106),
+    counts_10 = cartpow(posintegers, 106),
+    bins_20 = cartpow(posintegers, 246),
+    counts_20 = cartpow(posintegers, 246),
+    original = cartpow(nonnegintegers, 805),
+    compressed = cartpow(nonnegintegers, 805),
+))
+
+width_kev = 10.0 / 256
+bin_centers(i) = -5.0 .+ (i .- 0.5) .* width_kev
+error_10 = bin_centers(data.bins_10)
+error_20 = bin_centers(data.bins_20)
+center(x, w) = sum(w .* x) / sum(w)
+spread(x, w) = sqrt(center((x .- center(x, w)) .^ 2, w))
+observed_shift_10 = center(error_10, data.counts_10)
+observed_shift_20 = center(error_20, data.counts_20)
+observed_sd_10 = spread(error_10, data.counts_10)
+observed_sd_20 = spread(error_20, data.counts_20)
+rms_10 = sqrt(center(error_10 .^ 2, data.counts_10))
+rms_20 = sqrt(center(error_20 .^ 2, data.counts_20))
+
+###
+The 20× mean rounds to −0.17 keV. Placing all pulses at the left or right
+edges of their bins bounds the unbinned mean. The reported −0.16 keV falls
+within those bounds. The histogram alone cannot resolve the discrepancy.
+###
+
+shift_20_bounds = observed_shift_20 .+ [-0.5, 0.5] .* width_kev
+
+###
+## 3. Estimate uncertainty with a Bayesian bootstrap
+
+The same calibration pulses went through both tests. The plots contain 86,539
+and 86,521 entries in range and omit the pairing. Analyze each histogram
+separately. The draws cannot give an uncertainty on the difference between tests.
+
+Assume exchangeable pulses within each test. Draw the pulse weights from
+a Dirichlet distribution with concentration one per pulse. Adding weights
+within each occupied bin gives a Dirichlet distribution with the bin counts
+as concentrations. Draw directly from this posterior. Empty bins receive
+zero weight and the error distribution need not be Gaussian.
+The intervals cover sampling variation conditional on the displayed bin centers.
+They exclude binning uncertainty and events outside the plot.
+###
+
+mass_10 ~ Dirichlet(data.counts_10)
+mass_20 ~ Dirichlet(data.counts_20)
+
+Pi_post = lawof(record(mass_10 = mass_10))  % 10× compression
+Pi_post_20 = lawof(record(mass_20 = mass_20))  % 20× compression
+Pi_post_domain = cartprod(mass_10 = stdsimplex(lengthof(data.counts_10)))
+Pi_post_20_domain = cartprod(mass_20 = stdsimplex(lengthof(data.counts_20)))
+Pi_post_input = record(mass_10 = data.counts_10 ./ sum(data.counts_10))
+Pi_post_20_input = record(mass_20 = data.counts_20 ./ sum(data.counts_20))
+
+shift_10 = center(error_10, mass_10)  % Mean error in keV at 10×
+sd_10 = spread(error_10, mass_10)  % Statistical error in keV at 10×
+shift_20 = center(error_20, mass_20)  % Mean error in keV at 20×
+sd_20 = spread(error_20, mass_20)  % Statistical error in keV at 20×
+
+###
+For a check, the posterior standard deviation of each mean is $s/\sqrt{n+1}$,
+where $s$ is the observed spread and $n$ counts the pulses in range.
+###
+
+n_10 = sum(data.counts_10)
+n_20 = sum(data.counts_20)
+shift_uncertainty_10 = observed_sd_10 / sqrt(n_10 + 1)
+shift_uncertainty_20 = observed_sd_20 / sqrt(n_20 + 1)
+
+###
+## 4. Check the 10× energy spectrum
+
+[Figure 4.33](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=73)
+shows the spectra before and after 10× compression in 805 bins of width 1 keV.
+The totals differ by 60 events. Normalize each spectrum by its own total.
+The largest difference between the cumulative fractions is 0.17 percentage points.
+###
+
+original_total = sum(data.original)
+compressed_total = sum(data.compressed)
+cdf_change = cumsum(data.compressed) ./ compressed_total .- cumsum(data.original) ./ original_total
+max_change_pct = 100.0 * maximum(abs.(cdf_change))
+
+###
+Use the 640–685 keV window from [Fig. 4.23](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=63).
+The mean moves by −0.169 keV and the standard deviation changes by −0.010 keV.
+These moments include the continuum. Events can cross the window boundaries,
+so the shift here need not equal the mean of the individual pulse errors.
+The [resolution example](https://live.flatppl.org/#/files/physics/COBRA/energy-resolution.flatppl)
+fits the uncompressed peak above the continuum.
+###
+
+peak_bins = 640 .+ indicesof(zeros(45))
+peak_kev = peak_bins .- 0.5
+before = data.original[peak_bins]
+after = data.compressed[peak_bins]
+peak_shift_kev = center(peak_kev, after) - center(peak_kev, before)
+peak_sd_change_kev = spread(peak_kev, after) - spread(peak_kev, before)

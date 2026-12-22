@@ -1,0 +1,127 @@
+%%%
+# Energy resolution of a COBRA detector
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How sharply does a coplanar-grid CdZnTe detector resolve the ¹³⁷Cs photopeak?
+Fit the spectrum recorded with COBRA’s new digital pulse processing.
+
+**Source.** Oliver Schulz (2011), TU Dortmund,
+[Exploration of new Data Acquisition and Background Reduction Techniques for the COBRA Experiment](https://doi.org/10.17877/DE290R-2913),
+[pp. 62–63](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=62).
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Energy resolution, `resolution_pct` | 1.95% | [Fig. 4.23, p. 63](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=63) |
+
+**Try it.** Sample `Pi_post` with NUTS. Under **Generated**, select `fwhm_kev` and
+`resolution_pct`. Set `trim` to zero and sample again to check the window dependence.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Recover the photopeak
+
+The right panel of Fig. 4.23 shows 45 bins of width 1 keV from 640 to 685 keV.
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py) reads heights against the 0 and 600 count ticks and rounds to whole events.
+Each height is within 0.01 count of an integer. The left panel gives the same counts
+in every overlapping bin. The two panels show the same measurement, so use it once.
+###
+
+data = load_data("energy-resolution.json", cartprod(counts = cartpow(nonnegintegers, 45)))
+panel_total = sum(data.counts)  % 9,675 events
+
+###
+## 2. Choose the fit window
+
+Schulz does not specify the fit limits. The overlaid curve extends from about
+643.2 to 681.8 keV. Retain bins whose centers lie in that range, dropping three
+bins at each end. This leaves 9,480 events between 643 and 682 keV.
+###
+
+trim = 3  % Number of bins to omit at each end
+bins = trim .+ indicesof(zeros(45 - 2 * trim))
+counts_data = data.counts[bins]
+fit_total = sum(counts_data)
+lower_kev = 639.0 .+ bins
+upper_kev = lower_kev .+ 1.0
+
+###
+## 3. Separate the line from the continuum
+
+Use the Gaussian shape described in the caption. Let the centroid range over the
+whole panel. Give the standard deviation a log-normal prior with median 10 keV
+and log standard deviation one. Independent exponential priors give the peak area
+a mean of 10,000 events and the background at either end a mean of 100 events per keV.
+These broad scales reflect the axes of the plot. The reported resolution enters only
+the comparison above.
+###
+
+panel = interval(640.0, 685.0)
+centroid_kev ~ Uniform(panel)
+sigma_kev ~ LogNormal(log(10.0), 1.0)
+peak_area ~ Exponential(0.0001)
+background_left ~ Exponential(0.01)  % Counts per keV at 640 keV
+background_right ~ Exponential(0.01)  % Counts per keV at 685 keV
+
+###
+Integrate the Gaussian between bin edges. A linear background integrates exactly
+to its midpoint value times the 1 keV bin width. Keep its endpoints fixed at
+the panel edges so that changing the fit window leaves the priors unchanged.
+###
+
+fraction = invprobit.((upper_kev .- centroid_kev) ./ sigma_kev) .-
+    invprobit.((lower_kev .- centroid_kev) ./ sigma_kev)
+position = (lower_kev .+ 0.5 .- 640.0) ./ 45.0
+background = (1.0 .- position) .* background_left .+ position .* background_right
+expected = peak_area .* fraction .+ background
+counts ~ Poisson.(expected)
+
+###
+## 4. Fit the counts
+
+Condition on independent Poisson counts in the selected bins. This reanalysis
+uses the measured spectrum of one spectrometer-grade detector. Uncertainty
+in the energy calibration and the choice of background shape is outside the fit.
+###
+
+Pi_prior = lawof(record(
+    centroid_kev = centroid_kev,
+    sigma_kev = sigma_kev,
+    peak_area = peak_area,
+    background_left = background_left,
+    background_right = background_right,
+))
+K_model = kernelof(counts, centroid_kev, sigma_kev, peak_area, background_left, background_right)
+L = likelihoodof(K_model, counts_data)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+    centroid_kev = panel,
+    sigma_kev = posreals,
+    peak_area = posreals,
+    background_left = posreals,
+    background_right = posreals,
+)
+Pi_post_input = record(
+    centroid_kev = 662.5, sigma_kev = 10.0, peak_area = 10000.0,
+    background_left = 100.0, background_right = 100.0,
+)
+
+###
+## 5. Measure the width and check the shape
+
+The fitted peak near 662 keV has a full width at half maximum of about 13 keV.
+Divide that width by the fitted centroid to obtain the relative resolution.
+Including all 45 bins gives (2.02 ± 0.03)%, a shift of about 0.05 percentage points
+before rounding. This exceeds one posterior standard deviation.
+
+Inspect the standardized residuals in `pulls`. Their squared sum is about 58
+near the best fit for 39 bins and five fitted parameters. The Gaussian plus
+linear continuum leaves more scatter than expected from counting noise alone.
+###
+
+fwhm_kev = 2.0 * sqrt(2.0 * log(2.0)) * sigma_kev  % Full width at half maximum in keV
+resolution_pct = 100.0 * fwhm_kev / centroid_kev  % Energy resolution in percent
+pulls = (counts_data .- expected) ./ sqrt.(expected)
+pearson_chi2 = sum(pulls .^ 2)

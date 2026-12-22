@@ -1,0 +1,151 @@
+%%%
+# Resolving the three arrival times in the Mean King experiment
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+Four paths through two interferometers give three arrival times.
+Can the electronics isolate the middle pulse, where the photon can interfere?
+
+**Source.** M. Weber (2000), LMU Munich, [Wie man die Werte von σx, σy und σz eines
+Spin-½ Teilchens bestimmt](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=38),
+§4.3.2 and p. 66. Weber measured these delays before the state translation scans.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Time between pulses, `spacing_ns` | about 3 ns | Fig. 4.6 and p. 36 |
+| Full width at half maximum, `fwhm_ns` | 0.66 ns | [p. 66](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=68) |
+| Delay used to select the middle pulse, `central_delay_ns` | 28.3 ns | [p. 37](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=39) |
+
+**Try it.** Sample `Pi_central` with NUTS. Select `fwhm_ns` and `central_delay_ns`
+under **Generated**. Use `Pi_post` for the whole trace and select `spacing_ns`,
+`trigger_delay_ns` and `fwhm_ns`. Use `Pi_weighted` to test the fit weights.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the oscilloscope trace
+
+[Figure 4.6](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=38)
+plots coincidence counts against the difference in detection times.
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/historical/LMU-Mean-King/extract.py)
+calibrates both axes from the ticks and reads the centers of all 1,201 circles.
+Keep the measured positions, including a gap near the middle peak.
+Round heights to counts. The red fit curve supplies no observations.
+
+Weber labels counts per 0.1 ns, yet neighboring points lie about 0.01 ns apart.
+Use the plotted readings as observations of the pulse profile. The acquisition
+record does not establish whether windows overlap. All fits assume independent
+readings, so their uncertainties could be too small.
+###
+
+data = load_data("pulse-timing.json", cartprod(
+    time_ns = cartpow(reals, 1201),
+    coincidences = cartpow(nonnegintegers, 1201),
+))
+time_ns = data.time_ns
+counts_data = data.coincidences
+
+###
+## 2. Reconstruct the Gaussian fit in Fig. 4.6
+
+A photon can take two short paths, one short and one long, or two long paths.
+Weber describes a Gaussian fit on [p. 66](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_weberm.pdf#page=68).
+The red curve in Fig. 4.6 spans only the middle pulse, from about −30.315 to
+−26.117 ns. Use its extent to select points 371–789. Fit the 419 counts with
+a Gaussian peak above a constant background. No curve heights enter the fit.
+
+The thesis gives no weights. Use the observed count as variance with a floor
+of one. This approximates a weighted least-squares fit and gives extra weight
+to downward fluctuations. Use broad log priors on height, background and width.
+The center has a uniform prior over the middle third of the time axis.
+###
+
+central_bins = 370 .+ indicesof(zeros(419))
+central_data = counts_data[central_bins]
+middle_ns ~ Uniform(interval(-30.0, -26.0))
+log_peak ~ Normal(0.0, 1.5)
+log_noise ~ Normal(0.0, 2.0)
+log_width ~ Normal(0.0, 1.0)
+
+background = exp(log_noise)
+sigma_ns = 0.5 * exp(log_width)
+pulse(t, h, mu, sigma) = h .* exp.(-0.5 .* ((t .- mu) ./ sigma) .^ 2)
+central_profile = background .+ pulse(time_ns[central_bins], 100.0 * exp(log_peak), middle_ns, sigma_ns)
+central_reading ~ Normal.(central_profile, sqrt.(max.(central_data, 1)))
+
+Pi_central_prior = lawof(record(
+    middle_ns = middle_ns, log_peak = log_peak, log_noise = log_noise, log_width = log_width,
+))
+K_central = kernelof(central_reading, middle_ns, log_peak, log_noise, log_width)
+L_central = likelihoodof(K_central, central_data)
+Pi_central = bayesupdate(L_central, Pi_central_prior)  % Middle peak in Fig. 4.6
+Pi_central_domain = cartprod(
+    middle_ns = interval(-30.0, -26.0), log_peak = reals, log_noise = reals, log_width = reals,
+)
+Pi_central_input = record(middle_ns = -28.0, log_peak = 0.0, log_noise = 0.0, log_width = 0.0)
+central_delay_ns = -middle_ns
+fwhm_ns = sqrt(8.0 * log(2.0)) * sigma_ns
+
+###
+## 3. Check all three peaks
+
+Fit the entire trace with three Gaussian peaks, one common timing width and a
+constant background. Allow a separate height and center for each peak. Each
+fit starts from its own prior. The middle counts enter each fit only once.
+
+Split the time axis into thirds to label the peaks in order. Within each third
+the center has a uniform prior. Use broad log priors on height, background
+and width, with scales set by the axes. Neither the timing resolution nor
+the selected trigger delay sets a fit parameter.
+###
+
+position ~ iid(Uniform(interval(0.0, 1.0)), 3)
+log_height ~ iid(Normal(0.0, 1.5), 3)
+
+centers_ns = [-34.0, -30.0, -26.0] .+ 4.0 .* position
+height = 100.0 .* exp.(log_height)
+profile = background .+ pulse(time_ns, height[1], centers_ns[1], sigma_ns) .+
+    pulse(time_ns, height[2], centers_ns[2], sigma_ns) .+
+    pulse(time_ns, height[3], centers_ns[3], sigma_ns)
+
+###
+The whole-trace fit uses the Poisson probability of every count, including zero.
+Repeat it with the same weights as in the middle-peak fit. This separates
+the effect of the weights from the assumption of a common width.
+###
+
+Pi_prior = lawof(record(
+    position = position, log_height = log_height, log_noise = log_noise, log_width = log_width,
+))
+
+counts ~ Poisson.(profile)
+K_model = kernelof(counts, position, log_height, log_noise, log_width)
+L = likelihoodof(K_model, counts_data)
+Pi_post = bayesupdate(L, Pi_prior)  % Poisson fit
+
+reading ~ Normal.(profile, sqrt.(max.(counts_data, 1)))
+K_weighted = kernelof(reading, position, log_height, log_noise, log_width)
+L_weighted = likelihoodof(K_weighted, counts_data)
+Pi_weighted = bayesupdate(L_weighted, Pi_prior)  % Observed-error sensitivity check
+
+Pi_post_domain = cartprod(
+    position = cartpow(interval(0.0, 1.0), 3),
+    log_height = cartpow(reals, 3), log_noise = reals, log_width = reals,
+)
+Pi_post_input = record(position = fill(0.5, 3), log_height = zeros(3), log_noise = 0.0, log_width = 0.0)
+Pi_weighted_domain = Pi_post_domain
+Pi_weighted_input = Pi_post_input
+
+###
+## 4. Read the timing resolution
+
+The sign of the central time follows the oscilloscope convention.
+Use its magnitude for the electronic delay. Compare each separation with
+the fitted full width at half maximum. Inspect `profile` by index to see
+the two peripheral pulses and the higher central pulse.
+###
+
+spacing_ns = centers_ns[[2, 3]] .- centers_ns[[1, 2]]
+trigger_delay_ns = -centers_ns[2]
+separation_widths = spacing_ns ./ fwhm_ns
