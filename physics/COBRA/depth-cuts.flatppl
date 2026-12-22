@@ -17,9 +17,9 @@ Compare the search window with the low-energy spectrum dominated by ¹¹³Cd bet
 | Search-window background reduction, `roi_reduction_pct` | 55% | p. 93, Fig. 6.11 |
 | Surviving events, `roi_kept` | 9 | p. 93, Fig. 6.11 caption |
 
-**Try it.** Compare `kept_by_depth` with `roi_kept`. Check agreement in energy with `mismatched_bins`.
+**Try it.** Compare `kept_by_depth` with `roi_kept`. Check `mismatched_bins` for differences.
 Sample `Pi_post` with NUTS. Select `low_loss_pct` and `roi_reduction_pct` under **Generated**.
-The search spectrum gives 57.14% by event count. Section 2 explains the gap.
+Section 2 explains why the spectrum gives 57.14% by event count.
 %%%
 flatppl_compat = "0.1"
 
@@ -27,13 +27,10 @@ flatppl_compat = "0.1"
 ## 1. Read the spectra
 
 [Section 6.1](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=87) describes eight CdZnTe detectors at Gran Sasso
-and data taken from December 2010 to June 2011. This analysis starts from the published
-histograms. The thesis supplies neither the original pulses nor an event list for this run.
-
-[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
-reads the vector paths in Figs. 6.2, 6.6, 6.10 and 6.11. The browser uses the saved values.
-The two [spectra on p. 95](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=95) give rates per keV, kg and day.
-Keep every 1 keV bin, including the empty bins. Energies mark left edges.
+from December 2010 to June 2011. The thesis publishes histograms without the pulse files.
+[The extraction script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
+reads the vector plots in Figs. 6.2, 6.6, 6.10 and 6.11.
+The browser reads all 1 keV bins, including zeros. Rates are per keV, kg and day.
 ###
 
 data = load_data("data.json", cartprod(
@@ -46,146 +43,115 @@ data = load_data("data.json", cartprod(
     roi_before = cartpow(nonnegreals, 212),
     roi_after = cartpow(nonnegreals, 212),
 ))
-low_kev = 36.0 .+ indicesof(data.low_before)  % 37 through 362 keV
-roi_kev = 2693 .+ indicesof(data.roi_before)  % 2694 through 2905 keV
 
 ###
 ## 2. Count events in the search window
 
-[Figure 6.11](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=95) has two nonzero heights. Take the smaller as one event.
-The next height is twice as large. The sparse part of [Fig. 6.8](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=94)
-shows the same spacing. All nonzero bins lie between 2700 and 2900 keV.
-
-The bin starting at 2879 keV has two events before cuts and one after.
-There are 21 events in 20 occupied bins before cuts and nine in nine bins after.
-Counting occupied bins gives 55%. Counting events gives 57.14%.
-The text gives no calculation for the quoted 55%. Use event counts in the likelihood.
+[Figure 6.11](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=95) shows two nonzero heights. The smaller represents one event.
+The bin at 2879 keV holds two events before cuts and one after.
+Nine of 21 events survive. The reduction is 57.14% by event count and 55% by occupied bin.
+Rounding to the nearest five percentage points also gives 55%. The thesis omits the calculation.
+The model counts events.
 ###
 
-one_event = minimum(ifelse.(data.roi_before .> 0, data.roi_before, maximum(data.roi_before)))
+min_where(x, mask) = minimum(ifelse.(mask, x, inf))
 counts(rate, step) = integer.(round.(rate ./ step))
+loss_pct(before, after) = 100.0 * (1.0 - after / before)
+
+one_event = min_where(data.roi_before, data.roi_before .> 0)
 roi_before = counts(data.roi_before, one_event)
 roi_after = counts(data.roi_after, one_event)
-roi_total = sum(roi_before)  % Events before cuts
-roi_kept = sum(roi_after)  % Events after cuts
-
-loss_pct(before, after) = 100.0 * (1.0 - after / before)
+roi_total = sum(roi_before)
+roi_kept = sum(roi_after)
 observed_roi_pct = loss_pct(roi_total, roi_kept)
 occupied_loss_pct = loss_pct(sum(roi_before .> 0), sum(roi_after .> 0))
 
 ###
-## 3. Apply the depth cuts
+## 3. Check the depth cuts
 
-[Section 6.3, p. 91](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=91) rejects anode events below depth 0.04
-and cathode events above 0.94. This also excludes electrical disturbances above 2.
-[Figure 6.6](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=92) bins depth from −0.5 to 4 in 400 equal steps.
-Both cuts lie on bin edges. Classify cells by their centers.
-The plot cannot distinguish events exactly at the upper boundary.
+[Section 6.3](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=91) rejects events near the anode and cathode.
+[Figure 6.6](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=92) spans −0.5 to 4 in 400 depth bins. Both cuts fall on bin edges.
+Use the bin centers. The plot cannot resolve events exactly at the upper cut.
 
-Use all 22 occupied cells from 2700 to 2900 keV. Check the surviving cells against
-Fig. 6.11 in each 4 keV bin. An occupied cell can contain several events.
-Two cells at 2768 and 2772 keV have no counterparts in the uncut spectrum.
-The 2824–2828 keV bin has three events in the spectrum and two occupied cells in the map.
-Use this map only to check the cut.
+Compare the survivors in all 50 bins of width 4 keV. The depth map only checks the cuts.
+Its 22 occupied cells can contain multiple events. The 2824 keV bin has three events and two cells.
+The 2768 and 2772 keV cells have no counterparts in the uncut spectrum.
 ###
 
 depth = -0.5 .+ (data.depth_bin .+ 0.5) .* (4.5 / 400)
 keep = depth .>= 0.04 .&& depth .<= 0.94
-kept_by_depth = sum(keep)  % Occupied cells inside the cuts
-edges_kev = 2696 .+ 4 .* indicesof(zeros(50))
-group_kev = 4 .* floor.(roi_kev ./ 4)
-by_energy(energy, weight) = aggregate(
-    sum,
-    [.i],
-    ifelse(energy[.j] == edges_kev[.i], weight[.j], 0),
-)
-map_kept = by_energy(data.cell_kev, integer.(keep))
-spectrum_kept = by_energy(group_kev, roi_after)
-mismatched_bins = sum(map_kept .!= spectrum_kept)  % Check all 50 energy bins
+kept_by_depth = sum(keep)
+
+left_edges(start, width, n) = start .+ width .* (indicesof(zeros(n)) .- 1)
+roi_kev = left_edges(2694, 1, 212)  % Fig. 6.11
+edges_kev = left_edges(2700, 4, 50)  % Fig. 6.6
+cells_at(e) = sum(keep .&& (data.cell_kev .== e))
+events_at(e) = sum(ifelse.((roi_kev .>= e) .&& (roi_kev .< e + 4), roi_after, 0))
+map_kept = cells_at.(edges_kev)
+spectrum_kept = events_at.(edges_kev)
+mismatched_bins = sum(abs.(map_kept .- spectrum_kept) .> 0)
 
 ###
 ## 4. Recover the low-energy counts
 
-Individual detector thresholds change the exposure in [Fig. 6.2](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=88).
-For each bin use the most recent exposure step. The last plotted exposure is
-6.684 kg days. Multiplying it by the single-event rate gives 1.97.
-Use the nearest integer, two, as the empirical spacing in rate times exposure.
-The thesis gives no explanation for this normalization.
+[Figure 6.2](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=88) gives exposure at each detector threshold.
+The last exposure, 6.684 kg days, times the single-event rate gives 1.97.
+Use the nearest integer, two, for the spacing in rate times exposure.
+The thesis does not explain this scale.
 
-Beyond the exposure plot the rates eventually follow the spacing in Fig. 6.11.
-Locate that change using only the uncut [Fig. 6.10 spectrum](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=95).
-Start with the search-window spacing everywhere. Extend the exposure correction one bin
-at a time. Accumulate the change in squared distance to the nearest integer.
-The minimum gives the last bin to correct. The new spacing starts at 220 keV.
+In [Fig. 6.10](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=95) the rates switch to the search-window spacing.
+Find the switch using the uncut trace alone. Each extra bin corrected for exposure
+changes the sum of squared distances to whole counts. The minimum puts the switch at 220 keV.
 
-Apply the same conversion to both traces. The largest rounding error is below 0.023 events.
-The full spectrum in [Fig. 6.8](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=94) gives the same rounded counts
-in every overlapping bin. The scale also agrees with the roughly 157,000 entries
-in the broader depth histogram in [Fig. 6.7](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=93).
-
-Sum the inferred counts for the thesis comparison. Summing the plotted rates directly
-gives a separate check that weights low-exposure events more heavily.
+Apply that split to both traces. Rounding changes each count by less than 0.023.
+[Figure 6.8](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=94) gives the same counts in every overlapping bin.
+[Figure 6.7](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=93) supports the scale with about 157,000 entries.
+Summing rates directly gives extra weight to events with low exposure.
 ###
 
-step_index = integer.(aggregate(sum, [.i], data.threshold_kev[.j] <= low_kev[.i]))
-exposure = get(data.exposure_kg_day, step_index)
-spacing = round(one_event * maximum(exposure))
-exposure_step = spacing ./ exposure
-squared_error(x) = (x .- round.(x)) .^ 2
-cost_change = cumsum(
-    squared_error(data.low_before ./ exposure_step) .- squared_error(data.low_before ./ one_event),
-)
-best_split = cost_change .<= minimum(cost_change)
-change_kev = 1.0 + minimum(ifelse.(best_split, low_kev, maximum(low_kev)))
+low_kev = left_edges(37, 1, 326)  % Fig. 6.10
+exposure_at(e) = data.exposure_kg_day[integer(sum(data.threshold_kev .<= e))]
+spacing = round(one_event * maximum(data.exposure_kg_day))
+exposure_step = spacing ./ exposure_at.(low_kev)
+
+residual(rate, step) = rate ./ step .- counts(rate, step)
+cost(step) = residual(data.low_before, step) .^ 2
+cost_change = cumsum(cost(exposure_step) .- cost(one_event))
+change_kev = 1.0 + min_where(low_kev, cost_change .<= minimum(cost_change))
 low_step = ifelse.(low_kev .< change_kev, exposure_step, one_event)
+
+max_error_for(rate) = maximum(abs.(residual(rate, low_step)))
+max_error = max(max_error_for(data.low_before), max_error_for(data.low_after))
 low_before = counts(data.low_before, low_step)
 low_after = counts(data.low_after, low_step)
-rounding_error(rate, n) = maximum(abs.(rate ./ low_step .- n))
-max_error = max(
-    rounding_error(data.low_before, low_before),
-    rounding_error(data.low_after, low_after),
-)
 low_total = sum(low_before)
 low_kept = sum(low_after)
 observed_low_pct = loss_pct(low_total, low_kept)
 rate_loss_pct = loss_pct(sum(data.low_before), sum(data.low_after))
 
 ###
-## 5. Estimate the two rejection probabilities
+## 5. Estimate the rejection probabilities
 
-This Bayesian step is independent of the thesis. Condition on each count before cuts.
-The remaining events are a subset. Each event either passes or fails once.
-Assume independent events drawn from a fixed mixture of energies and detectors
-within each window. Estimate the average rejection probability for each mixture
-with an independent Jeffreys prior. The reported percentages never enter the fit.
+This Bayesian reanalysis conditions on the total before cuts in each window.
+Assume independent events with a fixed mix of energies and detectors in each window.
+Give each rejection probability an independent Jeffreys prior. Only the counts enter the fit.
 
-The intervals describe counting uncertainty conditional on the reconstructed counts.
-They exclude errors in the plot transcription and detector response.
-[Page 93](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=93) notes that depth is nonlinear.
-The low-energy loss therefore cannot calibrate the double beta decay signal efficiency.
+The intervals cover counting uncertainty given the recovered counts.
+They exclude errors in the plots and detector response. Depth is nonlinear
+([p. 93](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=93)), so the low-energy loss cannot calibrate the signal efficiency.
 ###
 
-p_low ~ Beta(0.5, 0.5)  % Rejection probability at low energy
-p_roi ~ Beta(0.5, 0.5)  % Rejection probability in the search window
-lost_low ~ Binomial(low_total, p_low)
-lost_roi ~ Binomial(roi_total, p_roi)
+p_low ~ Beta(0.5, 0.5)  % Low-energy rejection probability
+p_roi ~ Beta(0.5, 0.5)  % Search-window rejection probability
+lost ~ Binomial.([low_total, roi_total], [p_low, p_roi])
+lost_data = [low_total - low_kept, roi_total - roi_kept]
 
 Pi_prior = lawof(record(p_low = p_low, p_roi = p_roi))
-K_model = kernelof(record(lost_low = lost_low, lost_roi = lost_roi), p_low, p_roi)
-L = likelihoodof(K_model, record(
-    lost_low = low_total - low_kept,
-    lost_roi = roi_total - roi_kept,
-))
+K_model = kernelof(lost, p_low, p_roi)
+L = likelihoodof(K_model, lost_data)
 Pi_post = bayesupdate(L, Pi_prior)
 Pi_post_domain = cartprod(p_low = interval(0.0, 1.0), p_roi = interval(0.0, 1.0))
 Pi_post_input = record(p_low = observed_low_pct / 100.0, p_roi = observed_roi_pct / 100.0)
-
-###
-## 6. Compare the losses
-
-Each draw gives the percentage of events the cuts would reject on average
-in a repeat of the same experiment.
-###
 
 low_loss_pct = 100.0 * p_low  % Low-energy loss in percent
 roi_reduction_pct = 100.0 * p_roi  % Search-window reduction in percent
