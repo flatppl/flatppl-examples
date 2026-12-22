@@ -1,0 +1,185 @@
+%%%
+# Dense coding with the LMU Bell state analyzer
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How much information reaches Bob when Alice sends one of four equally likely
+Bell states? This independent Bayesian reanalysis estimates the detector coupling
+from a common incident flux. The original coupling calibration is unavailable.
+
+**Paper.** C. Schuck, G. Huber, C. Kurtsiefer and H. Weinfurter (2006),
+[Complete Deterministic Linear Optics Bell State Analysis](https://doi.org/10.1103/PhysRevLett.96.190501).
+[Huber’s 2004 LMU thesis](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=84)
+gives the uncorrected measurements. [Huber et al. (2004)](https://www.dpg-verhandlungen.de/year/2004/conference/muenchen/part/q/session/45/contribution/5?lang=en)
+describe the experiment at the DPG meeting, with O. Schulz as a coauthor.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Correct Ψ−, `psi_minus_pct` | 88.8% | Fig. 4 |
+| Correct Ψ+, `psi_plus_pct` | 84.0% | Fig. 4 |
+| Correct Φ−, `phi_minus_pct` | 81.1% | Fig. 4 |
+| Correct Φ+, `phi_plus_pct` | 83.0% | Fig. 4 |
+| Mutual information, `information_bits` | 1.18 ± 0.03 bits | Paper, p. 3 |
+
+**Try it.** Sample `Pi_post` with NUTS. Select `information_bits` and the four
+percentages under **Generated**. Inspect `coupling` for the inferred ratio
+of the transmission to D2–D5 relative to D1.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the detector counts
+
+[Huber, Fig. 5.16(a)](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=84)
+shows the 16 raw coincidence totals. Each input ran for 30 seconds. Both
+inputs (rows) and detected signatures (columns) follow Ψ−, Ψ+, Φ−, Φ+.
+
+The vector graphic places bar edges on a grid. The distance from 0 to 35,000
+is 683 steps (161.15 PDF points, about 0.236 points per step). Measure each
+filled rectangle from the shared baseline to its upper edge in these units.
+Only panel (a) enters the analysis. Panel (b) rescales the same observations.
+We assume nearest-step rounding. Each bar represents a range of possible
+integer counts.
+###
+
+heights = [
+    144, 62, 3, 2,
+    24, 669, 2, 1,
+    6, 59, 179, 8,
+    5, 61, 13, 90,
+]
+step = 35000.0 / 683.0
+low = ceil.((heights .- 0.5) .* step)
+high = ceil.((heights .+ 0.5) .* step) .- 1
+
+###
+## 2. Account for the optical paths
+
+[Huber, pp. 84–86](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=84)
+derives the statistical detection probabilities. Ψ+ splits between D1 and
+the analyzer. For the other signatures only one beam splitter output has
+the extended analyzer. This costs a factor of two. Φ− photons then separate
+with certainty and Φ+ photons separate half the time. Ψ− has both cases
+with equal weight.
+
+The extended path also loses light. Define the common yield after two
+extended paths, before statistical losses. Ψ+ replaces one extended path
+with D1. Divide its expected count by the relative transmission.
+
+The paper’s [Fig. 4](https://xqp.physik.lmu.de/publications/files/articles_2006/prl_96_190501.pdf#page=4) and the thesis’s
+Table 5.2 are comparison results. Neither sets the coupling or the channel. The companion
+[interference notebook](https://live.flatppl.org/#/files/physics/historical/LMU-Bell-State-Analyzer/interference.flatppl)
+checks the optical scans separately.
+###
+
+split = 0.5
+acceptance = [split * (1.0 + split) / 2.0, 1.0, split, split * split]
+coupling ~ Beta(2.0, 2.0)  % Relative transmission of the extended path
+log_rate ~ Normal(log(1000.0), 2.5)  % Log common rate per second
+yield_30s = 30.0 * exp(log_rate)
+response = acceptance ./ [1.0, coupling, 1.0, 1.0]
+
+###
+## 3. Estimate a full transfer matrix
+
+The four rows have independent symmetric Dirichlet priors with concentration
+1/2 per output. Every misclassification is possible. The rate prior spans
+orders of magnitude. The coupling prior favors neither end of (0, 1).
+
+The states differ by wave plate settings. Assume the incident pair rate
+stays constant across the four exposures. This lets the row totals constrain
+the coupling. Equal durations alone do not guarantee equal flux. Allowing
+four arbitrary rates would leave the coupling unidentified.
+
+For a sensitivity check, change `psi_plus_flux` to 0.95 or 1.05 and sample
+again. It scales the incident flux of the input most sensitive to D1.
+All reported posterior intervals condition on this choice. They exclude
+uncertainty about the flux model and the detector response law.
+###
+
+psi_plus_flux = 1.0
+row_prior = Dirichlet(fill(0.5, 4))
+psi_minus ~ row_prior
+psi_plus ~ row_prior
+phi_minus ~ row_prior
+phi_plus ~ row_prior
+
+expected = yield_30s .* cat(
+    psi_minus .* response,
+    psi_plus_flux .* psi_plus .* response,
+    phi_minus .* response,
+    phi_plus .* response,
+)
+
+###
+## 4. Sum over the count uncertainty
+
+Use independent Poisson counts conditional on each exposure and channel.
+Sum the Poisson probabilities for all integers in each bar’s range in log
+space. Each bar covers at most 52 integers. The weight on a single point
+passes that log likelihood to the Bayesian update.
+###
+
+offsets = indicesof(zeros(52)) .- 1
+bar_score(mu, lo, hi) = logsumexp(ifelse.(
+    offsets .<= hi - lo,
+    (lo .+ offsets) .* log(mu) .- mu .- loggamma.(lo .+ offsets .+ 1.0),
+    -inf,
+))
+log_score = sum(bar_score.(expected, low, high))
+score = logweighted(log_score, Dirac(0))
+
+Pi_prior = lawof(record(
+    coupling = coupling,
+    log_rate = log_rate,
+    psi_minus = psi_minus,
+    psi_plus = psi_plus,
+    phi_minus = phi_minus,
+    phi_plus = phi_plus,
+))
+L = likelihoodof(
+    functionof(score, coupling, log_rate, psi_minus, psi_plus, phi_minus, phi_plus),
+    0,
+)
+Pi_post = bayesupdate(L, Pi_prior)  % Channel and detector coupling
+Pi_post_domain = cartprod(
+    coupling = interval(0.0, 1.0),
+    log_rate = reals,
+    psi_minus = stdsimplex(4),
+    psi_plus = stdsimplex(4),
+    phi_minus = stdsimplex(4),
+    phi_plus = stdsimplex(4),
+)
+
+# Initialize each row from the bar heights at the prior mean coupling.
+start_row(h) = l1unit(h .* [1.0, 0.5, 1.0, 1.0] ./ acceptance)
+Pi_post_input = record(
+    coupling = 0.5,
+    log_rate = log(1000.0),
+    psi_minus = start_row(heights[[1, 2, 3, 4]]),
+    psi_plus = start_row(heights[[5, 6, 7, 8]]),
+    phi_minus = start_row(heights[[9, 10, 11, 12]]),
+    phi_plus = start_row(heights[[13, 14, 15, 16]]),
+)
+
+###
+## 5. Decode the message
+
+The diagonal gives the correct classifications. For equally likely inputs
+the output distribution is the mean of the rows. Average the information
+gain of each row over this distribution, in bits
+([Huber, Eq. 2.7 and p. 87](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=87)).
+This fixes the input distribution throughout.
+###
+
+psi_minus_pct = 100.0 * psi_minus[1]
+psi_plus_pct = 100.0 * psi_plus[2]
+phi_minus_pct = 100.0 * phi_minus[3]
+phi_plus_pct = 100.0 * phi_plus[4]
+
+output = (psi_minus .+ psi_plus .+ phi_minus .+ phi_plus) ./ 4.0
+entropy(p) = -sum(p .* log.(p)) / log(2.0)
+information_bits = entropy(output) - (
+    entropy(psi_minus) + entropy(psi_plus) + entropy(phi_minus) + entropy(phi_plus)
+) / 4.0

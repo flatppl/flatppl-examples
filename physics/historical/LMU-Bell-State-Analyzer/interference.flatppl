@@ -1,0 +1,302 @@
+%%%
+# Optical interference in the LMU Bell state analyzer
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How long do the photons remain coherent? Can the interferometer separate
+the two Φ states? Fit both Hong–Ou–Mandel scans and the two
+phase traces. They check alignment independently of the dense coding experiment.
+
+**Paper.** C. Schuck, G. Huber, C. Kurtsiefer and H. Weinfurter (2006),
+[Complete Deterministic Linear Optics Bell State Analysis](https://xqp.physik.lmu.de/publications/files/articles_2006/prl_96_190501.pdf#page=2).
+[G. Huber (2004), Appendix A.1](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=90)
+gives the Gaussian and sinusoidal fit functions.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Full width at half maximum, `fwhm_um` | 89 µm | Paper, p. 2 and Fig. 2 |
+| Coherence time, `coherence_fs` | 297 fs | Paper, p. 2 |
+| Hong–Ou–Mandel dip visibility, `dip_pct` | about 86–90% | Thesis, pp. 86–87 |
+| Earlier dip visibility, `alignment_pct` | 94.3 ± 0.5%, 92.4 ± 0.6%, 95.3 ± 0.5% | Thesis, pp. 70–71 |
+| Phase visibility, `visibility_pct` | about 92% | Paper, p. 3 and Fig. 3 |
+
+**Try it.** Sample `Pi_post` with NUTS. Select `fwhm_um`, `coherence_fs`,
+`dip_pct` and `visibility_pct` under **Generated**. Width and time follow Ψ−, Ψ+, Φ−, Φ+.
+Compare all four widths with the paper’s single approximate width. Dip
+visibilities omit the Ψ+ peak. Use `alignment_pct` for the earlier scan.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the Hong–Ou–Mandel scan
+
+[Fig. 2](https://xqp.physik.lmu.de/publications/files/articles_2006/prl_96_190501.pdf#page=2)
+shows the four traces from [Huber, Fig. 5.18](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=87).
+Use the latter’s vector markers, including overlapping symbols. The scan
+starts at −0.15 mm with steps of 0.01 mm. The ordinate spans 0 to 3,000
+coincidences per second. Read each marker center against these ticks and
+round to the nearest rate unit. Positions and rates have plotting uncertainty.
+
+These data describe the alignment during the channel measurement.
+A second scan below checks the earlier alignment in the thesis.
+###
+
+path_um = linspace(-150.0, 150.0, 31)
+psi_minus_data = [
+    1376, 1421, 1486, 1460, 1529, 1443, 1460, 1367, 1267, 1053, 861,
+    671, 476, 241, 133, 93, 118, 263, 445, 696, 901, 1080,
+    1235, 1301, 1374, 1378, 1408, 1382, 1437, 1566, 1437,
+]
+psi_plus_data = [
+    1434, 1474, 1423, 1396, 1392, 1422, 1392, 1424, 1694, 1837, 1920,
+    2188, 2439, 2645, 2677, 2850, 2798, 2615, 2476, 2260, 1977, 1873,
+    1624, 1552, 1377, 1426, 1417, 1388, 1435, 1461, 1459,
+]
+phi_minus_data = [
+    1443, 1420, 1490, 1402, 1511, 1378, 1397, 1327, 1198, 1046, 876,
+    623, 430, 264, 116, 109, 140, 300, 403, 608, 824, 1027,
+    1118, 1267, 1354, 1453, 1415, 1446, 1405, 1468, 1431,
+]
+phi_plus_data = [
+    1505, 1491, 1418, 1450, 1472, 1458, 1398, 1318, 1207, 1014, 858,
+    653, 444, 282, 177, 117, 153, 246, 442, 660, 855, 1066,
+    1260, 1310, 1389, 1470, 1490, 1443, 1451, 1473, 1434,
+]
+hom_data = cat(psi_minus_data, psi_plus_data, phi_minus_data, phi_plus_data)
+
+###
+## 2. Read the earlier alignment scan
+
+[Huber, Fig. 5.6](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=71)
+shows 37 points per trace. The four blocks below follow Ψ−, Ψ+, Φ−, Φ+.
+Read the centers and half-heights of the vertical error bars. Each panel
+spans 3,500 counts per second. Only Ψ+ starts at 2,500 instead of zero.
+The positions advance by 10 µm. Panel (a) starts one step later.
+###
+
+first_path = linspace(-2100.0, -1740.0, 37)
+other_path = linspace(-2110.0, -1750.0, 37)
+alignment_data = [
+    3079, 3116, 3063, 3115, 3030, 3035, 2952, 2982, 2785, 2777, 2585, 2222, 1796,
+    1318, 856, 481, 186, 114, 165, 424, 843, 1271, 1691, 2113, 2465, 2669,
+    2879, 3051, 3120, 3062, 3028, 3028, 3039, 2982, 3033, 3090, 3011,
+
+    3022, 3078, 2928, 2960, 2910, 2968, 2990, 2910, 2909, 3076, 3178, 3453, 3750,
+    4176, 4509, 5220, 5570, 5599, 5796, 5759, 5550, 5071, 4658, 4139, 3826, 3491,
+    3285, 3107, 2958, 2862, 2977, 3022, 3070, 2882, 2919, 2988, 2861,
+
+    2889, 2876, 2867, 2924, 2898, 2927, 2874, 2842, 2923, 2870, 2594, 2368, 2125,
+    1664, 1302, 852, 468, 250, 112, 198, 425, 734, 1151, 1594, 2005, 2282,
+    2674, 2820, 2858, 3016, 2978, 2945, 2908, 2951, 2900, 2932, 2819,
+
+    2880, 2917, 3005, 3066, 2942, 3011, 2989, 3058, 2946, 2835, 2692, 2456, 2115,
+    1738, 1303, 853, 431, 170, 81, 160, 414, 744, 1226, 1551, 2079, 2358,
+    2653, 2848, 2986, 2953, 3001, 3041, 3053, 3011, 2964, 3000, 2900,
+]
+alignment_sd = [
+    56.3, 56.2, 55.9, 56.3, 55.4, 55.5, 55, 55, 52.9, 53.3, 51.2, 47.5, 42.9,
+    36.6, 30, 22.9, 15.4, 12.5, 14.6, 21.7, 30, 36.2, 42.1, 46.3, 50.4, 52.1,
+    54.1, 55.5, 56.3, 55.8, 55.8, 55.4, 55.4, 55, 55.8, 56.3, 55.4,
+
+    55.4, 55.9, 54.6, 54.6, 54.6, 54.6, 55, 54.6, 54.6, 55.8, 57, 59.2, 61.2,
+    64.6, 67.6, 72.5, 74.6, 75, 76.3, 76.2, 74.6, 71.7, 68.4, 65, 62.1, 59.2,
+    57.5, 56.2, 55, 53.7, 55, 55.4, 55.9, 54.2, 54.5, 55, 53.8,
+
+    54.2, 54.1, 54.2, 54.6, 54.1, 54.5, 53.7, 53.7, 54.6, 54.2, 51.3, 49.2, 46.3,
+    41.7, 36.6, 30, 22.9, 17.1, 12, 15.4, 21.7, 27.9, 34.6, 40.4, 45.4, 48.3,
+    52.5, 53.4, 54.2, 55, 55.1, 54.6, 54.6, 54.6, 54.2, 54.5, 53.3,
+
+    53.8, 54.6, 55, 55.9, 54.6, 55.4, 55.4, 55.9, 54.6, 53.7, 52, 50, 46.3,
+    42.1, 36.6, 30, 21.7, 14.6, 11.2, 14.6, 21.2, 27.9, 35.4, 40, 45.8, 49.1,
+    51.7, 53.7, 55, 54.5, 55, 55.8, 55.8, 55.4, 54.6, 55, 54.2,
+]
+
+###
+## 3. Fit the beam splitter scans
+
+Use a Gaussian envelope as in Eq. (A.2). Fit a separate center, baseline,
+amplitude and width to each trace. This lets us check the reported width
+across the four channels and the two alignments. Depth is the fractional
+drop from baseline. The Ψ+ peak gives the fractional increase.
+
+Use broad log priors on the scale of the scan and detector rates. Give
+the fractional changes equal prior density from zero to one. The first
+four widths, centers and baselines describe Fig. 2. The last four describe
+Fig. 5.6. Standard normal coordinates keep the initial values on these scales.
+Center offsets in the earlier scan refer to its midpoint near −1930 µm.
+
+Fig. 2 gives rates without a count table or an exposure per point. We fit
+Gaussian rate errors proportional to the square root of the predicted rate.
+Infer the scale from the scatter. Fig. 5.6 supplies its own error bars.
+###
+
+width_z ~ iid(Normal(0.0, 1.0), 8)
+center_z ~ iid(Normal(0.0, 1.0), 8)
+baseline_z ~ iid(Normal(0.0, 1.0), 8)
+depth ~ iid(Beta(1.0, 1.0), 6)  % Depths of the three dips per scan
+peak ~ iid(Beta(1.0, 1.0), 2)  % Heights of the two Ψ+ peaks
+log_noise ~ Normal(0.0, 1.0)
+
+fringe(x, level, amplitude, center, width) = level .* (
+    1.0 .+ amplitude .* exp.(-0.5 .* ((x .- center) ./ width) .^ 2)
+)
+center_um = 50.0 .* center_z
+width_um = 50.0 .* exp.(width_z)
+baseline = 1000.0 .* exp.(1.5 .* baseline_z)
+psi_minus_curve = fringe(path_um, baseline[1], -depth[1], center_um[1], width_um[1])
+psi_plus_curve = fringe(path_um, baseline[2], peak[1], center_um[2], width_um[2])
+phi_minus_curve = fringe(path_um, baseline[3], -depth[2], center_um[3], width_um[3])
+phi_plus_curve = fringe(path_um, baseline[4], -depth[3], center_um[4], width_um[4])
+hom_rate = cat(psi_minus_curve, psi_plus_curve, phi_minus_curve, phi_plus_curve)
+hom ~ Normal.(hom_rate, exp(log_noise) .* sqrt.(hom_rate))
+
+alignment_rate = cat(
+    fringe(first_path, baseline[5], -depth[4], center_um[5] - 1930.0, width_um[5]),
+    fringe(other_path, baseline[6], peak[2], center_um[6] - 1930.0, width_um[6]),
+    fringe(other_path, baseline[7], -depth[5], center_um[7] - 1930.0, width_um[7]),
+    fringe(other_path, baseline[8], -depth[6], center_um[8] - 1930.0, width_um[8]),
+)
+alignment ~ Normal.(alignment_rate, alignment_sd)
+
+###
+## 4. Read the phase scan
+
+[Fig. 3](https://xqp.physik.lmu.de/publications/files/articles_2006/prl_96_190501.pdf#page=3)
+labels filled circles Φ− and triangles Φ+. Use the center and half-height
+of each vertical error bar in the vector PDF. Convert horizontal positions
+using the labeled ticks at 36 and 44 in the paper’s arbitrary units.
+Use the separate abscissae of the two symbol sets. Vertical ticks run
+from 0 to 1,400 coincidences per second. The fitted lines supply no data.
+###
+
+x_minus = [
+    35.563, 36.176, 36.796, 37.42, 38.05, 38.685, 39.325, 39.972,
+    40.623, 41.282, 41.944, 42.613, 43.286, 43.966, 44.651,
+]
+rate_minus = [
+    126, 194.1, 69.9, 149.9, 311.9, 820, 944, 1134.1,
+    1256, 1140, 1116.1, 874, 794, 256, 145.9,
+]
+error_minus = [
+    11.3, 14, 8.3, 12.4, 17.6, 28.7, 30.7, 33.6,
+    35.3, 33.6, 33.4, 29.6, 28.3, 16, 12,
+]
+x_plus = [
+    35.556, 36.168, 36.788, 37.412, 38.042, 38.677, 39.317, 39.964,
+    40.615, 41.274, 41.936, 42.605, 43.279, 43.958, 44.643,
+]
+rate_plus = [
+    975, 1078.9, 1111, 1095, 990.9, 355, 374.9, 119,
+    90.9, 107, 139, 330.9, 591, 891.1, 1115,
+]
+error_plus = [
+    31.3, 33, 33.6, 33.2, 31.7, 19.3, 19.6, 11.3,
+    10.3, 11.1, 12.4, 18.7, 24.6, 30, 33.6,
+]
+
+###
+## 5. Fit opposite oscillations
+
+Use Eq. (A.1) with a shared period and opposite signs. Each series has
+its own mean rate and visibility. Center the phase prior on the middle
+of the scan and allow one cycle across the observed range with a broad
+prior on its length. Restrict the peak position to the central half of
+the scan to identify a single fringe.
+
+[Huber, Fig. 5.15(b)](https://xqp.physik.lmu.de/publications/files/theses_diplom/diplom_huber.pdf#page=83)
+warns that interferometer motion adds scatter beyond the error bars.
+Add a common unknown rate scatter in quadrature. Its log prior spans
+the scale of the bars and larger deviations.
+###
+
+phase_peak ~ Uniform(interval(37.5, 42.5))
+period_z ~ Normal(0.0, 1.0)
+mean_z ~ iid(Normal(0.0, 1.0), 2)
+visibility ~ iid(Beta(1.0, 1.0), 2)
+extra_z ~ Normal(0.0, 1.0)
+wave(x, center, cycle) = cos.((2.0 * pi / cycle) .* (x .- center))
+period = 10.0 * exp(0.4 * period_z)
+phase_mean = 500.0 .* exp.(1.5 .* mean_z)
+minus_wave = wave(x_minus, phase_peak, period)
+plus_wave = wave(x_plus, phase_peak, period)
+phase_minus_curve = phase_mean[1] .* (1.0 .+ visibility[1] .* minus_wave)
+phase_plus_curve = phase_mean[2] .* (1.0 .- visibility[2] .* plus_wave)
+phase_rate = cat(phase_minus_curve, phase_plus_curve)
+extra_sd = 30.0 * exp(1.5 * extra_z)
+phase_sd = sqrt.(cat(error_minus, error_plus) .^ 2 .+ extra_sd ^ 2)
+phase_scan ~ Normal.(phase_rate, phase_sd)
+
+###
+## 6. Derive the widths, coherence times and visibilities
+
+The three scans share no fitted parameters. The Gaussian full width is a
+path difference. Divide by the speed of light in µm/fs to get the coherence
+time. For a dip of depth d the minimum is (1 − d) times the baseline.
+
+The paper gives a single width without a pooling rule. The two Φ traces
+give wider fringes than the Ψ traces. Keep the four estimates separate.
+The optical fits measure interference and do not determine transmission
+to D1 relative to D2–D5. The dense coding notebook estimates that ratio.
+###
+
+Pi_prior = lawof(record(
+    width_z = width_z,
+    center_z = center_z,
+    baseline_z = baseline_z,
+    depth = depth,
+    peak = peak,
+    log_noise = log_noise,
+    phase_peak = phase_peak,
+    period_z = period_z,
+    mean_z = mean_z,
+    visibility = visibility,
+    extra_z = extra_z,
+))
+K_model = kernelof(
+    record(hom = hom, alignment = alignment, phase_scan = phase_scan),
+    width_z, center_z, baseline_z, depth, peak, log_noise,
+    phase_peak, period_z, mean_z, visibility, extra_z,
+)
+L = likelihoodof(K_model, record(
+    hom = hom_data,
+    alignment = alignment_data,
+    phase_scan = cat(rate_minus, rate_plus),
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Parameters of all ten traces
+Pi_post_domain = cartprod(
+    width_z = cartpow(reals, 8),
+    center_z = cartpow(reals, 8),
+    baseline_z = cartpow(reals, 8),
+    depth = cartpow(interval(0.0, 1.0), 6),
+    peak = cartpow(interval(0.0, 1.0), 2),
+    log_noise = reals,
+    phase_peak = interval(37.5, 42.5),
+    period_z = reals,
+    mean_z = cartpow(reals, 2),
+    visibility = cartpow(interval(0.0, 1.0), 2),
+    extra_z = reals,
+)
+Pi_post_input = record(
+    width_z = zeros(8),
+    center_z = zeros(8),
+    baseline_z = zeros(8),
+    depth = fill(0.5, 6),
+    peak = fill(0.5, 2),
+    log_noise = 0.0,
+    phase_peak = 40.0,
+    period_z = 0.0,
+    mean_z = zeros(2),
+    visibility = fill(0.5, 2),
+    extra_z = 0.0,
+)
+
+full_width = (2.0 * sqrt(2.0 * log(2.0))) .* width_um
+fwhm_um = full_width[[1, 2, 3, 4]]  % Paper, Fig. 2
+alignment_fwhm_um = full_width[[5, 6, 7, 8]]  % Thesis, Fig. 5.6
+coherence_fs = fwhm_um ./ 0.299792458
+contrast_pct = 100.0 .* depth ./ (2.0 .- depth)
+dip_pct = contrast_pct[[1, 2, 3]]
+alignment_pct = contrast_pct[[4, 5, 6]]
+peak_ratio = 1.0 .+ peak
+visibility_pct = 100.0 .* visibility  % Phase visibility for Φ− and Φ+
