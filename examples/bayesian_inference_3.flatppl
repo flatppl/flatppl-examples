@@ -1,45 +1,69 @@
 %%%
 # Bayesian inference (3/4): joint law + `disintegrate`
 
-Same semantics as `bayesian_inference_2.flatppl`, expressed via structural
-disintegration: build the joint law over all variables with `lawof`, then
-split it into a forward kernel and prior with `disintegrate(["obs"], ...)`.
-Compare with variant 4 (`restrict`) and variants 1–2.
+Same semantics as `bayesian_inference_2.flatppl`, expressed via structural disintegration: build the
+joint law over all variables with `lawof`, then split it into a forward kernel and prior with
+`disintegrate(["obs"], ...)`. Compare with variant 4 (`restrict`) and variants 1–2.
 %%%
 flatppl_compat = "0.1"
 
-# Import the reusable priors and transformations, supplying their external scale c.
-common = load_module("bayesian_inference_common.flatppl", c = c_scaling)  % Shared model definitions
+###
+## Model
 
-# The observations constrain abs(theta1), not its sign; theta2 also sets the mean.
+Import the reusable priors and transformations, supplying their external scale `c`.
+
+The ten observations share mean `a = 5 * theta2` and scale `b = abs(theta1) * theta2`. They
+constrain `abs(theta1)`, not its sign; `theta2` also sets the mean. Conditional on the parameters,
+the ten measurements are independent.
+###
+
+common = load_module(
+    "bayesian_inference_common.flatppl",
+    c = c_scaling,
+)  % Shared model definitions
+
 theta1 ~ common.theta1_dist
 theta2 ~ common.theta2_dist
 
-# The ten observations share mean a = 5 * theta2 and scale b = abs(theta1) * theta2.
-c_scaling = 5             % Scaling factor
+c_scaling = 5  % Scaling factor
 a = common.f_a(theta2)
 f_b = common.f_b
 b = f_b(theta1, theta2)
 
-# Conditional on the parameters, the ten measurements are independent.
 obs ~ iid(Normal(mu = a, sigma = b), lengthof(D))
 
-# Keep parameters and observations together before choosing which fields are data.
-joint_model = lawof(record(theta1 = theta1, theta2 = theta2, obs = obs))
+###
+## Joint law
 
-# Splitting off obs recovers its forward kernel and the remaining parameter prior.
+Keep parameters and observations together before choosing which fields are data. Splitting off `obs`
+recovers its forward kernel and the remaining parameter prior.
+###
+
+joint_model = lawof(record(theta1 = theta1, theta2 = theta2, obs = obs))
 K_model, Pi_prior = disintegrate(["obs"], joint_model)
 
-# Ten repeated measurements, all scored under the same Normal law.
-D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9] % Observed data
+###
+## Data
 
-# Score the observed values D with the extracted kernel.
+Ten repeated measurements, all scored under the same Normal law.
+###
+
+D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9]  % Observed data
+
+###
+## Posterior
+
+Score the observed values `D` with the extracted kernel.
+###
+
 L = likelihoodof(K_model, record(obs = D))  % Likelihood for the ten measurements
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior for theta1 and theta2
 
-# Compare the likelihood at these two parameter choices.
-theta_default = record(theta1 = 0.5,  theta2 = 1.0) % Default parameter point
-theta_alt = record(theta1 = -1.5, theta2 = fixed(0.8)) % Alternative point with theta2 fixed
+###
+Compare the likelihood at two parameter choices. `Theta` is a finite plotting window, distinct from
+the full prior support.
+###
 
-# A finite plotting window, distinct from the full prior support.
-Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2)) % Likelihood plotting domain
+theta_default = record(theta1 = 0.5, theta2 = 1.0)  % Default parameter point
+theta_alt = record(theta1 = -1.5, theta2 = fixed(0.8))  % Alternative point with theta2 fixed
+Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2))  % Likelihood plotting domain

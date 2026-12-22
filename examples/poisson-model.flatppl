@@ -1,23 +1,23 @@
 %%%
 # Poisson model with Gamma prior (conjugate)
 
-Conjugate Bayesian model for count data: a Gamma prior on the Poisson rate
-is updated with IID count observations to yield a closed-form Gamma posterior.
+Conjugate Bayesian model for count data: a Gamma prior on the Poisson rate is updated with IID count
+observations to yield a closed-form Gamma posterior.
+
+Gamma(shape, rate) conjugacy gives shape `2 + sum(counts_data) = 24` and rate `1 + n = 6`.
 %%%
 flatppl_compat = "0.1"
 
-# Five counts observed with the same exposure and one shared Poisson rate.
-counts_data = [2, 3, 7, 6, 4]
+# The five counts share the same exposure and one Poisson rate.
+counts_data = [2, 3, 7, 6, 4]  % Observed counts
 n = lengthof(counts_data)
 
-lambda ~ Gamma(2, 1)  % Conjugate Gamma(shape, rate) prior on the Poisson rate
+lambda ~ Gamma(2, 1)  % Conjugate prior on the Poisson rate
 
 # Conditional on lambda, the five counts are independent.
 y ~ iid(Poisson(lambda), n)  % Modeled counts
 
 Pi_prior = lawof(record(lambda = lambda))
-
-K_model = kernelof(record(y = y), lambda = lambda) % Forward kernel (observation model)
+K_model = kernelof(record(y = y), lambda = lambda)  % Forward kernel (observation model)
 L = likelihoodof(K_model, record(y = counts_data))  % Likelihood of the five counts
-# Gamma(shape, rate) conjugacy gives shape 2 + sum(counts_data) = 24 and rate 1 + n = 6.
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior measure proportional to Gamma(24, 6)
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior proportional to Gamma(24, 6)

@@ -1,45 +1,55 @@
 %%%
 # Bayesian linear regression
 
-Simple normal linear regression with unknown intercept $\alpha$, slope $\beta$,
-and observation noise $\sigma$. A conjugate $\mathrm{InverseGamma}$ prior
-is placed on the variance $\sigma^2$; the coefficient priors scale with
-$\sigma$, giving a weakly informative joint prior.
+Simple normal linear regression with unknown intercept $\alpha$, slope $\beta$, and observation
+noise $\sigma$. Four paired measurements determine the line and its scatter.
 %%%
 flatppl_compat = "0.1"
 
-# Four paired predictor/response measurements determine the line and its scatter.
 observations = table(
-    x        = [1.1, 1.5, 1.3, 1.4],
+    x = [1.1, 1.5, 1.3, 1.4],
     response = [3.2, 4.1, 3.4, 3.9],
-)
+)  % Four predictor and response measurements
 
-# Put the prior on variance, then use its square root as the Normal standard deviation.
+###
+## Priors
+
+A conjugate $\mathrm{InverseGamma}$ prior is placed on the variance $\sigma^2$. Its square root is
+the Normal standard deviation. The coefficient priors scale with $\sigma$, which couples their
+uncertainty to the residual noise and gives a weakly informative joint prior.
+###
+
 sigma_sq ~ InverseGamma(5, 5)  % Observation variance
 sigma = sqrt(sigma_sq)  % Observation standard deviation
-# Scaling the coefficient priors by sigma couples their uncertainty to the residual noise.
 alpha ~ Normal(0, sigma * 3)  % Intercept
 beta ~ Normal(0, sigma * 3)  % Slope
 
-Pi_prior = lawof((alpha = alpha, beta = beta, sigma = sigma))
+Pi_prior = lawof(record(alpha = alpha, beta = beta, sigma = sigma))
 
-# Broadcast the same intercept and slope over the four predictor values.
+###
+## Model
+
+Broadcast the same intercept and slope over the four predictor values.
+###
+
 means = alpha .+ beta .* observations.x  % Expected responses
-
 y ~ Normal.(means, sigma)  % Modeled responses
 
-K_model = kernelof((y = y), alpha, beta, sigma) % Forward kernel (observation model)
+K_model = kernelof(record(y = y), alpha, beta, sigma)  % Forward kernel (observation model)
 
-L = likelihoodof(K_model, (y = observations.response))  % Likelihood of the observed responses
+###
+## Posterior
 
+`L_input` and `L_domain` are presets for the likelihood. The finite window displays likelihood
+slices.
+###
+
+L = likelihoodof(K_model, record(y = observations.response))  % Likelihood of the responses
 Pi_post = bayesupdate(L, Pi_prior)  % Joint posterior for the line and noise
 
-L_input = (alpha = 0.55, beta = 2.34, sigma = 0.11)  % Point preset for likelihood
-
-# Use this finite window to display likelihood slices.
-% Domain preset for likelihood
+L_input = record(alpha = 0.55, beta = 2.34, sigma = 0.11)  % Point preset for likelihood
 L_domain = cartprod(
     alpha = interval(-1.0, 2.0),
-    beta  = interval( 0.0, 4.0),
-    sigma = interval(0.05, 0.5)
-)
+    beta = interval(0.0, 4.0),
+    sigma = interval(0.05, 0.5),
+)  % Domain preset for likelihood

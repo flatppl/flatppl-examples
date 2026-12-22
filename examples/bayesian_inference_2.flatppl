@@ -1,46 +1,69 @@
 %%%
 # Bayesian inference (2/4): stochastic bindings + explicit reification
 
-Two fit parameters with independent priors and a deterministic computation
-followed by IID Normal observations. Parameters are drawn with `~`; prior
-and forward kernel are reified explicitly with `lawof` and `kernelof`.
-Compare with `bayesian_inference_1.flatppl` (domain declarations + `joint`)
-and variants 3–4 (disintegration and restriction).
+Two fit parameters with independent priors and a deterministic computation followed by IID Normal
+observations. Parameters are drawn with `~`. Prior and forward kernel are reified explicitly with
+`lawof` and `kernelof`.
+
+Compare with `bayesian_inference_1.flatppl` (domain declarations + `joint`) and variants 3–4
+(disintegration and restriction).
 %%%
 flatppl_compat = "0.1"
 
-# The same independent priors as variant 1, now sampled with stochastic bindings.
+###
+## Priors
+
+The same independent priors as variant 1, now sampled with stochastic bindings.
+###
+
 theta1_dist = Normal(0, 1)
 theta2_dist = Exponential(1)
 
-# The observations constrain abs(theta1), not its sign; theta2 also sets the mean.
 theta1 ~ theta1_dist
 theta2 ~ theta2_dist
 
-# The ten observations share mean a = 5 * theta2 and scale b = abs(theta1) * theta2.
-c = 5                   % Scaling factor
-f_a = par -> c * par    % Scale by c
-f_b = fn(abs(_) * _)    % abs(arg1) * arg2
+###
+## Model
+
+The ten observations share mean `a = 5 * theta2` and scale `b = abs(theta1) * theta2`. They
+constrain `abs(theta1)`, not its sign; `theta2` also sets the mean. Conditional on the parameters,
+the ten measurements are independent.
+###
+
+c = 5  % Scaling factor
+f_a = par -> c * par  % Scale by c
+f_b = fn(abs(_) * _)  % abs(arg1) * arg2
 a = f_a(theta2)
 b = f_b(theta1, theta2)
 
-# Conditional on the parameters, the ten measurements are independent.
 obs ~ iid(Normal(mu = a, sigma = b), lengthof(D))
 
 # Reify the parameter draws as a prior and the observation draw as a conditional model.
-Pi_prior = lawof((theta1 = theta1, theta2 = theta2))
-K_model = kernelof((obs = obs), theta1, theta2) % Forward kernel (observation model)
+Pi_prior = lawof(record(theta1 = theta1, theta2 = theta2))
+K_model = kernelof(record(obs = obs), theta1, theta2)  % Forward kernel (observation model)
 
-# Ten repeated measurements, all scored under the same Normal law.
-D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9] % Observed data
+###
+## Data
 
-# Compare the predicted observations with D, then update both parameter priors.
-L = likelihoodof(K_model, (obs = D))  % Likelihood for the ten measurements
+Ten repeated measurements, all scored under the same Normal law.
+###
+
+D = [1.2, 3.4, 5.1, 2.8, 4.0, 3.7, 5.5, 2.1, 4.3, 3.9]  % Observed data
+
+###
+## Posterior
+
+Compare the predicted observations with `D`, then update both parameter priors.
+###
+
+L = likelihoodof(K_model, record(obs = D))  % Likelihood for the ten measurements
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior for theta1 and theta2
 
-# Compare the likelihood at these two parameter choices.
-theta_default = (theta1 = 0.5, theta2 = 1.0) % Default parameter point
-theta_alt = (theta1 = -1.5, theta2 = fixed(0.8)) % Alternative point with theta2 fixed
+###
+Compare the likelihood at two parameter choices. `Theta` is a finite plotting window, distinct from
+the full prior support.
+###
 
-# A finite plotting window, distinct from the full prior support.
-Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2)) % Likelihood plotting domain
+theta_default = record(theta1 = 0.5, theta2 = 1.0)  % Default parameter point
+theta_alt = record(theta1 = -1.5, theta2 = fixed(0.8))  % Alternative point with theta2 fixed
+Theta = cartprod(theta1 = interval(-3, 3), theta2 = interval(0, 2))  % Likelihood plotting domain

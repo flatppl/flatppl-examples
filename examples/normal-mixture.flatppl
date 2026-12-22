@@ -1,27 +1,35 @@
 %%%
 # Inferring the weights of two Normal components
 
-The component means and scales are known. Each row of `components` supplies
-the `mu` and `sigma` inputs of `Normal`; `ksuperpose` combines the resulting
-distributions with inferred weights. The Dirichlet prior makes the weights
-sum to one, so the mixture needs no explicit normalization.
+The component means and scales are known. Only their relative frequencies are learned.
 %%%
 flatppl_compat = "0.1"
 
-# Known component locations and scales; only their relative frequencies are learned.
-components = table(mu = [-2.0, 2.0], sigma = [0.7, 0.9])
+components = table(mu = [-2.0, 2.0], sigma = [0.7, 0.9])  % Known component locations and scales
 y_data = [-2.8, -2.2, -1.9, -1.4, 0.8, 1.1, 1.6, 1.9, 2.2, 2.6, 3.0, 3.2]
 
-# Dirichlet weights are positive and sum to one.
+###
+## Model
+
+Each row of `components` supplies the `mu` and `sigma` inputs of `Normal`. `ksuperpose` combines the
+resulting distributions with inferred weights. The Dirichlet prior makes the weights positive with
+sum one, so the mixture needs no explicit normalization.
+###
+
 weights ~ Dirichlet([2.0, 2.0])  % Component probabilities
 mixture = ksuperpose(Normal, weights, components)  % Weighted Normal components
 y ~ iid(mixture, lengthof(y_data))  % Repeated mixture observations
 
-Pi_prior = lawof((weights = weights))
-K_model = kernelof((y = y), weights)  % Forward kernel (observation model)
-L = likelihoodof(K_model, (y = y_data))  % Likelihood as a function of weights
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior component probabilities
+Pi_prior = lawof(record(weights = weights))
+K_model = kernelof(record(y = y), weights)  % Forward kernel (observation model)
 
-# Plot the two-weight simplex and start at an equal mixture.
+###
+## Posterior
+
+Plot the two-weight simplex and start at an equal mixture.
+###
+
+L = likelihoodof(K_model, record(y = y_data))  % Likelihood as a function of weights
+Pi_post = bayesupdate(L, Pi_prior)  % Posterior component probabilities
 Pi_post_domain = cartprod(weights = stdsimplex(lengthof(components)))
-Pi_post_input = (weights = [0.5, 0.5])
+Pi_post_input = record(weights = [0.5, 0.5])
