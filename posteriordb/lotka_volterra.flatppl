@@ -1,60 +1,122 @@
 %%%
 # Hudson's Bay hare and lynx populations
 
-PosteriorDB's `hudson_lynx_hare-lotka_volterra`. Hares and lynx follow the
-Lotka–Volterra equations. Annual pelt returns (in thousands) from 1900 to
-1920 have species-specific lognormal measurement errors. The four rates
-retain Stan's Normal densities on the positive half-line.
+How do hares and lynx drive each other's numbers? The two populations follow the Lotka–Volterra
+equations. Annual pelt returns (in thousands) from 1900 to 1920 have species-specific lognormal
+measurement errors.
+
+**Source.** PosteriorDB's `hudson_lynx_hare-lotka_volterra`.
+
+**Try it.** Sample `Pi_post` for the four rates and the initial populations.
 %%%
 flatppl_compat = "0.1"
 ode = load_module("https://raw.githubusercontent.com/flatppl-community/flatppl-numerics-ode/8f9536fcc6724e14912575dc77e2bd95b95d6f3a/main.flatppl")
 
-# The initial pair is observed separately. Subsequent rows contain hare
-# and lynx pelt returns, in that order, at the twenty times ts.
+###
+## Data
+
+The initial pair is observed separately. Subsequent rows contain hare and lynx pelt returns, in that
+order, at the twenty times `ts`.
+###
+
 N = 20
 data = load_data("data/hudson_lynx_hare.json", cartprod(
-    ts = cartpow(reals, N), y_init = cartpow(posreals, 2), y = cartpow(posreals, [N, 2])))
-measurements = table(time = data.ts, hares = data.y[:, 1], lynx = data.y[:, 2])
+    ts = cartpow(reals, N),
+    y_init = cartpow(posreals, 2),
+    y = cartpow(posreals, [N, 2]),
+))
+measurements = table(
+    time = data.ts,
+    hares = data.y[:, 1],
+    lynx = data.y[:, 2],
+)  % Pelt returns in thousands
 
-substeps = 5   % RK4 steps per year
+###
+## Time grid
+
+Row 1 of the solution holds the initial state.
+###
+
+substeps = 5  % RK4 steps per year
 knots = cat([0.0], measurements.time)
 fractions = indicesof(zeros(substeps)) ./ substeps
 subgrid(start, stop) = start .+ (stop - start) .* fractions
 grid = cat([0.0], joinblocks(subgrid.(knots[indicesof(measurements.time)], measurements.time)))
-measurement_rows = 1 .+ substeps .* indicesof(measurements.time)   % Row 1 of the solution holds the initial state
+measurement_rows = 1 .+ substeps .* indicesof(measurements.time)  % Solution rows of the data
 
-theta = elementof(cartpow(posreals, 4))
-z_init ~ iid(LogNormal(log(10), 1), lengthof(data.y_init))   % Latent initial populations
-sigma ~ iid(LogNormal(-1, 1), lengthof(data.y_init))         % Species-specific standard deviations of log pelt returns
+###
+## Priors
+
+The four rates retain Stan's Normal densities on the positive half-line.
+###
+
+theta = elementof(cartpow(posreals, 4))  % Rates of the Lotka–Volterra equations
+z_init ~ iid(LogNormal(log(10), 1), lengthof(data.y_init))  % Latent initial populations
+sigma ~ iid(LogNormal(-1, 1), lengthof(data.y_init))  % SD of log pelt returns by species
 rate_prior = truncate(
     Normal.([1.0, 0.05, 1.0, 0.05], [0.5, 0.05, 0.5, 0.05]),
-    cartpow(posreals, 4))
-Pi_prior = joint(joint(theta = rate_prior), lawof(record(z_init = z_init, sigma = sigma)))
+    cartpow(posreals, 4),
+)
+Pi_prior = joint(
+    joint(theta = rate_prior),
+    lawof(record(z_init = z_init, sigma = sigma)),
+)  % Joint prior
 
 ###
-For hare abundance $H$ and lynx abundance $L$, the equations are
-$\dot H = H(\alpha - \beta L)$ and $\dot L = L(-\gamma + \delta H)$.
-The four entries of theta are $(\alpha, \beta, \gamma, \delta)$ in that
-order. Integrate the log populations to keep both populations positive.
-Dividing each equation by its population gives the rate of change of its log.
+## Population dynamics
+
+For hare abundance $H$ and lynx abundance $L$, the equations are $\dot H = H(\alpha - \beta L)$ and
+$\dot L = L(-\gamma + \delta H)$. The four entries of `theta` are $(\alpha, \beta, \gamma, \delta)$
+in that order.
+
+Integrate the log populations to keep both populations positive. Dividing each equation by its
+population gives the rate of change of its log.
 ###
+
 predator_prey(t, log_z, p) = p.growth .+ p.interaction .* exp.(log_z[[2, 1]])
-trajectory(rates, initial) = rowstack(ode.rk4(predator_prey, log.(initial), grid,
-    record(growth = [rates[1], -rates[3]], interaction = [-rates[2], rates[4]])))
-log_population = trajectory(theta, z_init)
+trajectory(rates, initial) = rowstack(ode.rk4(
+    predator_prey,
+    log.(initial),
+    grid,
+    record(growth = [rates[1], -rates[3]], interaction = [-rates[2], rates[4]]),
+))
+log_population = trajectory(theta, z_init)  % Log hare and lynx populations
 
-# The log populations are the means of the log measurements.
-# The first observed pair anchors the two latent initial populations.
-y_init ~ LogNormal.(log.(z_init), sigma)
-hares ~ LogNormal.(log_population[measurement_rows, 1], sigma[1])
-lynx ~ LogNormal.(log_population[measurement_rows, 2], sigma[2])
+###
+## Model
 
-K_model = kernelof(record(y_init = y_init, hares = hares, lynx = lynx),
-    theta = theta, z_init = z_init, sigma = sigma)
+The log populations are the means of the log measurements. The first observed pair anchors the two
+latent initial populations.
+###
+
+y_init ~ LogNormal.(log.(z_init), sigma)  % Modeled initial pair
+hares ~ LogNormal.(log_population[measurement_rows, 1], sigma[1])  % Modeled hare pelts
+lynx ~ LogNormal.(log_population[measurement_rows, 2], sigma[2])  % Modeled lynx pelts
+
+###
+## Posterior
+###
+
+K_model = kernelof(
+    record(y_init = y_init, hares = hares, lynx = lynx),
+    theta = theta, z_init = z_init, sigma = sigma,
+)
 L = likelihoodof(K_model, record(
-    y_init = data.y_init, hares = measurements.hares, lynx = measurements.lynx))
-Pi_post = bayesupdate(L, Pi_prior)
+    y_init = data.y_init,
+    hares = measurements.hares,
+    lynx = measurements.lynx,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Rates, initial populations and errors
 
-Pi_post_domain = cartprod(theta = cartpow(posreals, 4),
-    z_init = cartpow(posreals, lengthof(data.y_init)), sigma = cartpow(posreals, lengthof(data.y_init)))
-Pi_post_input = record(theta = [0.55, 0.028, 0.8, 0.024], z_init = [30.0, 4.0], sigma = [0.2, 0.25])
+###
+## Sampler setup
+###
+
+Pi_post_domain = cartprod(
+    theta = cartpow(posreals, 4),
+    z_init = cartpow(posreals, lengthof(data.y_init)),
+    sigma = cartpow(posreals, lengthof(data.y_init)),
+)
+Pi_post_input = record(
+    theta = [0.55, 0.028, 0.8, 0.024], z_init = [30.0, 4.0], sigma = [0.2, 0.25],
+)

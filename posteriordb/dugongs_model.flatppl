@@ -1,30 +1,59 @@
 %%%
 # Dugong growth curve
 
-PosteriorDB's `dugongs_data-dugongs_model`. Length approaches an asymptote
-alpha as age x grows, with mean alpha - beta * lambda^x. The precision tau
-has a vague Gamma prior.
+How does the length of a dugong grow with age? Length approaches an asymptote $\alpha$ as age $x$
+grows, with mean $\alpha - \beta\lambda^x$.
+
+**Source.** PosteriorDB's `dugongs_data-dugongs_model`.
+
+**Try it.** Sample `Pi_post` for the asymptotic length and the growth curve.
 %%%
 flatppl_compat = "0.1"
 
-# Each dugong contributes one age x and measured length Y.
+###
+## Data
+
+Each dugong contributes one age `x` and measured length `Y`.
+###
+
 N = 27
 dugongs = table(load_data("data/dugongs_data.json", cartprod(
-    x = cartpow(reals, N), Y = cartpow(reals, N))))
+    x = cartpow(reals, N),
+    Y = cartpow(reals, N),
+)))  % Ages and lengths
 
-alpha ~ Normal(0, 1000)              % Asymptotic length
-beta ~ Normal(0, 1000)               % Gap between the asymptote and the mean at age zero
-lambda ~ Uniform(interval(0.5, 1))   % Fraction of the gap retained per unit of age
-tau ~ Gamma(shape = 0.0001, rate = 0.0001)
+###
+## Priors
 
-# The source uses precision tau. The Normal observation law takes its standard deviation.
-sigma = 1 / sqrt(tau)
-y ~ Normal.(alpha .- beta .* lambda .^ dugongs.x, sigma)
+The precision `tau` has a vague Gamma prior.
+###
+
+alpha ~ Normal(0, 1000)  % Asymptotic length
+beta ~ Normal(0, 1000)  % Gap between the asymptote and the mean at age zero
+lambda ~ Uniform(interval(0.5, 1))  % Fraction of the gap retained per unit of age
+tau ~ Gamma(shape = 0.0001, rate = 0.0001)  % Precision
+
+###
+## Model
+
+The source uses precision `tau`. The Normal observation law takes its standard deviation.
+###
+
+sigma = 1 / sqrt(tau)  % Standard deviation
+y ~ Normal.(alpha .- beta .* lambda .^ dugongs.x, sigma)  % Modeled lengths
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(alpha = alpha, beta = beta, lambda = lambda, tau = tau))
 K_model = kernelof(record(y = y), alpha = alpha, beta = beta, lambda = lambda, tau = tau)
 L = likelihoodof(K_model, record(y = dugongs.Y))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Growth curve and precision
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(alpha = reals, beta = reals, lambda = interval(0.5, 1), tau = posreals)
 Pi_post_input = record(alpha = 2.65, beta = 0.97, lambda = 0.86, tau = 100.0)

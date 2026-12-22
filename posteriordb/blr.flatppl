@@ -1,32 +1,72 @@
 %%%
 # Bayesian linear regression
 
-PosteriorDB's `sblri-blr`. Normal coefficient priors and a half-Normal
-noise prior accompany the supplied design matrix. Normalizing the half-Normal
-adds the constant log(2) to the original Stan target.
+One response depends linearly on five design entries. Normal coefficient priors and a half-Normal
+noise prior accompany the supplied design matrix.
+
+**Source.** PosteriorDB's `sblri-blr`.
+
+**Try it.** Sample `Pi_post` for the five coefficients.
 %%%
 flatppl_compat = "0.1"
 
-# Simulated regression data with one response and five design entries per row.
+###
+## Data
+
+Simulated regression data with one response and five design entries per row.
+###
+
 N = 100
 D = 5
 data = load_data("data/sblri.json", cartprod(
-    X = cartpow(reals, [N, D]), y = cartpow(reals, N)))
+    X = cartpow(reals, [N, D]),
+    y = cartpow(reals, N),
+))
 observations = table(
-    x1 = data.X[:, 1], x2 = data.X[:, 2], x3 = data.X[:, 3],
-    x4 = data.X[:, 4], x5 = data.X[:, 5], y = data.y)
-X = colstack([observations.x1, observations.x2, observations.x3, observations.x4, observations.x5])
+    x1 = data.X[:, 1],
+    x2 = data.X[:, 2],
+    x3 = data.X[:, 3],
+    x4 = data.X[:, 4],
+    x5 = data.X[:, 5],
+    y = data.y,
+)  % Design entries and responses
+X = colstack([
+    observations.x1,
+    observations.x2,
+    observations.x3,
+    observations.x4,
+    observations.x5,
+])  % Design matrix
 
-beta ~ iid(Normal(0, 10), D)   % Coefficients in the column order of X
-sigma ~ normalize(truncate(Normal(0, 10), interval(0, inf)))
+###
+## Priors
 
-# Each row of X supplies a linear mean. All responses share one residual scale.
-y ~ Normal.(X * beta, sigma)
+Normalizing the half-Normal adds the constant $\log 2$ to the original Stan target.
+###
+
+beta ~ iid(Normal(0, 10), D)  % Coefficients in the column order of X
+sigma ~ normalize(truncate(Normal(0, 10), interval(0, inf)))  % Residual scale
+
+###
+## Model
+
+Each row of `X` supplies a linear mean. All responses share one residual scale.
+###
+
+y ~ Normal.(X * beta, sigma)  % Modeled responses
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(beta = beta, sigma = sigma))
 K_model = kernelof(record(y = y), beta = beta, sigma = sigma)
 L = likelihoodof(K_model, record(y = observations.y))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Coefficients and residual scale
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(beta = cartpow(reals, D), sigma = posreals)
 Pi_post_input = record(beta = zeros(D), sigma = 1.0)

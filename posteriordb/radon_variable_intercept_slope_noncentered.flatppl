@@ -1,52 +1,89 @@
 %%%
 # Radon with varying intercepts and slopes
 
-PosteriorDB's `radon_mn-radon_variable_intercept_slope_noncentered`. Log
-radon in 919 Minnesota homes depends on the floor of measurement. Each of
-85 counties has its own intercept and floor slope, in noncentered form.
-The three normalized half-Normal scale priors add 3 log(2) to Stan's target.
+How does home radon vary between counties? Log radon in 919 Minnesota homes depends on the floor of
+measurement. Each of 85 counties has its own intercept and floor slope, in noncentered form.
+
+**Source.** PosteriorDB's `radon_mn-radon_variable_intercept_slope_noncentered`.
+
+**Try it.** Sample `Pi_post` for the population means and the scales between counties.
 %%%
 flatppl_compat = "0.1"
 
-# Each home supplies a log radon measurement, a floor indicator, and an index
-# into the 85 county-specific intercepts and slopes.
+###
+## Data
+
+Each home supplies a log radon measurement, a floor indicator, and an index into the 85
+county-specific intercepts and slopes.
+###
+
 N = 919
 J = 85
 homes = table(load_data("data/radon_mn.json", cartprod(
-    county_idx = cartpow(posintegers, N), floor_measure = cartpow(reals, N),
-    log_radon = cartpow(reals, N))))
+    county_idx = cartpow(posintegers, N),
+    floor_measure = cartpow(reals, N),
+    log_radon = cartpow(reals, N),
+)))  % County, floor and log radon
 
-sigma_y ~ normalize(truncate(Normal(0, 1), interval(0, inf)))   % Within-county residual scale
-sigma_alpha ~ normalize(truncate(Normal(0, 1), interval(0, inf)))
-sigma_beta ~ normalize(truncate(Normal(0, 1), interval(0, inf)))
+###
+## Priors
+
+The three normalized half-Normal scale priors add $3 \log 2$ to Stan's target.
+###
+
+sigma_y ~ normalize(truncate(Normal(0, 1), interval(0, inf)))  % Within-county residual scale
+sigma_alpha ~ normalize(truncate(Normal(0, 1), interval(0, inf)))  % Scale of the intercepts
+sigma_beta ~ normalize(truncate(Normal(0, 1), interval(0, inf)))  % Scale of the slopes
 alpha_raw ~ iid(Normal(0, 1), J)
 beta_raw ~ iid(Normal(0, 1), J)
-mu_alpha ~ Normal(0, 10)
-mu_beta ~ Normal(0, 10)
+mu_alpha ~ Normal(0, 10)  % Population mean intercept
+mu_beta ~ Normal(0, 10)  % Population mean slope
 
-# Shift and scale independent standard Normal draws to get effects in log
-# radon units. The population scales determine how much counties can differ.
+###
+Shift and scale independent standard Normal draws to get effects in log radon units. The population
+scales determine how much counties can differ. County rows keep each intercept beside the slope for
+that same county.
+###
+
 alpha = mu_alpha .+ sigma_alpha .* alpha_raw
 beta = mu_beta .+ sigma_beta .* beta_raw
-# County rows keep each intercept beside the slope for that same county.
-counties = table(intercept = alpha, slope = beta)
+counties = table(intercept = alpha, slope = beta)  % Intercept and slope of each county
 
-# At floor zero a home's mean is its county intercept. Floor one adds the
-# slope for that same county.
-mu = counties.intercept[homes.county_idx] .+ homes.floor_measure .* counties.slope[homes.county_idx]
-y ~ Normal.(mu, sigma_y)
+###
+## Model
 
-Pi_prior = lawof(record(sigma_y = sigma_y, sigma_alpha = sigma_alpha,
-                        sigma_beta = sigma_beta, alpha_raw = alpha_raw,
-                        beta_raw = beta_raw, mu_alpha = mu_alpha, mu_beta = mu_beta))
-K_model = kernelof(record(y = y), sigma_y = sigma_y, sigma_alpha = sigma_alpha,
-                   sigma_beta = sigma_beta, alpha_raw = alpha_raw, beta_raw = beta_raw,
-                   mu_alpha = mu_alpha, mu_beta = mu_beta)
+At floor zero a home's mean is its county intercept. Floor one adds the slope for that same county.
+###
+
+mu = counties.intercept[homes.county_idx] .+
+    homes.floor_measure .* counties.slope[homes.county_idx]  % Mean log radon of each home
+y ~ Normal.(mu, sigma_y)  % Modeled log radon
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    sigma_y = sigma_y, sigma_alpha = sigma_alpha, sigma_beta = sigma_beta,
+    alpha_raw = alpha_raw, beta_raw = beta_raw, mu_alpha = mu_alpha, mu_beta = mu_beta,
+))
+K_model = kernelof(
+    record(y = y),
+    sigma_y = sigma_y, sigma_alpha = sigma_alpha, sigma_beta = sigma_beta,
+    alpha_raw = alpha_raw, beta_raw = beta_raw, mu_alpha = mu_alpha, mu_beta = mu_beta,
+)
 L = likelihoodof(K_model, record(y = homes.log_radon))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % County effects, means and scales
 
-Pi_post_domain = cartprod(sigma_y = posreals, sigma_alpha = posreals,
-                          sigma_beta = posreals, alpha_raw = cartpow(reals, J),
-                          beta_raw = cartpow(reals, J), mu_alpha = reals, mu_beta = reals)
-Pi_post_input = record(sigma_y = 0.75, sigma_alpha = 0.3, sigma_beta = 0.3,
-                       alpha_raw = zeros(J), beta_raw = zeros(J), mu_alpha = 1.5, mu_beta = -0.65)
+###
+## Sampler setup
+###
+
+Pi_post_domain = cartprod(
+    sigma_y = posreals, sigma_alpha = posreals, sigma_beta = posreals,
+    alpha_raw = cartpow(reals, J), beta_raw = cartpow(reals, J), mu_alpha = reals, mu_beta = reals,
+)
+Pi_post_input = record(
+    sigma_y = 0.75, sigma_alpha = 0.3, sigma_beta = 0.3,
+    alpha_raw = zeros(J), beta_raw = zeros(J), mu_alpha = 1.5, mu_beta = -0.65,
+)

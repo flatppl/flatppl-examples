@@ -1,39 +1,75 @@
 %%%
 # Poisson regression for peregrine counts with year effects
 
-PosteriorDB's `GLMM_Poisson_data-GLMM_Poisson_model`. Normal year effects
-augment a cubic trend. This retains the original priors and coefficient bounds.
+How do peregrine counts change over 40 years? Normal year effects augment a cubic trend in the log
+rate.
+
+**Source.** PosteriorDB's `GLMM_Poisson_data-GLMM_Poisson_model`.
+
+**Try it.** Sample `Pi_post` for the four coefficients of the trend and the year effects.
 %%%
 flatppl_compat = "0.1"
 
-# Simulated peregrine counts from the French Jura. The year values are centered and scaled.
+###
+## Data
+
+Simulated peregrine counts from the French Jura. The year values are centered and scaled.
+###
+
 N = 40
 years = table(load_data("data/GLMM_Poisson_data.json", cartprod(
-    C = cartpow(nonnegintegers, N), year = cartpow(reals, N))))
+    C = cartpow(nonnegintegers, N),
+    year = cartpow(reals, N),
+)))  % Annual counts
 
-alpha ~ Uniform(interval(-20, 20))   % Cubic trend's log rate at standardized year zero
-beta1 ~ Uniform(interval(-10, 10))
-beta2 ~ Uniform(interval(-10, 10))
-beta3 ~ Uniform(interval(-10, 10))
-sigma ~ Uniform(interval(0, 5))      % Between-year standard deviation on the log scale
-eps ~ iid(Normal(0, sigma), N)
+###
+## Priors
 
-# The cubic describes the long-term trend. Each year has its own departure
-# from that trend, so exp(eps[i]) multiplies that year's expected count.
+This model retains the original priors and coefficient bounds.
+###
+
+alpha ~ Uniform(interval(-20, 20))  % Trend's log rate at standardized year zero
+beta1 ~ Uniform(interval(-10, 10))  % Linear coefficient
+beta2 ~ Uniform(interval(-10, 10))  % Quadratic coefficient
+beta3 ~ Uniform(interval(-10, 10))  % Cubic coefficient
+sigma ~ Uniform(interval(0, 5))  % Between-year SD on the log scale
+eps ~ iid(Normal(0, sigma), N)  % Year effects
+
+###
+## Model
+
+The cubic describes the long-term trend. Each year has its own departure from that trend, so
+`exp(eps[i])` multiplies that year's expected count.
+###
+
 eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2 .+
-      beta3 .* years.year.^3 .+ eps
-lambda = exp.(eta)
-y ~ Poisson.(lambda)
+    beta3 .* years.year.^3 .+ eps  % Log rate
+lambda = exp.(eta)  % Expected count in each year
+y ~ Poisson.(lambda)  % Modeled counts
 
-Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2,
-                        beta3 = beta3, eps = eps, sigma = sigma))
-K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2,
-                  beta3 = beta3, eps = eps, sigma = sigma)
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = beta3, eps = eps, sigma = sigma,
+))
+K_model = kernelof(
+    record(y = y),
+    alpha = alpha, beta1 = beta1, beta2 = beta2, beta3 = beta3, eps = eps, sigma = sigma,
+)
 L = likelihoodof(K_model, record(y = years.C))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Trend and year effects
 
-Pi_post_domain = cartprod(alpha = interval(-20, 20), beta1 = interval(-10, 10),
-                          beta2 = interval(-10, 10), beta3 = interval(-10, 10),
-                          eps = cartpow(reals, N), sigma = interval(0, 5))
-Pi_post_input = record(alpha = 1.0, beta1 = 0.0, beta2 = 0.0,
-                       beta3 = 0.0, eps = zeros(N), sigma = 1.0)
+###
+## Sampler setup
+###
+
+Pi_post_domain = cartprod(
+    alpha = interval(-20, 20), beta1 = interval(-10, 10),
+    beta2 = interval(-10, 10), beta3 = interval(-10, 10),
+    eps = cartpow(reals, N), sigma = interval(0, 5),
+)
+Pi_post_input = record(
+    alpha = 1.0, beta1 = 0.0, beta2 = 0.0, beta3 = 0.0, eps = zeros(N), sigma = 1.0,
+)

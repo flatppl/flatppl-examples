@@ -1,46 +1,77 @@
 %%%
 # Capture-recapture with unobserved animals
 
-PosteriorDB's `M0_data-M0_model`. Three visits inform the probability of
-detecting an animal and the fraction of potential animals that belong to
-the population. A separate mixture for each animal sums over membership.
+How many animals live in the population, including those never seen? Three visits inform the
+probability of detecting an animal and the fraction of potential animals that belong to the
+population.
+
+**Source.** PosteriorDB's `M0_data-M0_model`.
+
+**Try it.** Sample `Pi_post` for the two probabilities and `population` for the population size `N`.
 %%%
 flatppl_compat = "0.1"
 
-# The capture matrix contains 87 animals seen at least once and 150 all-zero
-# rows added to allow for animals that were never seen.
+###
+## Data
+
+The capture matrix contains 87 animals seen at least once and 150 all-zero rows added to allow for
+animals that were never seen. Capture probability is constant across visits, so only the row total
+is needed.
+###
+
 M = 237
 T = 3
 data = load_data("data/M0_data.json", cartprod(y = cartpow(nonnegintegers, [M, T])))
+capture_totals = aggregate(sum, [.i], data.y[.i, .j])  % Captures of each potential animal
 
-# Capture probability is constant across visits, so only the row total is needed.
-capture_totals = aggregate(sum, [.i], data.y[.i, .j])
+###
+## Priors
+###
 
-omega ~ Uniform(unitinterval)   % Probability that a potential animal is present
-p ~ Uniform(unitinterval)       % Capture probability per visit for a present animal
+omega ~ Uniform(unitinterval)  % Probability that a potential animal is present
+p ~ Uniform(unitinterval)  % Capture probability per visit if present
 
-# A positive total establishes presence. A zero can come from either an
-# absent animal or a present animal missed on all three visits.
+###
+## Model
+
+A separate mixture for each animal sums over membership. A positive total establishes presence. A
+zero can come from either an absent animal or a present animal missed on all three visits.
+###
+
 capture_total = normalize(superpose(
     weighted(omega, Binomial(T, p)),
-    weighted(1 - omega, Dirac(0))))
-y ~ iid(capture_total, M)
+    weighted(1 - omega, Dirac(0)),
+))  % Present or absent animal
+y ~ iid(capture_total, M)  % Modeled capture totals
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(omega = omega, p = p))
 K_model = kernelof(record(y = y), omega = omega, p = p)
 L = likelihoodof(K_model, record(y = capture_totals))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Membership and capture probabilities
 
-# Membership among animals that escaped every visit.
-miss = (1 - p)^T
-omega_nd = omega * miss / (omega * miss + (1 - omega))
-detected = sum(ifelse.(capture_totals .> 0, 1, 0))
-expected_N = detected + (M - detected) * omega_nd
+###
+## Population size
 
-unseen ~ Binomial(M - detected, omega_nd)
-N = detected + unseen
-K_population = kernelof((N = N), omega, p)
-population = kchain(Pi_post, K_population)
+Compute the membership probability among animals that escaped every visit.
+###
+
+miss = (1 - p)^T  % Probability that a present animal escapes
+omega_nd = omega * miss / (omega * miss + (1 - omega))  % Membership if never detected
+detected = sum(ifelse.(capture_totals .> 0, 1, 0))  % Animals seen at least once
+expected_N = detected + (M - detected) * omega_nd  % Expected population size
+
+unseen ~ Binomial(M - detected, omega_nd)  % Present animals never seen
+N = detected + unseen  % Population size
+K_population = kernelof(record(N = N), omega, p)
+population = kchain(Pi_post, K_population)  % Posterior population size
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(omega = unitinterval, p = unitinterval)
 Pi_post_input = record(omega = 0.5, p = 0.5)

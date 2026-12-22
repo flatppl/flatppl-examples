@@ -1,43 +1,79 @@
 %%%
 # Capture-recapture with occasion effects
 
-PosteriorDB's `Mt_data-Mt_model`. An augmented list contains animals that
-may or may not belong to the population. Present animals can be captured
+How many animals live in the population when some occasions catch more than others? An augmented
+list contains animals that may or may not belong to the population. Present animals can be captured
 with a different probability on each of three occasions.
+
+**Source.** PosteriorDB's `Mt_data-Mt_model`.
+
+**Try it.** Sample `Pi_post` for the capture probabilities and `population` for the population size
+`N`.
 %%%
 flatppl_compat = "0.1"
+
+###
+## Data
+###
 
 M = 237
 T = 3
 data = load_data("data/Mt_data.json", cartprod(y = cartpow(nonnegintegers, [M, T])))
 history(i) = data.y[i, :]
-histories = history.(indicesof(zeros(M)))
+histories = history.(indicesof(zeros(M)))  % Capture history of each potential animal
 
-omega ~ Uniform(unitinterval)             % Probability of belonging to the population
-p ~ iid(Uniform(unitinterval), T)         % Capture probability on each occasion if present
+###
+## Priors
+###
 
-# An all-zero history could come from a present animal that evaded every
-# capture or from an absent animal. A Binomial with one trial describes
-# the integer capture indicator on each occasion.
+omega ~ Uniform(unitinterval)  % Probability of belonging to the population
+p ~ iid(Uniform(unitinterval), T)  % Capture probability by occasion if present
+
+###
+## Model
+
+An all-zero history could come from a present animal that evaded every capture or from an absent
+animal. A Binomial with one trial describes the integer capture indicator on each occasion.
+###
+
 capture_history = normalize(superpose(
-    weighted(omega, Binomial.(1, p)), weighted(1 - omega, Dirac(fill(0, T)))))
-y ~ iid(capture_history, M)
+    weighted(omega, Binomial.(1, p)),
+    weighted(1 - omega, Dirac(fill(0, T))),
+))  % Present or absent animal
+y ~ iid(capture_history, M)  % Modeled capture histories
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(omega = omega, p = p))
 K_model = kernelof(record(y = y), omega = omega, p = p)
 L = likelihoodof(K_model, record(y = histories))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Membership and capture probabilities
 
-# Membership among animals that escaped every visit.
-miss = prod(1 .- p)
-omega_nd = omega * miss / (omega * miss + (1 - omega))
-detected = sum(ifelse.(aggregate(sum, [.i], data.y[.i, .j]) .> 0, 1, 0))
-expected_N = detected + (M - detected) * omega_nd
+###
+## Population size
 
-unseen ~ Binomial(M - detected, omega_nd)
-N = detected + unseen
-K_population = kernelof((N = N), omega, p)
-population = kchain(Pi_post, K_population)
+Compute the membership probability among animals that escaped every visit.
+###
+
+miss = prod(1 .- p)  % Probability that a present animal escapes
+omega_nd = omega * miss / (omega * miss + (1 - omega))  % Membership if never detected
+detected = sum(ifelse.(
+    aggregate(sum, [.i], data.y[.i, .j]) .> 0,
+    1,
+    0,
+))  % Animals seen at least once
+expected_N = detected + (M - detected) * omega_nd  % Expected population size
+
+unseen ~ Binomial(M - detected, omega_nd)  % Present animals never seen
+N = detected + unseen  % Population size
+K_population = kernelof(record(N = N), omega, p)
+population = kchain(Pi_post, K_population)  % Posterior population size
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(omega = unitinterval, p = cartpow(unitinterval, T))
 Pi_post_input = record(omega = 0.401, p = [0.129, 0.6, 0.602])

@@ -1,26 +1,54 @@
 %%%
 # Watching Sesame Street
 
-PosteriorDB's `sesame_data-sesame_one_pred_a`. Whether a child watched the
-programme is regressed linearly on whether the child was encouraged to
-watch. The slope is the difference
-in mean viewing between the two groups under this Normal model.
-The coefficients and the residual scale have flat priors.
+Does encouragement lead children to watch the programme? Whether a child watched is regressed
+linearly on whether the child was encouraged to watch. The slope is the difference in mean viewing
+between the two groups under this Normal model.
+
+**Source.** PosteriorDB's `sesame_data-sesame_one_pred_a`.
+
+**Try it.** Sample `Pi_post` for the intercept and the slope.
 %%%
 flatppl_compat = "0.1"
 
+###
+## Data
+###
+
 N = 240
 observations = table(load_data("data/sesame_data.json", cartprod(
-    encouraged = cartpow(reals, N), watched = cartpow(reals, N))))
-X = colstack([ones(lengthof(observations)), observations.encouraged])
+    encouraged = cartpow(reals, N),
+    watched = cartpow(reals, N),
+)))  % Encouragement and viewing
+X = colstack([ones(lengthof(observations)), observations.encouraged])  % Design matrix
 
-beta = elementof(cartpow(reals, 2))
-sigma = elementof(posreals)
-y ~ Normal.(X * beta, sigma)
+###
+## Priors
+
+The coefficients and the residual scale have flat priors.
+###
+
+beta = elementof(cartpow(reals, 2))  % Intercept and slope
+sigma = elementof(posreals)  % Residual scale
+
+###
+## Model
+###
+
+y ~ Normal.(X * beta, sigma)  % Modeled viewing
+
+###
+## Posterior
+###
 
 Pi_prior = Lebesgue(cartprod(beta = cartpow(reals, 2), sigma = posreals))
 K_model = kernelof(record(y = y), beta = beta, sigma = sigma)
 L = likelihoodof(K_model, record(y = observations.watched))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Coefficients and residual scale
+
+###
+## Sampler setup
+###
+
 Pi_post_domain = cartprod(beta = cartpow(reals, 2), sigma = posreals)
 Pi_post_input = record(beta = [0.545, 0.362], sigma = 0.381)

@@ -1,48 +1,83 @@
 %%%
 # Capture-recapture with a response to the previous capture
 
-PosteriorDB's `Mb_data-Mb_model`. A capture can change an animal's
-probability of being caught on the next visit. The comparison between p
-and c measures that behavioral response.
+Does a capture change how likely an animal is to be caught again? A capture can change an animal's
+probability of being caught on the next visit. The comparison between `p` and `c` measures that
+behavioral response.
+
+**Source.** PosteriorDB's `Mb_data-Mb_model`.
+
+**Try it.** Sample `Pi_post` to compare `p` with `c`, and `population` for the population size `N`.
 %%%
 flatppl_compat = "0.1"
 
-# Each row records one potential animal's five visits in time order.
+###
+## Data
+
+Each row records one potential animal's five visits in time order.
+###
+
 M = 318
 T = 5
 data = load_data("data/Mb_data.json", cartprod(y = cartpow(nonnegintegers, [M, T])))
 history(i) = data.y[i, :]
-histories = history.(indicesof(zeros(M)))
+histories = history.(indicesof(zeros(M)))  % Capture history of each potential animal
 
-omega ~ Uniform(unitinterval)   % Population membership probability
-p ~ Uniform(unitinterval)       % Capture probability after a miss
-c ~ Uniform(unitinterval)       % Capture probability after a capture
+###
+## Priors
+###
 
-# The chain starts at zero so the first visit uses p.
+omega ~ Uniform(unitinterval)  % Population membership probability
+p ~ Uniform(unitinterval)  % Capture probability after a miss
+c ~ Uniform(unitinterval)  % Capture probability after a capture
+
+###
+## Model
+
+The chain starts at zero so the first visit uses `p`. Choose membership once for the entire history.
+An absent animal contributes a row of zeros, while a present one can also go undetected on every
+visit.
+###
+
 capture_step(previous, q) = Bernoulli(ifelse(previous == 1, q.c, q.p))
-
-# Choose membership once for the entire history. An absent animal contributes
-# a row of zeros, while a present one can also go undetected on every visit.
 capture_history = normalize(superpose(
-    weighted(omega, markovchain(capture_step, 0, T, (p = p, c = c))),
-    weighted(1 - omega, Dirac(fill(0, T)))))
-y ~ iid(capture_history, M)
+    weighted(omega, markovchain(capture_step, 0, T, record(p = p, c = c))),
+    weighted(1 - omega, Dirac(fill(0, T))),
+))  % Present or absent animal
+y ~ iid(capture_history, M)  % Modeled capture histories
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(omega = omega, p = p, c = c))
 K_model = kernelof(record(y = y), omega = omega, p = p, c = c)
 L = likelihoodof(K_model, record(y = histories))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Membership and capture probabilities
 
-# Membership among animals that escaped every visit.
-miss = (1 - p)^T
-omega_nd = omega * miss / (omega * miss + (1 - omega))
-detected = sum(ifelse.(aggregate(sum, [.i], data.y[.i, .j]) .> 0, 1, 0))
-expected_N = detected + (M - detected) * omega_nd
+###
+## Population size
 
-unseen ~ Binomial(M - detected, omega_nd)
-N = detected + unseen
-K_population = kernelof((N = N), omega, p, c)
-population = kchain(Pi_post, K_population)
+Compute the membership probability among animals that escaped every visit.
+###
+
+miss = (1 - p)^T  % Probability that a present animal escapes
+omega_nd = omega * miss / (omega * miss + (1 - omega))  % Membership if never detected
+detected = sum(ifelse.(
+    aggregate(sum, [.i], data.y[.i, .j]) .> 0,
+    1,
+    0,
+))  % Animals seen at least once
+expected_N = detected + (M - detected) * omega_nd  % Expected population size
+
+unseen ~ Binomial(M - detected, omega_nd)  % Present animals never seen
+N = detected + unseen  % Population size
+K_population = kernelof(record(N = N), omega, p, c)
+population = kchain(Pi_post, K_population)  % Posterior population size
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(omega = unitinterval, p = unitinterval, c = unitinterval)
 Pi_post_input = record(omega = 0.5, p = 0.5, c = 0.5)

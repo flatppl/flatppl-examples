@@ -1,31 +1,61 @@
 %%%
 # Skeletal maturity from graded bone indicators
 
-PosteriorDB's `bones_data-bones_model`, the OpenBUGS Bones example. 13
-children have a skeletal age theta with a Normal(0, 36) prior. Indicator j
-has ncat[j] ordered grades, and a grade above k has probability
-invlogit(delta[j] * (theta - gamma[j, k])), so grade k has the difference of
-two neighbouring cumulative probabilities. A grade of -1 is missing and
-contributes nothing. The likelihood uses the 422 observed grades.
+How mature is each child's skeleton? Each of 13 children has a skeletal age `theta`, observed
+through 34 graded bone indicators. The likelihood uses the 422 observed grades.
+
+**Source.** PosteriorDB's `bones_data-bones_model`, the OpenBUGS Bones example.
+
+**Try it.** Sample `Pi_post` for the skeletal age of each child.
 %%%
 flatppl_compat = "0.1"
+
+###
+## Data
+
+Flatten the child-by-indicator grid so each row is one grade. Indicator $j$ has `ncat[j]` ordered
+grades. A grade of -1 is missing and contributes nothing.
+###
 
 nChild = 13
 nInd = 34
 data = load_data("data/bones_data.json", cartprod(
-    nChild = posintegers, nInd = posintegers, ncat = cartpow(posintegers, nInd),
-    gamma = cartpow(reals, [nInd, 4]), delta = cartpow(reals, nInd), grade = cartpow(integers, [nChild, nInd])))
-% Flatten the child-by-indicator grid so each row is one grade.
+    nChild = posintegers,
+    nInd = posintegers,
+    ncat = cartpow(posintegers, nInd),
+    gamma = cartpow(reals, [nInd, 4]),
+    delta = cartpow(reals, nInd),
+    grade = cartpow(integers, [nChild, nInd]),
+))
 child_of(c) = div(c - 1, nInd) + 1
 item_of(c) = mod(c - 1, nInd) + 1
 grade_at(c) = data.grade[child_of(c), item_of(c)]
 cells = indicesof(zeros(nChild * nInd))
-observations = table(child = child_of.(cells), indicator = item_of.(cells), grade = grade_at.(cells))
+observations = table(
+    child = child_of.(cells),
+    indicator = item_of.(cells),
+    grade = grade_at.(cells),
+)  % One grade per child and indicator
 
-theta ~ iid(Normal(0, 36), nChild)
+###
+## Priors
 
-# Pad each indicator to five grades. Missing grades use a unit mass on category 1.
-n = ifelse.(observations.grade .== -1, 1, data.ncat[observations.indicator])
+Each skeletal age has a $\mathrm{Normal}(0, 36)$ prior.
+###
+
+theta ~ iid(Normal(0, 36), nChild)  % Skeletal ages
+
+###
+## Grade probabilities
+
+A grade above $k$ has probability `invlogit(delta[j] * (theta - gamma[j, k]))`, so grade $k$ has the
+difference of two neighbouring cumulative probabilities. Factor this difference of two logistic
+probabilities to avoid cancellation.
+
+Pad each indicator to five grades. Missing grades use a unit mass on category 1.
+###
+
+n = ifelse.(observations.grade .== -1, 1, data.ncat[observations.indicator])  % Grades per row
 t = theta[observations.child]
 d = data.delta[observations.indicator]
 g1 = data.gamma[observations.indicator, 1]
@@ -33,21 +63,40 @@ g2 = data.gamma[observations.indicator, 2]
 g3 = data.gamma[observations.indicator, 3]
 g4 = data.gamma[observations.indicator, 4]
 
-% Factor the difference of two logistic probabilities to avoid cancellation.
-interior(t, d, lo, hi) = invlogit(d * (t - lo)) * invlogit(d * (hi - t)) * (-expm1(d * (lo - hi)))
-cell(t, d, lo, hi, k, n) = ifelse(k < n, interior(t, d, lo, hi),
-    ifelse(k == n, invlogit(d * (t - lo)), 0.0))
+interior(t, d, lo, hi) =
+    invlogit(d * (t - lo)) * invlogit(d * (hi - t)) * (-expm1(d * (lo - hi)))
+cell(t, d, lo, hi, k, n) = ifelse(
+    k < n,
+    interior(t, d, lo, hi),
+    ifelse(k == n, invlogit(d * (t - lo)), 0.0),
+)
 p1 = ifelse.(n .== 1, 1.0, invlogit.(d .* (g1 .- t)))
 p2 = cell.(t, d, g1, g2, 2, n)
 p3 = cell.(t, d, g2, g3, 3, n)
 p4 = cell.(t, d, g3, g4, 4, n)
 p5 = ifelse.(n .== 5, invlogit.(d .* (t .- g4)), 0.0)
+
+###
+## Model
+###
+
 grade_law(a, b, c, d, e) = Categorical([a, b, c, d, e])
-grade ~ grade_law.(p1, p2, p3, p4, p5)
+grade ~ grade_law.(p1, p2, p3, p4, p5)  % Modeled grades
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(theta = theta))
 K_model = kernelof(grade, theta)
 L = likelihoodof(K_model, max.(1, observations.grade))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Skeletal ages
+
+###
+## Sampler setup
+###
+
 Pi_post_domain = cartprod(theta = cartpow(reals, 13))
-Pi_post_input = record(theta = [0.229, 1.57, 1.88, 3.33, 5.21, 6.37, 6.55, 10.3, 7.91, 11.1, 10.9, 16.1, 17.0])
+Pi_post_input = record(
+    theta = [0.229, 1.57, 1.88, 3.33, 5.21, 6.37, 6.55, 10.3, 7.91, 11.1, 10.9, 16.1, 17.0],
+)
