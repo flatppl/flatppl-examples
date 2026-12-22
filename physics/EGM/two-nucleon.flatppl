@@ -26,7 +26,9 @@ Our fit includes 250 MeV. Compare `a_np_fm` with
 
 **Try it.** Select `table2` to see the four predictions before fitting. Then select `Pi_post`,
 choose **NUTS**, set **Adaptive diagonal** and target acceptance **0.99**, and click **Sample**. In
-**Table**, select the four phases and `a_np_fm` under **Generated**. %%% flatppl_compat = "0.1"
+**Table**, select the four phases and `a_np_fm` under **Generated**.
+%%%
+flatppl_compat = "0.1"
 
 ###
 ## Data
