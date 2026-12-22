@@ -1,6 +1,9 @@
 %%%
 # Top-quark production at DØ
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 How often did the Tevatron produce top-quark pairs? Seven standard-selection channels together
 contain 17 events. The fit combines them at a fixed top mass of 200 GeV/$c^2$.
 
@@ -11,9 +14,6 @@ contain 17 events. The fit combines them at a fixed top mass of 200 GeV/$c^2$.
 | Top-pair cross section, `cross_section_pb` | $6.3\pm2.2$ pb | Text following Table II |
 
 **Try it.** Sample `Pi_post` with NUTS and read `cross_section_pb` in **Table**.
-
-*Preliminary. This example primarily tests FlatPPL’s capabilities. It does not aim to reproduce the
-full depth of the experimental analysis.*
 %%%
 flatppl_compat = "0.1"
 

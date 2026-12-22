@@ -48,11 +48,11 @@ Each model reads as a short document in the playground notebook and as clean sou
 **Header.** Open with a `%%%` block:
 
 1. A `#` title.
-2. One short paragraph with the question and the idea of the model.
-3. `**Paper.**` or `**Source.**` with a linked reference.
-4. A table of published values to compare with, if there are any.
-5. `**Try it.**` with what to select and what to look at.
-6. The *Preliminary* notice in italics, if it applies.
+2. The `**Preliminary.**` notice, if it applies. Keep it directly under the title.
+3. One short paragraph with the question and the idea of the model.
+4. `**Paper.**` or `**Source.**` with a linked reference.
+5. A table of published values to compare with, if there are any.
+6. `**Try it.**` with what to select and what to look at.
 
 Put derivations, assumptions and data provenance in the section that uses them.
 

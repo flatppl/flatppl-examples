@@ -1,6 +1,9 @@
 %%%
 # Two-nucleon scattering at fourth order
 
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
 When a neutron scatters from a proton, the nuclear force shifts the phase of the outgoing wave. In
 the spin-singlet S wave ($^1S_0$), the shift falls from about 41° at 50 MeV to 2° at 250 MeV. Can one
 set of contact coefficients describe the phase shifts and mixing angles across all nine energies?
@@ -23,9 +26,6 @@ Our fit includes 250 MeV. Compare `a_np_fm` with
 **Try it.** Select `table2` to see the four predictions before fitting. Then select `Pi_post`, choose
 **NUTS**, set **Adaptive diagonal** and target acceptance **0.99**, and click **Sample**. In
 **Table**, select the four phases and `a_np_fm` under **Generated**.
-
-*Preliminary. This example primarily tests FlatPPL’s capabilities. It does not aim to reproduce the
-full depth of the experimental analysis.*
 %%%
 flatppl_compat = "0.1"
 
