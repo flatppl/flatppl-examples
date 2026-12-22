@@ -1,0 +1,177 @@
+%%%
+# How much background survives the Polaris pixel cuts?
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+COBRA ran an 11 × 11 pixel CdZnTe detector underground at Gran Sasso.
+A candidate ¹¹⁶Cd decay should deposit its energy in a small cluster. Reject
+events spanning more than two pixels or two disconnected pixels. Then veto
+clusters touching the crystal boundary, where surface contamination was suspected.
+
+**Source.** Oliver Schulz (2011), TU Dortmund,
+[Exploration of new Data Acquisition and Background Reduction Techniques for the COBRA Experiment](https://doi.org/10.17877/DE290R-2913),
+[Chapter 3, pp. 31–38](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=31).
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Exposure | 4.32 kg days | p. 32, Fig. 3.10 |
+| Simulated decays with one or two hits, all / full energy | 72% / 67% | p. 37 |
+| Simulated full-energy efficiency after cuts | 29% | p. 37, Figs. 3.8–3.9 |
+| Observed events within two FWHMs around 2.8 MeV | 0 | p. 37, Fig. 3.10 |
+| 95% Feldman–Cousins upper limit, zero background | 3.2 counts | p. 37 |
+| Corresponding rate | 4 counts/(keV kg year) | p. 37 |
+
+**Try it.** Sample `Pi_post` with NUTS. Under **Generated**, compare
+`uncut_rate`, `clustered_rate` and `selected_rate`. Change `half_width_kev`
+from 30 to 60 and compare the 95th percentile of `selected_rate`.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Recover three nested event samples
+
+[Figure 3.10](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=38)
+shows all events and compact clusters from 0 to 4000 keV in 10 keV bins.
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
+reads the logarithmic heights at the centers of the error bars. One event gives
+$1/(10 \times 4.32)$ counts/(keV kg day). Large low-energy counts are approximate.
+
+The inset adds the fiducial sample in 1 keV bins. Its clustered trace clips
+above five counts, so take clustered counts from the main panel. Fit the full
+overlap, 2600–3000 keV, where the main heights lie within 0.04 event of whole
+counts. From 2640 to 3000 keV the inset and main clustered counts agree in
+every 10 keV bin. The three totals are 4473, 145 and 95. The final occupied fiducial bin
+is 2739–2740 keV. Figure 3.5 shows overlapping single-pixel data from the same run.
+###
+
+data = load_data("polaris.json", cartprod(
+    uncut = cartpow(nonnegintegers, 400),
+    clustered = cartpow(nonnegintegers, 400),
+    fiducial = cartpow(nonnegintegers, 400),
+))
+exposure_kg_year = 4.32 / 365.25
+main_kev = 10 .* (indicesof(data.uncut) .- 1)
+inset_kev = 2600 .+ (indicesof(data.fiducial) .- 1)
+
+###
+## 2. Choose a search window
+
+Schulz gives the width in units of full width at half maximum (FWHM), without
+bin edges or a measured width at 2800 keV. Take the 2% resolution on p. 33
+as FWHM at 662 keV. If counting fluctuations dominate, the FWHM grows as
+$\sqrt{E}$, giving 27.2 keV at 2800 keV. Constant fractional resolution gives
+56 keV. Round each half-width out to a complete 10 keV bin. These are scenarios
+for the missing calibration. Figure 3.7 measures single pixels only.
+
+Split the data into four bands. Start with the 2600–2700 keV region containing
+the ²⁰⁸Tl peak, then the lower sideband, the search window and the upper sideband. Count events
+from each lower edge up to the next edge, excluding that upper endpoint.
+###
+
+half_width_kev = 30  % Use 30 or 60 keV
+lower_kev = 2800 - half_width_kev
+upper_kev = 2800 + half_width_kev
+window_kev = upper_kev - lower_kev
+
+total(n, e, lo, hi) = sum(ifelse.((e .>= lo) .&& (e .< hi), n, 0))
+bands(n, e) = [
+    total(n, e, 2600, 2700),
+    total(n, e, 2700, lower_kev),
+    total(n, e, lower_kev, upper_kev),
+    total(n, e, upper_kev, 3000),
+]
+uncut = bands(data.uncut, main_kev)
+clustered = bands(data.clustered, main_kev)
+selected = bands(data.fiducial, inset_kev)
+
+###
+## 3. Count each event once
+
+At 2770–2830 keV the two cuts reduce 367 events to four and then zero.
+At 2740–2860 keV the sequence is 725, four and zero. Split each band into
+three disjoint Poisson counts. Events either fail clustering, fail the boundary
+veto after clustering, or pass both cuts. Each mean describes the whole band.
+This lets the background composition change with energy without extrapolating
+the nearby gamma peak into the search window.
+
+Use independent exponential priors with mean 10,000 events, broad on the
+scale of these bands. For a count $n$, the posterior for its Poisson mean follows
+a Gamma distribution with shape $n+1$ and rate $1+10^{-4}$.
+###
+
+failed_cluster = uncut .- clustered
+failed_veto = clustered .- selected
+prior_rate = 0.0001
+mu_other ~ iid(Exponential(prior_rate), 4)
+mu_boundary ~ iid(Exponential(prior_rate), 4)
+mu_inner ~ iid(Exponential(prior_rate), 4)
+
+other ~ Poisson.(mu_other)
+boundary ~ Poisson.(mu_boundary)
+inner ~ Poisson.(mu_inner)
+
+Pi_prior = lawof(record(mu_other = mu_other, mu_boundary = mu_boundary, mu_inner = mu_inner))
+K_model = kernelof(record(other = other, boundary = boundary, inner = inner),
+    mu_other, mu_boundary, mu_inner)
+L = likelihoodof(K_model, record(other = failed_cluster, boundary = failed_veto, inner = selected))
+Pi_post = bayesupdate(L, Pi_prior)
+means = cartpow(nonnegreals, 4)
+Pi_post_domain = cartprod(mu_other = means, mu_boundary = means, mu_inner = means)
+Pi_post_input = record(mu_other = failed_cluster .+ 1.0, mu_boundary = failed_veto .+ 1.0,
+    mu_inner = selected .+ 1.0)
+
+###
+## 4. Compare the observed rates
+
+Normalize to the entire detector exposure, including the vetoed volume.
+Interpret all events as background to estimate background survival. The 29%
+full-energy signal efficiency comes from a separate Monte Carlo simulation.
+It includes containment and both cuts. Multiplying the other two simulated
+fractions would mix different denominators. None of these fractions enters
+the experimental likelihood.
+
+As a check, the three independent Gamma posteriors have the same rate.
+The fraction surviving both cuts in the default window therefore follows
+a Beta(1, 369) distribution. Its 95th percentile is 0.81%.
+###
+
+rate(n) = n / (window_kev * exposure_kg_year)
+uncut_rate = rate(mu_other[3] + mu_boundary[3] + mu_inner[3])  % All events per keV kg year
+clustered_rate = rate(mu_boundary[3] + mu_inner[3])  % Compact clusters per keV kg year
+selected_rate = rate(mu_inner[3])  % Inner clusters per keV kg year
+survival_pct = 100.0 * selected_rate / uncut_rate  % Percentage surviving both cuts
+cluster_survival_pct = 100.0 * clustered_rate / uncut_rate  % Percentage surviving clustering
+
+###
+## 5. Check the upper limits
+
+With zero survivors the posterior for their expected number is exponential.
+Attributing all survivors to signal gives the same bound on selected signal
+counts under the zero-background assumption. Its 95th percentile is 2.995
+counts, or 4.22 counts/(keV kg year) for 60 keV and 2.11 for 120 keV.
+
+For comparison, the [Feldman–Cousins construction](https://arxiv.org/abs/physics/9711021)
+below assumes zero observed
+events and zero background. Outcome $n>0$ ranks ahead of zero when
+$(e\mu/n)^n>1$. For $8/e<\mu<9/e$ these are exactly outcomes 1 through 8.
+Solve $\sum_{n=1}^8 P(n\mid\mu)=0.95$ with four Newton steps starting at
+the one-sided Poisson limit. The derivative telescopes to $P(0)-P(8)$.
+The iterates stay in this interval and give 3.0925 counts. This differs from
+the 3.2 quoted on [p. 37](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=37).
+Taking both published numbers literally implies a 67.6 keV window. Rounding
+the quoted rate limits that inference. Neither the original edges nor the
+reason for the count discrepancy can be recovered from the figure.
+###
+
+% Both analytic limits below apply when selected[3] is zero.
+bayes_counts_95 = -log(0.05) / (1.0 + prior_rate)
+bayes_rate_95 = rate(bayes_counts_95)
+ranked = indicesof(zeros(8))
+poisson_mass(n, mu) = exp(n * log(mu) - mu - loggamma(n + 1.0))
+fc_mass(mu) = sum(poisson_mass.(ranked, mu))
+newton(mu) = mu - (fc_mass(mu) - 0.95) / (exp(-mu) - poisson_mass(8, mu))
+fc_counts_95 = newton(newton(newton(newton(-log(0.05)))))
+fc_check = fc_mass(fc_counts_95)  % Probability ahead of zero at the endpoint
+fc_rate_95 = rate(fc_counts_95)
+implied_width_kev = 3.2 / (4.0 * exposure_kg_year)
