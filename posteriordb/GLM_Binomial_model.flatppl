@@ -1,31 +1,62 @@
 %%%
 # Binomial regression for peregrine breeding success
 
-PosteriorDB's `GLM_Binomial_data-GLM_Binomial_model`. A quadratic year
-trend determines the log odds, with independent Normal coefficient priors.
+How did the breeding success of peregrines change over 40 years? A quadratic year trend determines
+the log odds of a successful brood.
+
+**Source.** PosteriorDB's `GLM_Binomial_data-GLM_Binomial_model`.
+
+**Try it.** Sample `Pi_post` for the three coefficients of the trend.
 %%%
 flatppl_compat = "0.1"
 
-# Peregrine broods in the French Jura, 1964–2003. Each year has C successful
-# broods out of years.N observed broods.
+###
+## Data
+
+Peregrine broods in the French Jura, 1964–2003. Each year has `C` successful broods out of `years.N`
+observed broods.
+###
+
 N = 40
 years = table(load_data("data/GLM_Binomial_data.json", cartprod(
-    C = cartpow(nonnegintegers, N), N = cartpow(posintegers, N), year = cartpow(reals, N))))
+    C = cartpow(nonnegintegers, N),
+    N = cartpow(posintegers, N),
+    year = cartpow(reals, N),
+)))  % Successful and observed broods by year
 
-alpha ~ Normal(0, 100)   % Log odds at year zero
-beta1 ~ Normal(0, 100)
-beta2 ~ Normal(0, 100)
+###
+## Priors
 
-# The quadratic acts on log odds. The inverse logit turns each year's
-# fitted value into a probability for its own set of trials.
-eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2
-p = invlogit.(eta)
-y ~ Binomial.(years.N, p)
+The coefficients have independent Normal priors.
+###
+
+alpha ~ Normal(0, 100)  % Log odds at year zero
+beta1 ~ Normal(0, 100)  % Linear coefficient
+beta2 ~ Normal(0, 100)  % Quadratic coefficient
+
+###
+## Model
+
+The quadratic acts on log odds. The inverse logit turns each year's fitted value into a probability
+for its own set of trials.
+###
+
+eta = alpha .+ beta1 .* years.year .+ beta2 .* years.year.^2  % Log odds of success
+p = invlogit.(eta)  % Probability of success
+y ~ Binomial.(years.N, p)  % Modeled successful broods
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(alpha = alpha, beta1 = beta1, beta2 = beta2))
 K_model = kernelof(record(y = y), alpha = alpha, beta1 = beta1, beta2 = beta2)
 L = likelihoodof(K_model, record(y = years.C))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Coefficients of the trend
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(alpha = reals, beta1 = reals, beta2 = reals)
 Pi_post_input = record(alpha = 0.0, beta1 = 0.0, beta2 = 0.0)

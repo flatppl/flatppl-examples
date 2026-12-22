@@ -1,56 +1,69 @@
 %%%
 # Rasch model (1PL item-response theory)
 
-The Rasch / one-parameter-logistic model for binary test responses. Each
-person $p$ has an ability $\theta_p$ and each item $i$ a difficulty $b_i$;
-the probability that person $p$ answers item $i$ correctly depends only on
-the gap between the two:
+The Rasch / one-parameter-logistic model describes binary test responses. Each person $p$ has an
+ability $\theta_p$ and each item $i$ a difficulty $b_i$. The probability that person $p$ answers
+item $i$ correctly depends only on the gap between the two:
 
 $$\Pr(y_{p,i} = 1) = \operatorname{invlogit}(\theta_p - b_i).$$
-
-The response table is in **long format**. Each row records a person, an item
-and whether the answer was correct. The person and item columns select the
-ability and difficulty for each answer.
-
-Placeholder data: $P = 4$ persons (low to high ability) $\times$ $I = 5$
-items (easy to hard), $N = 20$ responses, with a little noise off the
-perfect Guttman pattern.
-
-Identifiability: $\theta_p - b_i$ is unchanged if a constant is added to
-every ability and every difficulty, so the location is fixed only softly,
-by the zero-centred priors on both.
 %%%
 flatppl_compat = "0.1"
 
-# Four people answer the same five items.
-P = 4
-I = 5
+###
+## Data
 
-# Each block of five rows contains one person's answers in item order.
+The response table is in **long format**. Each row records a person, an item and whether the answer
+was correct. Each block of five rows contains one person's answers in item order.
+
+Placeholder data: $P = 4$ persons (low to high ability) $\times$ $I = 5$ items (easy to hard),
+$N = 20$ responses, with a little noise off the perfect Guttman pattern.
+###
+
+P = 4  % Persons
+I = 5  % Items
+
 responses = table(
-    person  = [1, 1, 1, 1, 1,  2, 2, 2, 2, 2,  3, 3, 3, 3, 3,  4, 4, 4, 4, 4],
-    item    = [1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5,  1, 2, 3, 4, 5],
+    person = [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4],
+    item = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2, 3, 4, 5],
     correct = [
         true, true, false, false, false,
-        true, true, true,  false, false,
-        true, false, true, true,  false,
-        true, true, true,  true,  true,
+        true, true, true, false, false,
+        true, false, true, true, false,
+        true, true, true, true, true,
     ],
-)
+)  % Answers in long format
 
-# Zero-centred priors anchor abilities and difficulties on a common logit scale.
+###
+## Priors
+
+$\theta_p - b_i$ is unchanged if a constant is added to every ability and every difficulty. The
+location is therefore fixed only softly, by the zero-centred priors on both. They anchor abilities
+and difficulties on a common logit scale.
+###
+
 theta ~ iid(Normal(0.0, 1.5), P)  % Person abilities
-b     ~ iid(Normal(0.0, 1.5), I)  % Item difficulties
+b ~ iid(Normal(0.0, 1.5), I)  % Item difficulties
 
 Pi_prior = lawof(record(theta = theta, b = b))
 
-# Gather each response's ability and difficulty, take the gap through the
-# link, and broadcast a Bernoulli over all N responses.
-prob = invlogit.(theta[responses.person] .- b[responses.item])  % Probability of each correct answer
+###
+## Model
+
+The person and item columns select the ability and difficulty for each answer. Take the gap through
+the link, and broadcast a Bernoulli over all $N$ responses.
+###
+
+prob = invlogit.(theta[responses.person] .- b[responses.item])  % Probability of a correct answer
 
 y ~ Bernoulli.(prob)
 
-# The response pattern updates people and items together; neither is assumed known.
-K_model = kernelof(record(y = y), theta = theta, b = b) % Forward kernel (observation model)
+K_model = kernelof(record(y = y), theta = theta, b = b)  % Forward kernel (observation model)
+
+###
+## Posterior
+
+The response pattern updates people and items together; neither is assumed known.
+###
+
 L = likelihoodof(K_model, record(y = responses.correct))
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior abilities and item difficulties

@@ -1,33 +1,64 @@
 %%%
 # Diamond prices
 
-PosteriorDB's `diamonds-diamonds`. A Normal regression of 5000 log prices
-on 24 centered predictors. The intercept has a Student-t prior and the
-residual scale a half-Student-t prior. Stan already normalizes that half-t,
-so the targets agree.
+A Normal regression of 5000 log prices on 24 centered predictors.
+
+**Source.** PosteriorDB's `diamonds-diamonds`.
+
+**Try it.** Sample `Pi_post` for the coefficients of the 24 predictors.
 %%%
 flatppl_compat = "0.1"
 
+###
+## Data
+###
+
 N = 5000
 K = 25
-data = load_data("data/diamonds.json", cartprod(Y = cartpow(reals, N), X = cartpow(reals, [N, K])))
+data = load_data("data/diamonds.json", cartprod(
+    Y = cartpow(reals, N),
+    X = cartpow(reals, [N, K]),
+))
 observations = table(log_price = data.Y)
 predictors = data.X[:, indicesof(zeros(K - 1)) .+ 1]
 means_X = aggregate(mean, [.k], predictors[.n, .k])
-Xc = aggregate(sum, [.n, .k], predictors[.n, .k] - means_X[.k])
+Xc = aggregate(sum, [.n, .k], predictors[.n, .k] - means_X[.k])  % Centered predictors
 
-b ~ iid(Normal(0, 1), K - 1)
+###
+## Priors
+
+The intercept has a Student-t prior and the residual scale a half-Student-t prior. Stan already
+normalizes that half-t, so the targets agree.
+###
+
+b ~ iid(Normal(0, 1), K - 1)  % Coefficients of the centered predictors
 Intercept ~ locscale(StudentT(3), 8, 10)
-sigma ~ normalize(truncate(locscale(StudentT(3), 0, 10), interval(0, inf)))
+sigma ~ normalize(truncate(locscale(StudentT(3), 0, 10), interval(0, inf)))  % Residual scale
 
-log_price ~ Normal.(Intercept .+ Xc * b, sigma)
+###
+## Model
+###
+
+log_price ~ Normal.(Intercept .+ Xc * b, sigma)  % Modeled log prices
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(b = b, Intercept = Intercept, sigma = sigma))
 K_model = kernelof(log_price, b, Intercept, sigma)
 L = likelihoodof(K_model, observations.log_price)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Coefficients, intercept and scale
 
-b_Intercept = Intercept - sum(means_X .* b)   % Intercept on the original predictor scale
+###
+## Derived quantities
+###
+
+b_Intercept = Intercept - sum(means_X .* b)  % Intercept on the original predictor scale
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(b = cartpow(reals, K - 1), Intercept = reals, sigma = posreals)
 Pi_post_input = record(b = zeros(K - 1), Intercept = 8.0, sigma = 1.0)

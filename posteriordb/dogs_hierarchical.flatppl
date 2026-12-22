@@ -1,25 +1,37 @@
 %%%
 # Learning from shocks and avoidances
 
-PosteriorDB's `dogs-dogs_hierarchical`. Two shared probabilities describe
-learning across 25 trials for 30 dogs. Each shock probability depends on the
-numbers of shocks and avoidances strictly before that trial.
-The likelihood conditions on observed histories. Simulating new trajectories
-requires updating those histories from the simulated outcomes.
+Two shared probabilities describe learning across 25 trials for 30 dogs. Each shock probability
+depends on the numbers of shocks and avoidances strictly before that trial.
+
+**Source.** PosteriorDB's `dogs-dogs_hierarchical`.
+
+**Try it.** Sample `Pi_post` for the two learning factors. Sample `replicated_histories` for
+simulated histories.
 %%%
 flatppl_compat = "0.1"
 
-# Rows are dogs and columns are trials. A one records a shock.
+###
+## Data
+
+Rows are dogs and columns are trials. A one records a shock.
+###
+
 J = 30
 T = 25
 data = load_data("data/dogs.json", cartprod(y = cartpow(cartpow(nonnegintegers, T), J)))
 dogs = indicesof(zeros(J))
 previous_trials = indicesof(zeros(T - 1))
 
-# Start each dog at zero and shift the cumulative shock count by one trial.
-# Subtracting shocks from completed trials gives the corresponding avoidances.
-shock_history(j) = cat([0], scan((total, shock) -> total + shock,
-    0, data.y[j][previous_trials]))
+###
+Start each dog at zero and shift the cumulative shock count by one trial. Subtracting shocks from
+completed trials gives the corresponding avoidances.
+###
+
+shock_history(j) = cat(
+    [0],
+    scan((total, shock) -> total + shock, 0, data.y[j][previous_trials]),
+)
 avoid_history(j) = (indicesof(zeros(T)) .- 1) .- shock_history(j)
 previous_shocks = shock_history.(dogs)
 previous_avoidances = avoid_history.(dogs)
@@ -27,33 +39,66 @@ previous_avoidances = avoid_history.(dogs)
 # One row per dog and trial keeps the outcome beside its observed-history predictors.
 rows = indicesof(zeros(J * T)) .- 1
 trials = table(
-    dog = 1 .+ div.(rows, T), trial = 1 .+ mod.(rows, T),
-    shock = joinblocks(data.y), previous_shocks = joinblocks(previous_shocks),
-    previous_avoidances = joinblocks(previous_avoidances))
+    dog = 1 .+ div.(rows, T),
+    trial = 1 .+ mod.(rows, T),
+    shock = joinblocks(data.y),
+    previous_shocks = joinblocks(previous_shocks),
+    previous_avoidances = joinblocks(previous_avoidances),
+)  % Outcomes and observed histories
 
-a ~ Uniform(unitinterval)   % Factor applied to shock probability after each shock
-b ~ Uniform(unitinterval)   % Factor applied after each avoidance
+###
+## Priors
+###
 
-# On the first trial both exponents are zero, so the shock probability is one.
+a ~ Uniform(unitinterval)  % Shock probability factor after each shock
+b ~ Uniform(unitinterval)  % Factor applied after each avoidance
+
+###
+## Model
+
+On the first trial both exponents are zero, so the shock probability is one.
+
+The likelihood conditions on observed histories. Simulating new trajectories requires updating those
+histories from the simulated outcomes.
+###
+
 shock_probability = array(
     (a .^ trials.previous_shocks) .* (b .^ trials.previous_avoidances),
-    [J, T], [1, 2])
-y ~ Bernoulli.(shock_probability)
+    [J, T],
+    [1, 2],
+)  % Shock probability by dog and trial
+y ~ Bernoulli.(shock_probability)  % Modeled shocks
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(a = a, b = b))
 K_model = kernelof(record(y = y), a = a, b = b)
 L = likelihoodof(K_model, record(y = array(trials.shock, [J, T], [1, 2])))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Learning factors
 
-# Replicate whole histories. The check for y instead conditions on past observations.
+###
+## Replicated histories
+
+Replicate whole histories. The check for `y` instead conditions on past observations.
+###
+
 uniforms ~ iid(Uniform(unitinterval), [J, T])
 next_shock(s, t, p) = ifelse.(p.u[:, t] .< p.a .^ s .* p.b .^ ((t - 1) .- s), 1, 0)
-replicate(s, t, p) = (total = s.total .+ next_shock(s.total, t, p), shock = next_shock(s.total, t, p))
-initial = (total = fill(0, J), shock = fill(0, J))
-simulated = scan(replicate, initial, indicesof(zeros(T)), (u = uniforms, a = a, b = b))
-y_rep = colstack(simulated.shock)
-K_history = kernelof((y_rep = y_rep), a, b)
-replicated_histories = kchain(Pi_post, K_history)
+replicate(s, t, p) = record(
+    total = s.total .+ next_shock(s.total, t, p),
+    shock = next_shock(s.total, t, p),
+)
+initial = record(total = fill(0, J), shock = fill(0, J))
+simulated = scan(replicate, initial, indicesof(zeros(T)), record(u = uniforms, a = a, b = b))
+y_rep = colstack(simulated.shock)  % Simulated shocks by dog and trial
+K_history = kernelof(record(y_rep = y_rep), a, b)
+replicated_histories = kchain(Pi_post, K_history)  % Posterior predictive histories
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(a = unitinterval, b = unitinterval)
 Pi_post_input = record(a = 0.8, b = 0.8)

@@ -4,56 +4,72 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How many of the KamLAND candidates come from uranium and thorium in the Earth? The fit separates the
+two decay chains by their prompt-energy spectra.
 
-Abe et al. (KamLAND Collaboration, 2022). [Abundances of uranium and thorium elements in Earth estimated by geoneutrino spectroscopy](https://arxiv.org/abs/2205.14934).
-
-## Published results
+**Paper.** Abe et al. (KamLAND Collaboration, 2022),
+[Abundances of uranium and thorium elements in Earth estimated by geoneutrino spectroscopy](https://arxiv.org/abs/2205.14934).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | `uranium_events` from uranium-238 | $117^{+41}_{-39}$ | Best-fit paragraph accompanying Fig. 1(g) |
 | `thorium_events` from thorium-232 | $58^{+25}_{-24}$ | Best-fit paragraph accompanying Fig. 1(g) |
 | `total_geoneutrinos` with free uranium and thorium yields | $174^{+31}_{-29}$ | Results, total from the free-yield fit |
 
-## Bayesian reinterpretation
-
-The fit reads the [three published prompt-energy tables for Fig. 1(b–d)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html).
-The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper
-reports 1,178 candidates in that window. Each Poisson bin count includes
-both decay chains and four fixed background templates. The paper uses
-individual event energies and times and fits the reactor spectrum with
-oscillation constraints. Here the three periods retain coarse timing.
-The signal priors are uniform from 0 to 1,000 events.
-
-## Playground
-
-Sample `Pi_post` with NUTS. Enable `total_geoneutrinos` under **Generated**.
-Open **Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
+**Try it.** Sample `Pi_post` with NUTS. Enable `total_geoneutrinos` under **Generated**. Open
+**Table** and set **Show → Quantiles** to `0.16, 0.5, 0.84`.
 %%%
 flatppl_compat = "0.1"
-# KamLAND 2022 release, Fig. 1(b–d), prompt-energy counts and templates for the three periods.
-# https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html
-observations = load_module("observations.flatppl")
+
+###
+## Data
+
+The fit reads the counts and templates in the
+[three published prompt-energy tables for Fig. 1(b–d)](https://www.awa.tohoku.ac.jp/KamLAND/geonu2022/data-release.html),
+one for each period. The released bins contain 1,159 candidates from 0.9 to 2.6 MeV. The paper
+reports 1,178 candidates in that window.
+###
+
+observations = load_module("observations.flatppl")  % Counts and templates for three periods
+
+###
+## Priors
+
+The signal priors are uniform from 0 to 1,000 events. Each yield counts the expected accepted events
+across all three periods.
+###
 
 yield_domain = interval(0, 1000)
-% Expected accepted events from uranium-238 across all three periods
-uranium_events ~ Uniform(yield_domain)
-% Expected accepted events from thorium-232 across all three periods
-thorium_events ~ Uniform(yield_domain)
+uranium_events ~ Uniform(yield_domain)  % Expected events from uranium-238
+thorium_events ~ Uniform(yield_domain)  % Expected events from thorium-232
+
+###
+## Model
+
+Each Poisson bin count includes both decay chains and four fixed background templates. The paper
+uses individual event energies and times and fits the reactor spectrum with oscillation constraints.
+Here the three periods retain coarse timing.
+###
 
 expected_counts =
-  observations.background_counts .+
-  uranium_events .* observations.uranium_bin_mass .+
-  thorium_events .* observations.thorium_bin_mass
-counts ~ Poisson.(expected_counts)
+    observations.background_counts .+
+    uranium_events .* observations.uranium_bin_mass .+
+    thorium_events .* observations.thorium_bin_mass  % Expected events per bin
+counts ~ Poisson.(expected_counts)  % Modeled events
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(uranium_events = uranium_events, thorium_events = thorium_events))
 K_model = kernelof(record(counts = counts), uranium_events, thorium_events)
 L = likelihoodof(K_model, record(counts = observations.counts))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Uranium and thorium yields
 Pi_post_domain = cartprod(uranium_events = yield_domain, thorium_events = yield_domain)
 Pi_post_input = record(uranium_events = 100.0, thorium_events = 50.0)
 
-% Total expected accepted geoneutrino events
-total_geoneutrinos = uranium_events + thorium_events
+###
+## Derived quantities
+###
+
+total_geoneutrinos = uranium_events + thorium_events  % Total expected accepted events

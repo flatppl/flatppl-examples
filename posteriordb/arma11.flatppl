@@ -1,40 +1,77 @@
 %%%
 # Autoregression with moving-average residuals
 
-PosteriorDB's `arma-arma11`. A scan carries the previous observation and
-residual. The initial prediction is mu + phi * mu. Both coefficients retain
-their original unbounded Normal priors, without stationarity constraints.
-The likelihood uses observed histories. The normalized half-Cauchy scale
-prior adds log(2) to Stan's target.
+Each prediction uses the previous observation and the previous prediction error. A scan carries both
+through the series.
+
+**Source.** PosteriorDB's `arma-arma11`.
+
+**Try it.** Sample `Pi_post` for the weights `phi` and `theta`.
 %%%
 flatppl_compat = "0.1"
 
-# The 200 observations enter the scan in their recorded order.
-T = 200
-data = load_data("data/arma.json", cartprod(y = cartpow(reals, T)))
+###
+## Data
 
-mu ~ Normal(0, 10)      % Additive level in the one-step prediction
-phi ~ Normal(0, 2)      % Weight on the previous observation
-theta ~ Normal(0, 2)    % Weight on the previous prediction error
+The 200 observations enter the scan in their recorded order.
+###
+
+T = 200
+data = load_data("data/arma.json", cartprod(y = cartpow(reals, T)))  % Observed series
+
+###
+## Priors
+
+Both coefficients retain their original unbounded Normal priors, without stationarity constraints.
+The normalized half-Cauchy scale prior adds $\log 2$ to Stan's target.
+###
+
+mu ~ Normal(0, 10)  % Additive level in the one-step prediction
+phi ~ Normal(0, 2)  % Weight on the previous observation
+theta ~ Normal(0, 2)  % Weight on the previous prediction error
 sigma ~ normalize(truncate(Cauchy(0, 2.5), interval(0, inf)))
 
-# Predict before seeing the current value. Store its residual for the next
-# prediction and its predicted mean for the current Normal likelihood.
+###
+## One-step predictions
+
+Predict before seeing the current value. Store its residual for the next prediction and its
+predicted mean for the current Normal likelihood. The initial prediction is $\mu + \phi\mu$.
+###
+
 prediction(state, mu, phi, theta) = mu + phi * state.previous + theta * state.error
 step(state, observation, p) = record(
     previous = observation,
     error = observation - prediction(state, p.mu, p.phi, p.theta),
-    mean = prediction(state, p.mu, p.phi, p.theta))
-states = scan(step, record(previous = mu, error = 0.0, mean = 0.0), data.y,
-    (mu = mu, phi = phi, theta = theta))
+    mean = prediction(state, p.mu, p.phi, p.theta),
+)
+states = scan(
+    step,
+    record(previous = mu, error = 0.0, mean = 0.0),
+    data.y,
+    record(mu = mu, phi = phi, theta = theta),
+)
 state_mean(state) = state.mean
 
-y ~ Normal.(state_mean.(states), sigma)
+###
+## Model
+
+The likelihood uses observed histories.
+###
+
+y ~ Normal.(state_mean.(states), sigma)  % Modeled series
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(mu = mu, phi = phi, theta = theta, sigma = sigma))
 K_model = kernelof(record(y = y), mu = mu, phi = phi, theta = theta, sigma = sigma)
 L = likelihoodof(K_model, record(y = data.y))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Level, weights and residual scale
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(mu = reals, phi = reals, theta = reals, sigma = posreals)
 Pi_post_input = record(mu = 0.0, phi = 0.0, theta = 0.0, sigma = 1.0)

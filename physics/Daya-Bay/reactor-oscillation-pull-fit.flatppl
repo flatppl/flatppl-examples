@@ -4,11 +4,16 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-The [full Bayesian reinterpretation](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post) includes the Poisson posterior and both reference χ² values.
-Existing links to `fit_target` evaluate the released CNP fit weight. Use `Pi_post` for posterior samples.
+The full Bayesian
+[reinterpretation](#/files/physics/Daya-Bay/full/reactor-oscillation.flatppl?target=Pi_post)
+includes the Poisson posterior and both reference χ² values.
+
+**Try it.** Existing links to `fit_target` evaluate the released CNP fit weight. Use `Pi_post` for
+posterior samples.
 %%%
 flatppl_compat = "0.1"
-model = load_module("full/reactor-oscillation.flatppl")
+
+model = load_module("full/reactor-oscillation.flatppl")  % Full model
 Pi_post = model.Pi_post
 Pi_post_domain = model.Pi_post_domain
 Pi_post_input = model.Pi_post_input
@@ -17,5 +22,5 @@ nominal_chi_squared = model.nominal_chi_squared
 fitted_chi_squared = model.fitted_chi_squared
 log_fit(theta) = -0.5 * chi_squared(theta)
 fit_target_domain = cartpow(reals, 173)
-fit_target = logweighted(log_fit, Lebesgue(fit_target_domain))
+fit_target = logweighted(log_fit, Lebesgue(fit_target_domain))  % Released CNP fit weight
 fit_target_input = model.nominal_parameters

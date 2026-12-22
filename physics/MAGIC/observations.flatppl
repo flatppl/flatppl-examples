@@ -1,34 +1,37 @@
 %%%
 # MAGIC counts and instrument response
 
-Each run provides ON and OFF counts in reconstructed-energy bins. Migration
-rows correspond to those bins. Columns correspond to quadrature nodes in
-true energy, with the same migration and effective area within a true bin.
+Each run provides ON and OFF counts in reconstructed-energy bins. Migration rows correspond to those
+bins. Columns correspond to quadrature nodes in true energy, with the same migration and effective
+area within a true bin.
+
+**Source.** Runs 5029747 and 5029748 from [MAGIC PDR1](https://doi.org/10.5281/zenodo.13898269). Bin
+the ON and three reflected OFF regions and retain the run-specific effective area and energy
+migration.
 %%%
 flatppl_compat = "0.1"
-n_nodes = 120
-n_reco = 11
+
+n_nodes = 120  % True-energy quadrature nodes
+n_reco = 11  % Reconstructed-energy bins
 node_set = cartpow(posreals, n_nodes)
 energy_bins = cartpow(posreals, n_reco)
 counts = cartpow(nonnegintegers, n_reco)
 run_domain = cartprod(
-  on = counts,
-  off = counts,
-  off_on_ratio = cartpow(posreals, n_reco),
-  reco_lower_tev = energy_bins,
-  reco_upper_tev = energy_bins,
-  livetime_s = posreals,
-  area_cm2 = cartpow(nonnegreals, n_nodes),
-  migration = cartpow(interval(0, 1), [n_reco, n_nodes]),
+    on = counts,
+    off = counts,
+    off_on_ratio = cartpow(posreals, n_reco),
+    reco_lower_tev = energy_bins,
+    reco_upper_tev = energy_bins,
+    livetime_s = posreals,
+    area_cm2 = cartpow(nonnegreals, n_nodes),
+    migration = cartpow(interval(0, 1), [n_reco, n_nodes]),
 )
-# Runs 5029747 and 5029748 from MAGIC PDR1. Bin the ON and three reflected OFF regions
-# and retain the run-specific effective area and energy migration. https://doi.org/10.5281/zenodo.13898269
 data = load_data(
-  "data.json",
-  cartprod(
-    true_energy_tev = node_set,
-    quadrature_width_tev = node_set,
-    run_5029747 = run_domain,
-    run_5029748 = run_domain,
-  ),
-)
+    "data.json",
+    cartprod(
+        true_energy_tev = node_set,
+        quadrature_width_tev = node_set,
+        run_5029747 = run_domain,
+        run_5029748 = run_domain,
+    ),
+)  % Counts and instrument response

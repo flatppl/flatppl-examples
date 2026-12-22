@@ -1,24 +1,46 @@
 %%%
 # Binomial model for the probability of a correct answer
 
-PosteriorDB's `Rate_1_data-Rate_1_model`: a uniform Beta prior for the
-success probability. The observations remain in the adjacent data file.
+How likely is a participant to answer a question correctly? The success probability has a uniform
+Beta prior.
+
+**Source.** PosteriorDB's `Rate_1_data-Rate_1_model`.
+
+**Try it.** Sample `Pi_post` for the success probability `theta`.
 %%%
 flatppl_compat = "0.1"
 
-# One participant answered five of ten equally difficult questions correctly.
+###
+## Data
+
+One participant answered five of ten equally difficult questions correctly. The observations remain
+in the adjacent data file.
+###
+
 data = load_data("data/Rate_1_data.json", cartprod(n = posintegers, k = nonnegintegers))
 
-theta ~ Beta(1, 1)   % Success probability shared by all trials
-y ~ Binomial(data.n, theta)
+###
+## Model
+###
+
+theta ~ Beta(1, 1)  % Success probability shared by all trials
+y ~ Binomial(data.n, theta)  % Modeled correct answers
+
+###
+## Posterior
+
+The successes raise the first Beta shape from one to six. The failures raise the second to six,
+giving a $\mathrm{Beta}(6, 6)$ posterior.
+###
 
 Pi_prior = lawof(record(theta = theta))
 K_model = kernelof(record(y = y), theta = theta)
-
-# The successes raise the first Beta shape from one to six. The failures
-# raise the second to six, giving a Beta(6, 6) posterior.
 L = likelihoodof(K_model, record(y = data.k))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Success probability
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(theta = unitinterval)
 Pi_post_input = record(theta = 0.5)

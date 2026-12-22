@@ -1,10 +1,12 @@
 %%%
 # Daya Bay detector-period spectra
 
-The [reduced model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post) uses the released spectra and applies the projection in FlatPPL.
+The [reduced model](#/files/physics/Daya-Bay/reduced/reactor-oscillation.flatppl?target=Pi_post)
+uses the released spectra and applies the projection in FlatPPL.
 %%%
 flatppl_compat = "0.1"
-m = load_module("reduced/observations.flatppl")
+
+m = load_module("reduced/observations.flatppl")  % Spectra and projection
 n_bins = m.n_bins
 n_components = m.n_components
 observed_counts = m.observed_counts

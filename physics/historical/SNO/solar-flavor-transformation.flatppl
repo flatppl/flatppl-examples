@@ -4,52 +4,80 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+Do solar electron neutrinos change flavor? The model separates the electron flux from the
+non-electron active flux.
 
-SNO Collaboration (2002). [Direct Evidence for Neutrino Flavor Transformation from Neutral-Current Interactions](https://arxiv.org/abs/nucl-ex/0204008). [2015 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2015/summary/)
-
-## Published results
+**Paper.** SNO Collaboration (2002),
+[Direct Evidence for Neutrino Flavor Transformation from Neutral-Current Interactions](https://arxiv.org/abs/nucl-ex/0204008).
+[2015 Nobel Prize in Physics](https://www.nobelprize.org/prizes/physics/2015/summary/).
 
 | Flux in $10^6$ cm$^{-2}$ s$^{-1}$ | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Electron flux, `electron_flux` | $1.76\pm0.05_{\rm stat}\pm0.09_{\rm syst}$ | Abstract |
 | Non-electron active flux, `non_electron_flux` | $3.41^{+0.66}_{-0.64}$ | Fig. 3 and text |
 | Total active flux, `total_active_flux` | $5.09^{+0.44}_{-0.43}\,_{\rm stat}{}^{+0.46}_{-0.43}\,_{\rm syst}$ | Neutral-current result |
 
-## Bayesian reinterpretation
-
-Use the published charged-current, elastic-scattering and neutral-current flux estimates at the 5 MeV threshold. Retain the assumed boron-8 spectrum. Apply the statistical correlations from [Poon (2003), Table 1](https://arxiv.org/abs/hep-ex/0312002). Symmetrize the quoted errors and approximate the systematic errors as independent across the three estimates. The elastic-scattering channel sees non-electron flux with 0.154 times the electron-flavor sensitivity.
-
-Sample `Pi_post` with NUTS. Enable `total_active_flux` under **Generated**.
+**Try it.** Sample `Pi_post` with NUTS. Enable `total_active_flux` under **Generated**.
 %%%
 flatppl_compat = "0.1"
 
-# Order the flux measurements as charged current, elastic scattering and
-# neutral current. Invert the Cholesky factor of their combined covariance.
-# SNO (2002), p. 4 of the preprint. CC, ES and NC flux estimates and errors at the 5 MeV threshold.
-# https://arxiv.org/pdf/nucl-ex/0204008#page=4
-flux_data = [1.76, 2.39, 5.09]
-# Inverse Cholesky reconstructed with statistical correlations from Poon (2003), Table 1, and the symmetrized SNO errors.
-# https://arxiv.org/abs/hep-ex/0312002
+###
+## Data
+
+Page 4 of the [preprint](https://arxiv.org/pdf/nucl-ex/0204008#page=4) gives the charged-current
+(CC), elastic-scattering (ES) and neutral-current (NC) flux estimates and errors at the 5 MeV
+threshold. Order the measurements as CC, ES and NC. Retain the assumed boron-8 spectrum.
+
+Invert the Cholesky factor of their combined covariance. It is reconstructed with the statistical
+correlations from [Poon (2003), Table 1](https://arxiv.org/abs/hep-ex/0312002) and the symmetrized
+SNO errors. Approximate the systematic errors as independent across the three estimates.
+###
+
+flux_data = [1.76, 2.39, 5.09]  % Fluxes in 10⁶ cm⁻² s⁻¹
 inverse_cholesky_rows = [
-  [9.480909263, 0.0, 0.0],
-  [0.715312006, 3.800580779, 0.0],
-  [1.894677569, 0.310125409, 1.642065096],
+    [9.480909263, 0.0, 0.0],
+    [0.715312006, 3.800580779, 0.0],
+    [1.894677569, 0.310125409, 1.642065096],
 ]
-inverse_cholesky = rowstack(inverse_cholesky_rows)
+inverse_cholesky = rowstack(inverse_cholesky_rows)  % Inverse Cholesky factor
 whitened_data = inverse_cholesky * flux_data
 
-electron_flux ~ Exponential(0.2)
-non_electron_flux ~ Exponential(0.2)
-# The model uses Heeger's 6.75 MeV ES sensitivity ratio (Eq. 2.60) as an approximation at 5 MeV.
-# https://sno.phy.queensu.ca/sno/papers/Heeger_thesis.pdf#page=93
-flux_prediction = [electron_flux, electron_flux + 0.154 * non_electron_flux, electron_flux + non_electron_flux]
+###
+## Priors
+###
+
+electron_flux ~ Exponential(0.2)  % Electron flux in 10⁶ cm⁻² s⁻¹
+non_electron_flux ~ Exponential(0.2)  % Non-electron active flux
+
+###
+## Model
+
+The elastic-scattering channel sees non-electron flux with 0.154 times the electron-flavor
+sensitivity. The model uses
+[Heeger's 6.75 MeV ES sensitivity ratio (Eq. 2.60)](https://sno.phy.queensu.ca/sno/papers/Heeger_thesis.pdf#page=93)
+as an approximation at 5 MeV.
+###
+
+flux_prediction = [
+    electron_flux,
+    electron_flux + 0.154 * non_electron_flux,
+    electron_flux + non_electron_flux,
+]  % Expected CC, ES and NC fluxes
 whitened_flux ~ Normal.(inverse_cholesky * flux_prediction, 1.0)
+
+###
+## Posterior
+###
+
 Pi_prior = lawof(record(electron_flux = electron_flux, non_electron_flux = non_electron_flux))
 K_model = kernelof(record(whitened_flux = whitened_flux), electron_flux, non_electron_flux)
 L = likelihoodof(K_model, record(whitened_flux = whitened_data))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Electron and non-electron fluxes
 Pi_post_domain = cartprod(electron_flux = posreals, non_electron_flux = posreals)
 Pi_post_input = record(electron_flux = 1.76, non_electron_flux = 3.4)
 
-total_active_flux = electron_flux + non_electron_flux
+###
+## Derived quantities
+###
+
+total_active_flux = electron_flux + non_electron_flux  % Total flux in 10⁶ cm⁻² s⁻¹

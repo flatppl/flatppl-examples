@@ -1,61 +1,83 @@
 %%%
 # Cumulative-logit ordinal regression: cheese tasting
 
-Fifty-two judges rated each of four cheese additives A to D on a nine-point
-scale, from 1 (strong dislike) to 9 (excellent taste). The counts are the
-two-way table of McCullagh and Nelder, *Generalized Linear Models* (1989),
-from McCullagh (1980).
+Fifty-two judges rated each of four cheese additives A to D on a nine-point scale, from 1 (strong
+dislike) to 9 (excellent taste). The posterior infers taste differences relative to D together with
+uncertainty in the rating thresholds.
 
-The cumulative-logit model puts eight increasing cut points
-$c_1 < \dots < c_8$ on the logit scale and gives additive $a$ a location
-$\eta_a$:
+The cumulative-logit model puts eight increasing cut points $c_1 < \dots < c_8$ on the logit scale
+and gives additive $a$ a location $\eta_a$:
 
 $$\Pr(Y \le j \mid a) = \operatorname{invlogit}(c_j - \eta_a), \qquad j = 1, \dots, 8.$$
 
-A rating's probability is the difference of two neighbouring cumulative
-probabilities, with $\Pr(Y \le 0) = 0$ and $\Pr(Y \le 9) = 1$. The cut points
-are declared on `ordered(8)`, the set of strictly increasing real 8-vectors.
-Additive D is the reference category, $\eta_D = 0$, so `effect` holds
-$\eta_A, \eta_B, \eta_C$. Each additive's counts are one multinomial draw of
-its 52 ratings.
-
-The priors are weakly informative on the logit scale. `tilt` makes the
-product of eight $\mathrm{Normal}(0, 5)$ densities a probability law on
-`ordered(8)`, equivalent to sorting eight independent Normal draws.
-Its density includes the normalization factor $8!$. Each additive location
-has an independent $\mathrm{Normal}(0, 5)$ prior.
+**Source.** McCullagh and Nelder, *Generalized Linear Models* (1989), from McCullagh (1980).
 %%%
 flatppl_compat = "0.1"
 
-# Rows follow ratings 1 through 9. Each column counts the 52 ratings of one additive.
+###
+## Data
+
+The counts are the two-way table of McCullagh and Nelder. Rows follow ratings 1 through 9. Each
+column counts the 52 ratings of one additive.
+###
+
 rating_counts = table(
     A = [0, 0, 1, 7, 8, 8, 19, 8, 1],
     B = [6, 9, 12, 11, 7, 6, 1, 0, 0],
     C = [1, 1, 6, 8, 23, 7, 5, 1, 0],
     D = [0, 0, 0, 1, 3, 7, 14, 16, 11],
-)
+)  % Rating counts per additive
+
+###
+## Priors
+
+The priors are weakly informative on the logit scale. The cut points are declared on `ordered(8)`,
+the set of strictly increasing real 8-vectors. `tilt` makes the product of eight
+$\mathrm{Normal}(0, 5)$ densities a probability law on `ordered(8)`, equivalent to sorting eight
+independent Normal draws. Its density includes the normalization factor $8!$.
+
+Additive D is the reference category, $\eta_D = 0$, so `effect` holds $\eta_A, \eta_B, \eta_C$. Each
+additive location has an independent $\mathrm{Normal}(0, 5)$ prior.
+###
 
 cuts ~ tilt(iid(Normal(0, 5), 8), Lebesgue(ordered(8)))  % Cut points on the logit scale
-effect ~ iid(Normal(0, 5), 3)  % Locations of additives A, B and C relative to D
+effect ~ iid(Normal(0, 5), 3)  % Locations of A, B and C relative to D
 
 Pi_prior = lawof(record(cuts = cuts, effect = effect))
 
+###
+## Model
+
+A larger location shifts probability toward higher ratings. A rating's probability is the difference
+of two neighbouring cumulative probabilities, with $\Pr(Y \le 0) = 0$ and $\Pr(Y \le 9) = 1$. This
+gives all nine category probabilities.
+
+Each additive's counts are one multinomial draw of its 52 ratings: a vector of nine counts, totaling
+52 judges.
+###
+
 eta = cat(effect, [0.0])  % Locations of additives A, B, C and D
 
-# A larger location shifts probability toward higher ratings.
-# Subtract neighbouring cumulative probabilities to obtain all nine category probabilities.
-rating_probs(cuts, location) = (
+rating_probs(cuts, location) =
     cat(invlogit.(cuts .- location), [1.0]) .-
-    cat([0.0], invlogit.(cuts .- location))
-)
+    cat([0.0], invlogit.(cuts .- location))  % Probabilities of the nine ratings
 
-# Each additive supplies one vector of nine counts, totaling 52 judges.
 y_A ~ Multinomial(n = 52, p = rating_probs(cuts, eta[1]))
 y_B ~ Multinomial(n = 52, p = rating_probs(cuts, eta[2]))
 y_C ~ Multinomial(n = 52, p = rating_probs(cuts, eta[3]))
 y_D ~ Multinomial(n = 52, p = rating_probs(cuts, eta[4]))
 
-K_model = kernelof(record(y_A = y_A, y_B = y_B, y_C = y_C, y_D = y_D), cuts = cuts, effect = effect) % Forward kernel (observation model)
+K_model = kernelof(
+    record(y_A = y_A, y_B = y_B, y_C = y_C, y_D = y_D),
+    cuts = cuts, effect = effect,
+)  % Forward kernel (observation model)
+
+###
+## Posterior
+
+`logL_input` and `logpost_input` evaluate the log-likelihood and the unnormalized log-posterior at a
+point preset near the maximum-likelihood fit.
+###
 
 L = likelihoodof(K_model, record(
     y_A = rating_counts.A,
@@ -64,15 +86,11 @@ L = likelihoodof(K_model, record(
     y_D = rating_counts.D,
 ))  % Likelihood of the four rating profiles
 
-% Point preset near the maximum-likelihood fit
 L_input = record(
-    cuts   = [-7.08, -6.02, -4.93, -3.86, -2.52, -1.57, -0.07, 1.49],
-    effect = [-1.61, -4.96, -3.32]
-)
-
+    cuts = [-7.08, -6.02, -4.93, -3.86, -2.52, -1.57, -0.07, 1.49],
+    effect = [-1.61, -4.96, -3.32],
+)  % Preset near the maximum-likelihood fit
 logL_input = logdensityof(L, L_input)  % Log-likelihood at the preset point
 
-# Infer taste differences relative to D together with uncertainty in the rating thresholds.
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior additive effects and ordered cut points
-
-logpost_input = logdensityof(Pi_post, L_input)  % Unnormalized log-posterior at the preset point
+Pi_post = bayesupdate(L, Pi_prior)  % Additive effects and ordered cut points
+logpost_input = logdensityof(Pi_post, L_input)  % Unnormalized log-posterior at the preset

@@ -4,58 +4,79 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+Which signal spectrum produced the reconstructed counts? Fold positive truth yields through the
+nominal detector response and fit them with a smoothness penalty.
 
-Brenner, Burgard and Croft (2025). [Systematic Uncertainties in Unfolding Considering the Likelihood Formalism](https://arxiv.org/abs/2510.15129).
-
-## Published results
+**Paper.** Brenner, Burgard and Croft (2025),
+[Systematic Uncertainties in Unfolding Considering the Likelihood Formalism](https://arxiv.org/abs/2510.15129).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Signal spectrum `truth_counts` in 14 truth bins | Unfolded spectrum with statistical uncertainties | Fig. 2, left |
 
-## Bayesian reinterpretation
-
-Fold positive truth yields through the nominal detector response. Add the
-nominal background and migrations from outside the truth range. This
-conditions the posterior on the benchmark calibration for the
-statistical-only comparison in Fig. 2.
-[RooUnfold benchmark archive](https://doi.org/10.5281/zenodo.20140091)
-
-Use the paper's second-difference Tikhonov penalty as a Gaussian smoothness
-factor on the truth counts, with a standard deviation of 50 events. Give
-the bins broad lognormal priors before applying this factor. The nominal
-truth spectrum is available as `nominal_truth_counts` for comparison.
-
-Sample `Pi_post` with NUTS. Open `truth_counts` in **Intervals by index**
-to compare the unfolded spectrum with Fig. 2.
+**Try it.** Sample `Pi_post` with NUTS. Open `truth_counts` in **Intervals by index** to compare the
+unfolded spectrum with Fig. 2.
 %%%
 flatppl_compat = "0.1"
-# Simulated RooUnfold benchmark for Fig. 2 (left), including reconstructed counts and
-# nominal detector response. https://doi.org/10.5281/zenodo.20140091
-observations = load_module("observations.flatppl")
-data = observations.data
+
+###
+## Data
+
+The [RooUnfold benchmark archive](https://doi.org/10.5281/zenodo.20140091) holds the simulated
+benchmark for Fig. 2 (left), including reconstructed counts and nominal detector response.
+###
+
+observations = load_module("observations.flatppl")  % Counts and response module
+data = observations.data  % Counts and detector response
 n_bins = observations.n_bins
 
+###
+## Priors
+
+Give the bins broad lognormal priors before applying the smoothness factor. The nominal truth
+spectrum is available as `nominal_truth_counts` for comparison.
+###
+
 log_truth_counts ~ iid(Normal(log(200.0), 1.5), n_bins)
+truth_counts = exp.(log_truth_counts)  % Unfolded signal yield in the truth bins
+nominal_truth_counts = data.truth_nominal  % Truth used to generate the benchmark
 
-% Unfolded signal yield in the 14 truth bins
-truth_counts = exp.(log_truth_counts)
-% Nominal truth used to generate the published benchmark
-nominal_truth_counts = data.truth_nominal
+###
+## Model
 
-# The denominator converts each column of response odds to probabilities.
+Add the nominal background and migrations from outside the truth range. This conditions the
+posterior on the benchmark calibration for the statistical-only comparison in Fig. 2. The
+denominator converts each column of response odds to probabilities.
+###
+
 odds_normalization = 1.0 .+ (transpose(data.transfer) * ones(n_bins))
-expected_counts = data.transfer * (truth_counts ./ odds_normalization) .+ data.offset
-observed ~ Poisson.(expected_counts)
+expected_counts = data.transfer * (truth_counts ./ odds_normalization) .+
+    data.offset  % Expected reconstructed counts
+observed ~ Poisson.(expected_counts)  % Modeled reconstructed counts
 
-# Condition a Gaussian on zero to apply the second-difference penalty.
+###
+## Smoothness penalty
+
+Use the paper's second-difference Tikhonov penalty as a Gaussian smoothness factor on the truth
+counts, with a standard deviation of 50 events. Condition a Gaussian on zero to apply the penalty.
+###
+
 curvature_index = indicesof(zeros(n_bins - 2))
 second_difference = get(truth_counts, curvature_index .+ 2) .-
-  2.0 .* get(truth_counts, curvature_index .+ 1) .+ get(truth_counts, curvature_index)
-curvature_constraint ~ Normal.(second_difference, 50.0)
+    2.0 .* get(truth_counts, curvature_index .+ 1) .+ get(truth_counts, curvature_index)
+curvature_constraint ~ Normal.(second_difference, 50.0)  % Observed as zero
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(log_truth_counts = log_truth_counts))
-K_model = kernelof(record(observed = observed, curvature_constraint = curvature_constraint), log_truth_counts)
-L = likelihoodof(K_model, record(observed = data.counts, curvature_constraint = zeros(n_bins - 2)))
-Pi_post = bayesupdate(L, Pi_prior)
+K_model = kernelof(
+    record(observed = observed, curvature_constraint = curvature_constraint),
+    log_truth_counts,
+)
+L = likelihoodof(
+    K_model,
+    record(observed = data.counts, curvature_constraint = zeros(n_bins - 2)),
+)
+Pi_post = bayesupdate(L, Pi_prior)  % Log signal yields

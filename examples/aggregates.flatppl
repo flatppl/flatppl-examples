@@ -1,38 +1,53 @@
 %%%
 # Multi-axis aggregation (`aggregate`)
 
-A showcase of FlatPPL's `aggregate(reduction, output_axes, body)` — the
-loop-free, index-labelled Einstein-summation primitive. Axes named in the
-body but absent from `output_axes` are reduced over; axes in both are
-retained. The reduction need not be `sum`: any reduction (`sum`, `prod`,
-`var`, …) closes over the reduced axis.
+A showcase of FlatPPL's `aggregate(reduction, output_axes, body)`, the loop-free, index-labelled
+Einstein-summation primitive. Axes named in the body but absent from `output_axes` are reduced over;
+axes in both are retained. The reduction need not be `sum`: any reduction (`sum`, `prod`, `var`, …)
+closes over the reduced axis.
 
-Purely deterministic — no random variables — so it is an illustration of
-the array language, not a probabilistic model.
+The example is purely deterministic, with no random variables. It illustrates the array language and
+is not a probabilistic model.
 %%%
 flatppl_compat = "0.1"
 
-# Two fixed matrices: A has two rows and three columns; B has three rows and two columns.
-A = rowstack([[1, 3, 5], [9, 5, 1]])
-B = rowstack([[1, 0], [0, 1], [1, 1]])
+A = rowstack([[1, 3, 5], [9, 5, 1]])  % Two rows and three columns
+B = rowstack([[1, 0], [0, 1], [1, 1]])  % Three rows and two columns
 
-# Keep row .i and column .k; summing over .j gives the usual matrix product.
-C = aggregate(sum, [.i, .k], A[.i, .j] * B[.j, .k])  % Matrix product
-# → C = [[6, 8], [10, 6]]
+###
+## Matrix product
 
-# Compare each row of A with each column of B, weighting the middle entry twice.
+Keep row `.i` and column `.k`; summing over `.j` gives the usual matrix product.
+###
+
+C = aggregate(sum, [.i, .k], A[.i, .j] * B[.j, .k])  % Matrix product: [[6, 8], [10, 6]]
+
+###
+## Weighted squared distances
+
+Compare each row of `A` with each column of `B`, weighting the middle entry twice. The result is
+`D = [[34, 25], [114, 113]]`.
+###
+
 w = [1, 2, 1]
-D = aggregate(sum, [.i, .k], (A[.i, .j] - B[.j, .k])^2 * w[.j])  % Weighted squared distances
-# → D = [[34, 25], [114, 113]]
+D = aggregate(
+    sum, [.i, .k],
+    (A[.i, .j] - B[.j, .k])^2 * w[.j],
+)  % Weighted squared distances
+
+###
+## Other reductions
+###
 
 # Keep columns and reduce the two rows using the sample variance.
-V = aggregate(var, [.j], A[.i, .j])  % Column sample variances
-# → V = [32, 2, 8]
+V = aggregate(var, [.j], A[.i, .j])  % Column sample variances: [32, 2, 8]
 
 # With column 1 fixed, no reduced axis remains: this returns the first column.
-S = aggregate(sum, [.i], A[.i, 1])  % First column
-# → S = [1, 9]
+S = aggregate(sum, [.i], A[.i, 1])  % First column: [1, 9]
 
-# The same retained axes can use a product instead of a sum.
+###
+The same retained axes can use a product instead of a sum. The result is
+`P = [[36, 24], [100, 108]]`.
+###
+
 P = aggregate(prod, [.i, .k], A[.i, .j] + B[.j, .k])  % Products across the shared axis
-# → P = [[36, 24], [100, 108]]

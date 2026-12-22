@@ -1,13 +1,11 @@
 %%%
 # How much does handling a potato help?
 
-Twelve people ranked the same 20 potatoes by sight and then by hand.
-Eleven improved and one tied. Each round had 2,280 possible pair reversals.
+Twelve people ranked the same 20 potatoes by sight and then by hand. Eleven improved and one tied.
+Each round had 2,280 possible pair reversals. A paired Mallows model estimates the reduction in
+errors. Touch and practice are confounded.
 
-The [BayesMallows data](https://ocbe-uio.github.io/BayesMallows/articles/BayesMallows.html)
-give the rankings and the true order by weight. Here the true ranks fix the
-centre of a paired Mallows model. The same assessor effect enters both
-rounds. Touch and practice are confounded.
+**Source.** [BayesMallows data](https://ocbe-uio.github.io/BayesMallows/articles/BayesMallows.html).
 
 | Variable | Reversed pairs | Reference |
 | --- | --- | ---: |
@@ -16,44 +14,73 @@ rounds. Touch and practice are confounded.
 | `observed_reduction` | Observed reduction per person | 4.83 |
 | `errors_avoided` | Expected reduction per person, posterior mean ± SD | 4.65 ± 1.85 |
 
-Read the first three values directly. Sample `Pi_post` to estimate
-`errors_avoided`. Its reference comes from independent numerical
-integration of this paired model over the assessor effects and the
-three population parameters.
+**Try it.** Read the first three values directly. Sample `Pi_post` to estimate `errors_avoided`. Its
+reference comes from independent numerical integration of this paired model over the assessor
+effects and the three population parameters.
 %%%
 flatppl_compat = "0.1"
 
-# BayesMallows potato_visual and potato_weighing, rows A1 to A12.
-# Count pairs in the opposite order to potato_true_ranking (Kendall distance).
-# https://search.r-project.org/CRAN/refmans/BayesMallows/html/potato_visual.html
+###
+## Data
+
+The data give the rankings and the true order by weight. The rankings are
+[BayesMallows](https://search.r-project.org/CRAN/refmans/BayesMallows/html/potato_visual.html)
+`potato_visual` and `potato_weighing`, rows A1 to A12. Count pairs in the opposite order to
+`potato_true_ranking` (Kendall distance).
+###
+
 rankings = table(load_data("data/potatoes.json", cartprod(
-    sight = cartpow(nonnegintegers, 12), hand = cartpow(nonnegintegers, 12))))
+    sight = cartpow(nonnegintegers, 12),
+    hand = cartpow(nonnegintegers, 12),
+)))  % Reversed pairs per person
 people = lengthof(rankings.sight)
-sight_errors = sum(rankings.sight)
-hand_errors = sum(rankings.hand)
-observed_reduction = (sight_errors - hand_errors) / people
+sight_errors = sum(rankings.sight)  % Reversed pairs by sight
+hand_errors = sum(rankings.hand)  % Reversed pairs by hand
+observed_reduction = (sight_errors - hand_errors) / people  % Observed reduction per person
 sizes = indicesof(ones(20))
 
-# A permutation with d reversals has probability exp(-k*d) / Z(k).
-# Inserting item j adds between 0 and j-1 reversals, a geometric sum.
+###
+## Mallows model
+
+Here the true ranks fix the centre of the model. A permutation with $d$ reversals has probability
+$\exp(-kd) / Z(k)$. Inserting item $j$ adds between 0 and $j-1$ reversals, a geometric sum.
+###
+
 log_normalizer(k) = sum(log.(-expm1.(-k .* sizes))) - 20 * log(-expm1(-k))
 log_rank(d, k) = -k * d - log_normalizer(k)
 
-baseline ~ Normal(0, 1)
-change ~ Normal(0, 0.5)
-spread ~ normalize(truncate(Normal(0, 0.5), interval(0, inf)))
-z ~ iid(Normal(0, 1), people)
+###
+## Priors
+
+The same assessor effect enters both rounds.
+###
+
+baseline ~ Normal(0, 1)  % Mean log concentration by sight
+change ~ Normal(0, 0.5)  % Change in log concentration by hand
+spread ~ normalize(truncate(Normal(0, 0.5), interval(0, inf)))  % Spread between assessors
+z ~ iid(Normal(0, 1), people)  % Standardized assessor effects
 by_eye = exp.(baseline .+ spread .* z)
 by_hand = exp(change) .* by_eye
 
+###
+## Posterior
+###
+
 score = sum(log_rank.(rankings.sight, by_eye)) + sum(log_rank.(rankings.hand, by_hand))
 observation = logweighted(score, Dirac(0))
-Pi_prior = lawof((baseline = baseline, change = change, spread = spread, z = z))
+Pi_prior = lawof(record(baseline = baseline, change = change, spread = spread, z = z))
 L = likelihoodof(functionof(observation, baseline, change, spread, z), 0)
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(baseline = reals, change = reals, spread = posreals, z = cartpow(reals, people))
-Pi_post_input = (baseline = 0.0, change = 0.25, spread = 0.2, z = zeros(people))
+Pi_post = bayesupdate(L, Pi_prior)  % Population parameters and assessor effects
+Pi_post_domain = cartprod(
+    baseline = reals, change = reals, spread = posreals, z = cartpow(reals, people),
+)
+Pi_post_input = record(baseline = 0.0, change = 0.25, spread = 0.2, z = zeros(people))
 
-# The negative derivative of log Z is the expected Kendall distance.
+###
+## Errors avoided
+
+The negative derivative of $\log Z$ is the expected Kendall distance.
+###
+
 errors(k) = 20 / expm1(k) - sum(sizes ./ expm1.(k .* sizes))
-errors_avoided = sum(errors.(by_eye) .- errors.(by_hand)) / people
+errors_avoided = sum(errors.(by_eye) .- errors.(by_hand)) / people  % Expected reduction per person

@@ -2,8 +2,9 @@
 # Belle II rare B decays
 
 The charged-B analysis moved to
-[`B-to-K-nunu/branching-fraction.flatppl`](#/files/physics/Belle-II/B-to-K-nunu/branching-fraction.flatppl).
+[`B-to-K-nunu`](#/files/physics/Belle-II/B-to-K-nunu/branching-fraction.flatppl).
+
 The neutral-B tau-pair search is in
-[`B-to-Kstar-tautau/branching-fraction.flatppl`](#/files/physics/Belle-II/B-to-Kstar-tautau/branching-fraction.flatppl).
+[`B-to-Kstar-tautau`](#/files/physics/Belle-II/B-to-Kstar-tautau/branching-fraction.flatppl).
 %%%
 flatppl_compat = "0.1"

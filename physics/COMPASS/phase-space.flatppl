@@ -2,63 +2,87 @@
 # Phase space for a pion and an unstable isobar
 
 Use [Wagner's thesis](https://wwwcompass.cern.ch/compass/publications/theses/2017_mst_wagner.pdf#page=42),
-Eqs. (3.10) and (3.22), §4.1.2, Appendix A.8 and Table A.1.
-All masses and momenta use GeV.
-
-1. Integrate the two-pion spectral density over the squared isobar mass
-   $v$. The substitution $v=m_0^2+m_0\Gamma\tan\theta$ absorbs the
-   constant-width Breit–Wigner denominator. Normalize the resulting
-   density from threshold to infinity.
-2. Weight the allowed part of this density by the breakup momentum
-   of the pion and isobar. The upper endpoint is $(m-m_\pi)^2$.
-   The $\rho$ decay has a P-wave barrier. The $f_0$ decay has none.
-3. For the 2021 backgrounds, use the effective momentum without
-   a bachelor-pion barrier. For the separate P-wave intensity convention
-   in Fig. 2(a), include the external P-wave barrier as well.
+Eqs. (3.10) and (3.22), §4.1.2, Appendix A.8 and Table A.1. All masses and momenta use GeV.
 
 The fit itself uses the three Bose-symmetrized phase-space columns from
 [HEPData Table 2](https://doi.org/10.17182/hepdata.82958.v1/t2).
 %%%
 flatppl_compat = "0.1"
 
-# Standard 16-point Gauss–Legendre rule on [0,1].
+###
+## Quadrature and masses
+
+The nodes and weights are the standard 16-point Gauss–Legendre rule on [0,1].
+###
+
 n = 16
-node = [0.00529953250417503, 0.0277124884633837, 0.0671843988060841, 0.122297795822499,
-  0.191061877798678, 0.270991611171386, 0.359198224610371, 0.452493745081181,
-  0.547506254918819, 0.640801775389630, 0.729008388828614, 0.808938122201322,
-  0.877702204177502, 0.932815601193916, 0.972287511536616, 0.994700467495825]
-weight = [0.0135762297058769, 0.0311267619693238, 0.0475792558412463, 0.0623144856277670,
-  0.0747979944082885, 0.0845782596975014, 0.0913017075224619, 0.0947253052275343,
-  0.0947253052275343, 0.0913017075224619, 0.0845782596975014, 0.0747979944082885,
-  0.0623144856277670, 0.0475792558412463, 0.0311267619693238, 0.0135762297058769]
+node = [
+    0.00529953250417503, 0.0277124884633837, 0.0671843988060841, 0.122297795822499,
+    0.191061877798678, 0.270991611171386, 0.359198224610371, 0.452493745081181,
+    0.547506254918819, 0.640801775389630, 0.729008388828614, 0.808938122201322,
+    0.877702204177502, 0.932815601193916, 0.972287511536616, 0.994700467495825,
+]
+weight = [
+    0.0135762297058769, 0.0311267619693238, 0.0475792558412463, 0.0623144856277670,
+    0.0747979944082885, 0.0845782596975014, 0.0913017075224619, 0.0947253052275343,
+    0.0947253052275343, 0.0913017075224619, 0.0845782596975014, 0.0747979944082885,
+    0.0623144856277670, 0.0475792558412463, 0.0311267619693238, 0.0135762297058769,
+]
 
 pion = 0.139570
-threshold = 4.0 * pion^2
+threshold = 4.0 * pion^2  % Two-pion threshold
 eta = 0.547862
 rho = 0.7755
 f0 = 0.990
 rho_width = 0.149
 f0_width = 0.030
 
-q2(m, v) = ((m^2 - v - pion^2)^2 - 4.0 * v * pion^2) / (4.0 * m^2)
-p_barrier(z) = z / (1.0 + z)
-d_barrier(z) = z^2 / (9.0 + 3.0 * z + z^2)
+###
+## Breakup momenta and barriers
+###
+
+q2(m, v) = ((m^2 - v - pion^2)^2 - 4.0 * v * pion^2) / (4.0 * m^2)  % Squared breakup momentum
+p_barrier(z) = z / (1.0 + z)  % P-wave barrier
+d_barrier(z) = z^2 / (9.0 + 3.0 * z + z^2)  % D-wave barrier
 eta_d(m) = sqrt(q2(m, eta^2)) * d_barrier(25.0 * q2(m, eta^2)) / m
 
-# Cluster nodes near both endpoints to integrate the square roots.
-u = sin.(node .* (pi / 2.0)).^2
-w = weight .* sin.(pi .* node) .* (pi / 2.0)
+###
+## Isobar spectral density
+
+Integrate the two-pion spectral density over the squared isobar mass $v$. The substitution
+$v=m_0^2+m_0\Gamma\tan\theta$ absorbs the constant-width Breit–Wigner denominator. Normalize the
+resulting density from threshold to infinity. Cluster nodes near both endpoints to integrate the
+square roots.
+
+The $\rho$ decay has a P-wave barrier. The $f_0$ decay has none.
+###
+
+u = sin.(node .* (pi / 2.0)).^2  % Clustered nodes
+w = weight .* sin.(pi .* node) .* (pi / 2.0)  % Weights for the clustered nodes
 angle(v, m0, width) = atan((v - m0^2) / (m0 * width))
 mass_squared(m0, width, lo, hi) = m0^2 .+ (m0 * width) .* tan.(lo .+ (hi - lo) .* u)
 density(v, spin) = sqrt.(1.0 .- threshold ./ v) .* p_barrier.(6.25 .* (v .- threshold)).^spin
 area(m0, width, spin, lo) =
-  (pi / 2.0 - lo) * sum(w .* density(mass_squared(m0, width, lo, pi / 2.0), spin))
+    (pi / 2.0 - lo) * sum(w .* density(mass_squared(m0, width, lo, pi / 2.0), spin))
+
+###
+## Effective momenta
+
+Weight the allowed part of this density by the breakup momentum of the pion and isobar. The upper
+endpoint is $(m-m_\pi)^2$.
+
+For the 2021 backgrounds, use the effective momentum without a bachelor-pion barrier. For the
+separate P-wave intensity convention in Fig. 2(a), include the external P-wave barrier as well.
+###
+
 moment(m, v, spin) = sum(w .* density(v, spin) .* sqrt.(q2.(m, v)))
 effective(m, m0, width, spin, lo, hi) =
-  (hi - lo) * moment(m, mass_squared(m0, width, lo, hi), spin) / area(m0, width, spin, lo)
-breakup(m, m0, width, spin) = effective(m, m0, width, spin,
-  angle(threshold, m0, width), angle((m - pion)^2, m0, width))
-rho_momentum(m) = breakup(m, rho, rho_width, 1)
-f0_momentum(m) = breakup(m, f0, f0_width, 0)
-volume(m, q) = q * p_barrier(25.0 * q^2) / m
+    (hi - lo) * moment(m, mass_squared(m0, width, lo, hi), spin) / area(m0, width, spin, lo)
+breakup(m, m0, width, spin) = effective(
+    m, m0, width, spin,
+    angle(threshold, m0, width), angle((m - pion)^2, m0, width),
+)
+rho_momentum(m) = breakup(m, rho, rho_width, 1)  % Effective momentum of ρπ
+f0_momentum(m) = breakup(m, f0, f0_width, 0)  % Effective momentum of f₀π
+volume(m, q) = q * p_barrier(25.0 * q^2) / m  % Phase space with the P-wave barrier
 f0_p(m) = volume(m, f0_momentum(m))

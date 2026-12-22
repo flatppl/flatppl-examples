@@ -4,106 +4,133 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How do the coupling limits change across the two mass ranges? The scan covers all 127,134 masses in
+the release. Each Bayesian limit conditions on its own fixed mass using the priors in
+`axion-coupling.flatppl`.
 
-MADMAX Collaboration (2025). [First search for axion dark matter with a MADMAX prototype](https://arxiv.org/abs/2409.11777).
-
-## Published results
+**Paper.** MADMAX Collaboration (2025),
+[First search for axion dark matter with a MADMAX prototype](https://arxiv.org/abs/2409.11777).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Smallest 95% CL limit in configuration 1, 76.56–76.82 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.231$ | Released Fig. 4 curve, configuration 1 |
 | Smallest 95% CL limit in configuration 2, 79.31–79.53 µeV ($10^{-11}$ GeV$^{-1}$) | $<1.294$ | Released Fig. 4 curve, configuration 2 |
 
-## Bayesian reinterpretation
-
-The scan covers all 127,134 masses in the release. Each Bayesian limit
-conditions on its own fixed mass using the priors in `axion-coupling.flatppl`.
-The scan interpolates posterior quantiles on a grid spaced by 0.05 noise
-standard deviations. Both configurations use the 10% upper end of the
-total coupling uncertainty in the paper's Table I.
-[MADMAX Table I](https://arxiv.org/html/2409.11777#S0.T1)
-[MADMAX Fig. 4 data release](https://zenodo.org/records/15496833)
-
-`nominal_confidence_limit` repeats the Gaussian inversion and clipping.
-`confidence_limit_with_allowance` adds the constant 10% allowance.
-`released_limit` is the published reference curve.
-
-`bayesian_reduced_response_limit` gives the 95% quantile at the reduced
-response used by `Pi_conservative` in `axion-coupling.flatppl`.
-`bayesian_credible_limit` averages over calibration uncertainty.
-`bayesian_limit_with_floor` takes the larger of those two bounds and
-applies Figure 4's reporting floor for downward fluctuations. That bound
-can contain more than 95% of the posterior.
-[Analysis thesis, §7.4 and Eq. (8.6)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149)
-
-## Playground
-
-View `configuration_1` and `configuration_2` for the masses, excesses,
-and coupling curves. Read `smallest_bayesian_limit_with_floor` in
-`scan_summary` for the conservative Bayesian scan minimum.
-Compare `smallest_confidence_limit_with_allowance` with the table.
+**Try it.** View `configuration_1` and `configuration_2` for the masses, excesses, and coupling
+curves. Read `smallest_bayesian_limit_with_floor` in `scan_summary` for the conservative Bayesian
+scan minimum. Compare `smallest_confidence_limit_with_allowance` with the table.
 %%%
 flatppl_compat = "0.1"
-# Signal attenuation uses the released CB200 calibration. https://zenodo.org/records/15496833
-limits = load_module("limits.flatppl")
-uncertainty = limits.coupling_allowance
+
+###
+## Data
+
+`CB200_config1.hdf5` and `CB200_config2.hdf5` in the
+[MADMAX Fig. 4 data release](https://zenodo.org/records/15496833) supply the grand-spectrum
+excesses, reference SNRs and Fig. 4 limits at all 127,134 masses. The signal attenuation uses the
+released CB200 calibration. Both configurations use the 10% upper end of the total coupling
+uncertainty in the paper's [Table I](https://arxiv.org/html/2409.11777#S0.T1).
+###
+
+limits = load_module("limits.flatppl")  % Limit calculation
+uncertainty = limits.coupling_allowance  % Relative coupling uncertainty
 
 config_1_schema = cartprod(
-  first_mass_uev = posreals,
-  last_mass_uev = posreals,
-  reference_coupling = posreals,
-  excess = cartpow(reals, 68567),
-  reference_snr = cartpow(posreals, 68567),
-  released_limit = cartpow(posreals, 68567),
+    first_mass_uev = posreals,
+    last_mass_uev = posreals,
+    reference_coupling = posreals,
+    excess = cartpow(reals, 68567),
+    reference_snr = cartpow(posreals, 68567),
+    released_limit = cartpow(posreals, 68567),
 )
 config_2_schema = cartprod(
-  first_mass_uev = posreals,
-  last_mass_uev = posreals,
-  reference_coupling = posreals,
-  excess = cartpow(reals, 58567),
-  reference_snr = cartpow(posreals, 58567),
-  released_limit = cartpow(posreals, 58567),
+    first_mass_uev = posreals,
+    last_mass_uev = posreals,
+    reference_coupling = posreals,
+    excess = cartpow(reals, 58567),
+    reference_snr = cartpow(posreals, 58567),
+    released_limit = cartpow(posreals, 58567),
 )
-# CB200_config1.hdf5 and CB200_config2.hdf5 supply the grand-spectrum excesses, reference
-# SNRs and Fig. 4 limits at all 127,134 masses. https://zenodo.org/records/15496833
-data = load_data("scan-data.json", cartprod(config_1 = config_1_schema, config_2 = config_2_schema))
+data = load_data(
+    "scan-data.json",
+    cartprod(config_1 = config_1_schema, config_2 = config_2_schema),
+)  % Excesses, reference SNRs and limits
+
+###
+## Limits at each mass
+
+`nominal_confidence_limit` repeats the Gaussian inversion and clipping.
+`confidence_limit_with_allowance` adds the constant 10% allowance. `released_limit` is the published
+reference curve.
+
+`bayesian_reduced_response_limit` gives the 95% quantile at the reduced response used by
+`Pi_conservative` in `axion-coupling.flatppl`. `bayesian_credible_limit` averages over calibration
+uncertainty. The scan interpolates posterior quantiles on a grid spaced by 0.05 noise standard
+deviations.
+
+`bayesian_limit_with_floor` takes the larger of those two bounds and applies Figure 4's reporting
+floor for downward fluctuations. That bound can contain more than 95% of the posterior. See the
+[analysis thesis, §7.4 and Eq. (8.6)](https://mediatum.ub.tum.de/doc/1752277/document.pdf#page=149).
+###
 
 mass_limits(config, mass, signal_response, bayesian_limit, reduced_response_limit) = record(
-  mass_uev = mass,
-  excess = config.excess,
-  nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
-  confidence_limit_with_allowance = limits.confidence_limit.(config.excess, signal_response, uncertainty),
-  bayesian_credible_limit = bayesian_limit,
-  bayesian_reduced_response_limit = reduced_response_limit,
-  bayesian_limit_with_floor = limits.bayesian_limit_with_floor.(
-    max.(bayesian_limit, reduced_response_limit), signal_response, uncertainty),
-  released_limit = config.released_limit,
+    mass_uev = mass,
+    excess = config.excess,
+    nominal_confidence_limit = limits.nominal_limit.(config.excess, signal_response),
+    confidence_limit_with_allowance =
+        limits.confidence_limit.(config.excess, signal_response, uncertainty),
+    bayesian_credible_limit = bayesian_limit,
+    bayesian_reduced_response_limit = reduced_response_limit,
+    bayesian_limit_with_floor = limits.bayesian_limit_with_floor.(
+        max.(bayesian_limit, reduced_response_limit),
+        signal_response,
+        uncertainty,
+    ),
+    released_limit = config.released_limit,
 )
-limits_at_mass(config, mass, response) = mass_limits(config, mass, response,
-  limits.scan_credible_limit(config.excess, response),
-  limits.scan_reduced_response_limit(config.excess, response))
+limits_at_mass(config, mass, response) = mass_limits(
+    config,
+    mass,
+    response,
+    limits.scan_credible_limit(config.excess, response),
+    limits.scan_reduced_response_limit(config.excess, response),
+)
 mass_grid(config) = linspace(config.first_mass_uev, config.last_mass_uev, lengthof(config.excess))
 signal_response(config) = limits.response.(config.reference_snr, config.reference_coupling)
-mass_1 = mass_grid(data.config_1)
-mass_2 = mass_grid(data.config_2)
-configuration_1 = limits_at_mass(data.config_1, mass_1, signal_response(data.config_1))
-configuration_2 = limits_at_mass(data.config_2, mass_2, signal_response(data.config_2))
+mass_1 = mass_grid(data.config_1)  % Masses in µeV
+mass_2 = mass_grid(data.config_2)  % Masses in µeV
+configuration_1 = limits_at_mass(
+    data.config_1,
+    mass_1,
+    signal_response(data.config_1),
+)  % Excesses and limits in 10⁻¹¹ GeV⁻¹
+configuration_2 = limits_at_mass(
+    data.config_2,
+    mass_2,
+    signal_response(data.config_2),
+)  % Excesses and limits in 10⁻¹¹ GeV⁻¹
+
+###
+## Scan summary
+###
 
 mean_relative_error(result, released) = mean(abs.(result ./ released .- 1.0))
 summarize_scan(config) = record(
-  largest_excess = maximum(config.excess),
-  smallest_released_limit = minimum(config.released_limit),
-  smallest_confidence_limit_with_allowance = minimum(config.confidence_limit_with_allowance),
-  smallest_bayesian_limit_with_floor = minimum(config.bayesian_limit_with_floor),
-  smallest_bayesian_reduced_response_limit = minimum(config.bayesian_reduced_response_limit),
-  smallest_bayesian_credible_limit = minimum(config.bayesian_credible_limit),
-  smallest_nominal_limit = minimum(config.nominal_confidence_limit),
-  median_released_to_nominal = median(config.released_limit ./ config.nominal_confidence_limit),
-  mean_relative_error_confidence = mean_relative_error(config.confidence_limit_with_allowance, config.released_limit),
-  mean_relative_error_bayesian = mean_relative_error(config.bayesian_credible_limit, config.released_limit),
+    largest_excess = maximum(config.excess),
+    smallest_released_limit = minimum(config.released_limit),
+    smallest_confidence_limit_with_allowance = minimum(config.confidence_limit_with_allowance),
+    smallest_bayesian_limit_with_floor = minimum(config.bayesian_limit_with_floor),
+    smallest_bayesian_reduced_response_limit = minimum(config.bayesian_reduced_response_limit),
+    smallest_bayesian_credible_limit = minimum(config.bayesian_credible_limit),
+    smallest_nominal_limit = minimum(config.nominal_confidence_limit),
+    median_released_to_nominal =
+        median(config.released_limit ./ config.nominal_confidence_limit),
+    mean_relative_error_confidence =
+        mean_relative_error(config.confidence_limit_with_allowance, config.released_limit),
+    mean_relative_error_bayesian =
+        mean_relative_error(config.bayesian_credible_limit, config.released_limit),
 )
 scan_summary = record(
-  configuration_1 = summarize_scan(configuration_1),
-  configuration_2 = summarize_scan(configuration_2),
-)
+    configuration_1 = summarize_scan(configuration_1),
+    configuration_2 = summarize_scan(configuration_2),
+)  % Smallest limits and comparison with the release

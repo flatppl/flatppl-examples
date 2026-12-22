@@ -39,13 +39,50 @@ models, and lists `.flatppl`, `.md`, `.markdown`, `.hs3.json`, `.pyhf.json`,
 `.json`, `.csv`, and `.wsv` files. Unlisted repository directories are not published.
 New content appears after the next playground build and deployment.
 
-Doc-comments render in the viewer and in the math view, so they follow one
-style:
+### Format
 
-- A one-line `%` doc-comment is a caption shown beside its binding: sentence
-  case, no trailing period — `% Observed data`, `% Forward kernel (observation
-  model)`. A caption that is an expression stays as written.
-- A `%%%` block is prose: full sentences, with capitals and periods.
+Each model reads as a short document in the playground notebook and as clean source.
+[`eight-schools`](examples/eight-schools.flatppl) is a short example and
+[`two-nucleon`](physics/EGM/two-nucleon.flatppl) a long one.
+
+**Header.** Open with a `%%%` block:
+
+1. A `#` title.
+2. The `**Preliminary.**` notice, if it applies. Keep it directly under the title.
+3. One short paragraph with the question and the idea of the model.
+4. `**Paper.**` or `**Source.**` with a linked reference.
+5. A table of published values to compare with, if there are any.
+6. `**Try it.**` with what to select and what to look at.
+
+Put derivations, assumptions and data provenance in the section that uses them.
+
+**Sections.** Start each section with a `###` block that holds a `##` heading and optional prose:
+
+```
+###
+## Priors
+
+The programmes share a population.
+###
+
+mu ~ Normal(0, 5)  % Population mean effect
+```
+
+Use Data, Priors, Model, Posterior and Derived quantities where they fit. Long models add topic
+headings. Do not put a line that starts with `###` inside a block, because it closes the block.
+
+**Comments.** The notebook shows each `#` line as its own paragraph. Use `#` for a single line and a
+`###` block for anything longer. Write links as Markdown.
+
+**Captions.** A trailing `%` is a caption shown beside its binding: sentence case, no trailing
+period, about 40 characters, with units (`% Integrated luminosity in pb⁻¹`). Caption data,
+parameters and results. Skip the caption where the equation is already clear.
+
+**Layout.** Indent by 4 spaces and keep lines within 100 characters. Long links and data rows are
+exempt. Do not align columns. When a call wraps, put its arguments on their own lines and end with a
+trailing comma. Write records as `record(a = a)`, not `(a = a)`.
+
+`flatppl fmt` deletes `#` comments, so format by hand.
 
 ## Funding
 

@@ -1,65 +1,127 @@
 %%%
 # Insurance loss development
 
-PosteriorDB's `loss_curves-losscurve_sislob`. Cumulative losses of ten
-underwriting cohorts grow along a curve in development time. The data flag
-selects a Weibull growth factor 1 - exp(-(t/theta)^omega) or a log-logistic
-one t^omega / (t^omega + theta^omega). Each cohort has a loss ratio LR; the
-expected loss is LR times premium times the growth factor, with noise
-proportional to premium. All priors are log-Normal except the Normal mean of
-the log loss ratios.
+How large will the losses of each underwriting cohort become? Cumulative losses of ten cohorts grow
+along a curve in development time. Each cohort has a loss ratio `LR`.
+
+**Source.** PosteriorDB's `loss_curves-losscurve_sislob`.
+
+**Try it.** Sample `Pi_post` for the loss ratios and the growth curve.
 %%%
 flatppl_compat = "0.1"
+
+###
+## Data
+###
 
 n_data = 55
 n_time = 10
 n_cohort = 10
 data = load_data("data/loss_curves.json", cartprod(
-    growthmodel_id = nonnegintegers, cohort_id = cartpow(posintegers, n_data),
-    t_idx = cartpow(posintegers, n_data), t_value = cartpow(posreals, n_time),
+    growthmodel_id = nonnegintegers,
+    cohort_id = cartpow(posintegers, n_data),
+    t_idx = cartpow(posintegers, n_data),
+    t_value = cartpow(posreals, n_time),
     cohort_maxtime = cartpow(posintegers, n_cohort),
-    premium = cartpow(reals, n_cohort), loss = cartpow(reals, n_data)))
-claims = table(cohort = data.cohort_id, time_index = data.t_idx, loss = data.loss)
-time = data.t_value
-premiums = data.premium
+    premium = cartpow(reals, n_cohort),
+    loss = cartpow(reals, n_data),
+))
+claims = table(
+    cohort = data.cohort_id,
+    time_index = data.t_idx,
+    loss = data.loss,
+)  % Cumulative losses
+time = data.t_value  % Development times
+premiums = data.premium  % Premium of each cohort
+
+###
+## Priors
+
+All priors are log-Normal except the Normal mean of the log loss ratios.
+###
 
 omega ~ LogNormal(0, 0.5)
 theta ~ LogNormal(0, 0.5)
-mu_LR ~ Normal(0, 0.5)
+mu_LR ~ Normal(0, 0.5)  % Mean of the log loss ratios
 sd_LR ~ LogNormal(0, 0.5)
-LR ~ iid(LogNormal(mu_LR, sd_LR), n_cohort)
-loss_sd ~ LogNormal(0, 0.7)
+LR ~ iid(LogNormal(mu_LR, sd_LR), n_cohort)  % Loss ratio of each cohort
+loss_sd ~ LogNormal(0, 0.7)  % Noise per unit of premium
+
+###
+## Growth curve
+
+The data flag selects a Weibull growth factor $1 - \exp(-(t/\theta)^\omega)$ or a log-logistic one
+$t^\omega / (t^\omega + \theta^\omega)$.
+###
+
 weibull = 1 .- exp.(-(time ./ theta) .^ omega)
 loglogistic = time .^ omega ./ (time .^ omega .+ theta ^ omega)
-growth = ifelse(data.growthmodel_id == 1, weibull, loglogistic)
+growth = ifelse(data.growthmodel_id == 1, weibull, loglogistic)  % Growth factor
+
+###
+## Model
+
+The expected loss is `LR` times premium times the growth factor, with noise proportional to premium.
+###
+
 cohort_premium = premiums[claims.cohort]
 expected_loss = LR[claims.cohort] .* cohort_premium .* growth[claims.time_index]
-y ~ Normal.(expected_loss, loss_sd .* cohort_premium)
+y ~ Normal.(expected_loss, loss_sd .* cohort_premium)  % Modeled cumulative losses
 
-Pi_prior = lawof(record(omega = omega, theta = theta, LR = LR, mu_LR = mu_LR, sd_LR = sd_LR,
-                        loss_sd = loss_sd))
-K_model = kernelof(record(y = y), omega = omega, theta = theta, LR = LR, mu_LR = mu_LR,
-                   sd_LR = sd_LR, loss_sd = loss_sd)
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    omega = omega, theta = theta, LR = LR, mu_LR = mu_LR, sd_LR = sd_LR, loss_sd = loss_sd,
+))
+K_model = kernelof(
+    record(y = y),
+    omega = omega, theta = theta, LR = LR, mu_LR = mu_LR, sd_LR = sd_LR, loss_sd = loss_sd,
+)
 L = likelihoodof(K_model, record(y = claims.loss))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Loss ratios, growth curve and noise
 
-# Continue each cohort's last observed loss along its fitted growth curve.
+###
+## Derived quantities
+
+Continue each cohort's last observed loss along its fitted growth curve.
+###
+
 last_time = data.cohort_maxtime
 last_rows = integer.(cumsum(last_time))
 loss_sample = addaxes(LR .* premiums, 0, 1) .* addaxes(growth, 1, 0)
-step_ratio = cat([1.0], growth[indicesof(zeros(n_time - 1)) .+ 1] ./ growth[indicesof(zeros(n_time - 1))])
+step_ratio = cat(
+    [1.0],
+    growth[indicesof(zeros(n_time - 1)) .+ 1] ./ growth[indicesof(zeros(n_time - 1))],
+)
 observed_cell = (claims.cohort .- 1) .* n_time .+ claims.time_index
-observed_loss = array(scatter(claims.loss, n_cohort * n_time, observed_cell), [n_cohort, n_time], [1, 2])
+observed_loss = array(
+    scatter(claims.loss, n_cohort * n_time, observed_cell),
+    [n_cohort, n_time],
+    [1, 2],
+)
 future = addaxes(indicesof(time), 1, 0) .> addaxes(last_time, 0, 1)
-loss_prediction = ifelse.(future, addaxes(claims.loss[last_rows] ./ growth[last_time], 0, 1) .*
-    addaxes(growth, 1, 0), observed_loss)
+loss_prediction = ifelse.(
+    future,
+    addaxes(claims.loss[last_rows] ./ growth[last_time], 0, 1) .* addaxes(growth, 1, 0),
+    observed_loss,
+)  % Observed and predicted losses
 mu_LR_exp = exp(mu_LR)
-ppc_minLR = minimum(LR)
-ppc_maxLR = maximum(LR)
-ppc_EFC = sum(loss_prediction[:, n_time] .- claims.loss[last_rows])
+ppc_minLR = minimum(LR)  % Smallest loss ratio
+ppc_maxLR = maximum(LR)  % Largest loss ratio
+ppc_EFC = sum(loss_prediction[:, n_time] .- claims.loss[last_rows])  % Total predicted further loss
 
-Pi_post_domain = cartprod(omega = posreals, theta = posreals, LR = cartpow(posreals, n_cohort),
-    mu_LR = reals, sd_LR = posreals, loss_sd = posreals)
-Pi_post_input = record(omega = 1.53, theta = 2.13,
+###
+## Sampler setup
+###
+
+Pi_post_domain = cartprod(
+    omega = posreals, theta = posreals, LR = cartpow(posreals, n_cohort),
+    mu_LR = reals, sd_LR = posreals, loss_sd = posreals,
+)
+Pi_post_input = record(
+    omega = 1.53, theta = 2.13,
     LR = [0.635, 0.784, 1.42, 1.06, 0.931, 0.886, 0.958, 0.81, 0.781, 0.602],
-    mu_LR = -0.292, sd_LR = 0.407, loss_sd = 0.0292)
+    mu_LR = -0.292, sd_LR = 0.407, loss_sd = 0.0292,
+)

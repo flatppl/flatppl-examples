@@ -1,17 +1,11 @@
 %%%
 # How much medieval literature vanished?
 
-[Kestemont et al. (2022), Table 1](https://doi.org/10.1126/science.abl7655)
-count 799 works in 3,648 surviving documents. Of those works, 326 survive
-in one copy and 143 in two. Read `chao1` for the pooled lower bound of
-1,170 works and `pooled_survival` for the published survival estimate
-of 68.3% (95% confidence interval 63.2–73.5%).
+The paper counts 799 works in 3,648 surviving documents. Of those works, 326 survive in one copy and
+143 in two. The first column of results reproduces Table 1 from the copy counts. The second gives a
+separate Bayesian estimate of loss.
 
-The first column of results reproduces Table 1 from the copy counts.
-The second gives a separate Bayesian estimate of loss. For each language
-the Poisson copy rate varies among works according to a Gamma law.
-Only positive counts enter the sample. The inferred fraction with no
-surviving copy depends strongly on how much mass lies near zero.
+**Paper.** [Kestemont et al. (2022), Table 1](https://doi.org/10.1126/science.abl7655).
 
 | Language | Published survival | Posterior missing fraction, mean ± SD |
 | --- | --- | --- |
@@ -22,60 +16,100 @@ surviving copy depends strongly on how much mass lies near zero.
 | French | `survival[5]` = 0.535 | `missing_fraction[5]` ≈ 0.867 ± 0.066 |
 | Irish | `survival[6]` = 0.810 | `missing_fraction[6]` ≈ 0.330 ± 0.076 |
 
-Sample `Pi_post` and compare `missing_fraction` with the numerical
-integrals in the last column. For sensitivity to the rate distribution,
-`geometric_fraction` gives the posterior mean under exponential rates.
+**Try it.** Read `chao1` for the pooled lower bound of 1,170 works and `pooled_survival` for the
+published survival estimate of 68.3% (95% confidence interval 63.2–73.5%). Sample `Pi_post` and
+compare `missing_fraction` with the numerical integrals in the last column.
 %%%
 flatppl_compat = "0.1"
 
-# abundance.rds. One row per surviving work, in the release's language order.
-# https://github.com/mikekestemont/forgotten-books/tree/main/datasets
-works = table(load_data("data/manuscripts.json", cartprod(
-    language = cartpow(posintegers, 799), copies = cartpow(posintegers, 799))))
-languages = 6
-copies = works.copies
-n = sum(copies)
-singletons = sum(ifelse.(copies .== 1, 1, 0))
-doubletons = sum(ifelse.(copies .== 2, 1, 0))
-lower_bound(works_seen, docs, once, twice) = works_seen + (docs - 1) / docs * once^2 / (2 * twice)
-chao1 = lower_bound(lengthof(copies), n, singletons, doubletons)
-pooled_survival = lengthof(copies) / chao1
+###
+## Data
 
-# Apply the same estimator to each language separately.
+The counts come from `abundance.rds` in the [release
+datasets](https://github.com/mikekestemont/forgotten-books/tree/main/datasets). Each surviving work
+has one row, in the release's language order.
+###
+
+works = table(load_data("data/manuscripts.json", cartprod(
+    language = cartpow(posintegers, 799),
+    copies = cartpow(posintegers, 799),
+)))
+languages = 6
+
+###
+## Published survival estimate
+###
+
+copies = works.copies  % Surviving copies of each work
+n = sum(copies)  % Surviving documents
+singletons = sum(ifelse.(copies .== 1, 1, 0))  % Works with one copy
+doubletons = sum(ifelse.(copies .== 2, 1, 0))  % Works with two copies
+lower_bound(works_seen, docs, once, twice) =
+    works_seen + (docs - 1) / docs * once^2 / (2 * twice)
+chao1 = lower_bound(lengthof(copies), n, singletons, doubletons)  % Lower bound on works
+pooled_survival = lengthof(copies) / chao1  % Survival estimate for all languages
+
+###
+## Survival by language
+
+Apply the same estimator to each language separately.
+###
+
 group_id = indicesof(ones(languages))
 count(i) = sum(ifelse.(works.language .== i, 1, 0))
 documents(i) = sum(ifelse.(works.language .== i, copies, 0))
 frequency(i, k) = sum(ifelse.((works.language .== i) .&& (copies .== k), 1, 0))
-observed = count.(group_id)
-totals = documents.(group_id)
-survival = observed ./ lower_bound.(observed, totals, frequency.(group_id, 1), frequency.(group_id, 2))
+observed = count.(group_id)  % Surviving works per language
+totals = documents.(group_id)  % Surviving documents per language
+survival = observed ./ lower_bound.(
+    observed, totals, frequency.(group_id, 1), frequency.(group_id, 2),
+)  % Survival estimate per language
 
-# Independent count models by language. The Gamma mixing distribution
-# has mean exp(log_mean) and shape exp(log_shape).
-log_mean ~ iid(Normal(log(3), 1.5), languages)
-log_shape ~ iid(Normal(0, 1.5), languages)
+###
+## Copy counts
+
+The count models are independent by language. For each language the Poisson copy rate varies among
+works according to a Gamma law. The Gamma mixing distribution has mean `exp(log_mean)` and shape
+`exp(log_shape)`.
+
+Only positive counts enter the sample. The inferred fraction with no surviving copy depends strongly
+on how much mass lies near zero.
+###
+
+log_mean ~ iid(Normal(log(3), 1.5), languages)  % Log mean copy rate
+log_shape ~ iid(Normal(0, 1.5), languages)  % Log Gamma shape
 shape = exp.(log_shape)
 rate = exp.(log_shape .- log_mean)
 log_zero = -shape .* log1p.(1.0 ./ rate)
-missing_fraction = exp.(log_zero)
+missing_fraction = exp.(log_zero)  % Fraction of works with no surviving copy
 a = shape[works.language]
 b = rate[works.language]
 log_count = loggamma.(copies .+ a) .- loggamma.(a) .- loggamma.(copies .+ 1) .+
     log_zero[works.language] .- copies .* log1p.(b)
-score = sum(log_count .- log.(-expm1.(log_zero[works.language])))
+score = sum(log_count .- log.(-expm1.(log_zero[works.language])))  % Positive counts only
+
+###
+## Posterior
+###
 
 observation = logweighted(score, Dirac(0))
-Pi_prior = lawof((log_mean = log_mean, log_shape = log_shape))
+Pi_prior = lawof(record(log_mean = log_mean, log_shape = log_shape))
 L = likelihoodof(functionof(observation, log_mean, log_shape), 0)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Copy-rate distribution per language
 group = cartpow(reals, languages)
 Pi_post_domain = cartprod(log_mean = group, log_shape = group)
-Pi_post_input = (log_mean = ones(languages), log_shape = zeros(languages))
+Pi_post_input = record(log_mean = ones(languages), log_shape = zeros(languages))
 
-# A prior proportional to 1 / K on the total number of works gives
-# a negative binomial count of unseen works conditional on the rates.
-expected_lost = observed .* missing_fraction ./ (1.0 .- missing_fraction)
+###
+## Lost works
 
-# With shape one, copies minus one is geometric. A uniform prior on
-# the zero probability gives a Beta posterior for each language.
-geometric_fraction = (observed .+ 1) ./ (totals .+ 2)
+A prior proportional to $1/K$ on the total number of works gives a negative binomial count of unseen
+works conditional on the rates.
+
+For sensitivity to the rate distribution, `geometric_fraction` gives the posterior mean under
+exponential rates. With shape one, copies minus one is geometric. A uniform prior on the zero
+probability gives a Beta posterior for each language.
+###
+
+expected_lost = observed .* missing_fraction ./ (1.0 .- missing_fraction)  % Expected unseen works
+geometric_fraction = (observed .+ 1) ./ (totals .+ 2)  % Missing fraction, exponential rates

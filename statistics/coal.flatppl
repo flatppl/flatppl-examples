@@ -1,57 +1,66 @@
 %%%
 # A change in the rate of British coal-mining disasters
 
-When did the rate fall? [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5)
-fit a Poisson process with one change at an unknown time. The likelihood
-integrates over all possible dates in the 112 years.
+When did the rate fall? A Poisson process changes its rate once, at an unknown time in the 112 years
+of records. The likelihood integrates over all possible dates.
 
-Sample `Pi_post`. Each draw of `switch_time` gives a decimal calendar
-year conditional on the two rates. Compare its quantiles with independent
-integration of Eq. (2.3) between the 191 event dates in `boot::coal`.
+**Paper.** [Raftery and Akman (1986), §4](https://sites.stat.washington.edu/raftery/Research/PDF/akman-bka1986.pdf#page=5).
 
-| Variable | Quantile | Paper | Integration (year) |
-| --- | ---: | --- | ---: |
-| `switch_time` | 2.5% | 15 May 1887 | 1887.117 |
-| `switch_time` | 50% | 27 August 1890 | 1890.483 |
-| `switch_time` | 97.5% | 3 August 1895 | 1896.575 |
+**Try it.** Sample `Pi_post` and compare the quantiles of `switch_time` with the table. Each draw is
+a decimal calendar year conditional on the two rates.
 
-The integrated median falls in late June 1890. The discrepancy with
-the printed dates remains unexplained. Average `change_cdf[1]`,
-`change_cdf[2]` and `change_cdf[3]` to check the probabilities by the
-ends of those three published dates. Integration gives 0.0533, 0.5578
-and 0.9522 respectively.
+| `switch_time` quantile | Paper | Integration (year) |
+| :--- | :--- | ---: |
+| 2.5% | 15 May 1887 | 1887.117 |
+| 50% | 27 August 1890 | 1890.483 |
+| 97.5% | 3 August 1895 | 1896.575 |
 
-Use quantiles to summarize the rates and `rate_ratio`. The two outer
-gaps have tiny but positive probability. In an empty segment the rate
-has conditional Gamma shape 1/2. Its mean diverges as the segment
-shrinks, and its reciprocal has infinite mean at any length.
+The last column integrates Eq. (2.3) independently between the 191 event dates in `boot::coal`. The
+integrated median falls in late June 1890. The discrepancy with the printed dates remains
+unexplained.
 %%%
 flatppl_compat = "0.1"
 
-# boot 1.3-32, coal$date. Day 1 is 1 January 1851. Use round((date - 1851) * 365.25).
-# https://stat.ethz.ch/R-manual/R-devel/library/boot/html/coal.html
-data = load_data("data/coal.json", cartprod(day = cartpow(posintegers, 191)))
-# Section 4 includes the event-free stretches from 1 January 1851
-# to the first disaster and from the last through 31 December 1962.
-years = 40907 / 365.25
-events = data.day ./ 365.25
-left = cat([0.0], events)
-right = cat(events, [years])
-width = right .- left
-before = indicesof0(left)
-after = lengthof(events) .- before
+###
+## Data
 
-# Independent Jeffreys priors with density proportional to 1 / sqrt(rate).
-early = elementof(posreals)
-late = elementof(posreals)
+The event dates are `coal$date` in [boot 1.3-32](https://stat.ethz.ch/R-manual/R-devel/library/boot/html/coal.html).
+Day 1 is 1 January 1851. Use `round((date - 1851) * 365.25)`.
+
+Section 4 includes the event-free stretches from 1 January 1851 to the first disaster and from the
+last through 31 December 1962.
+###
+
+data = load_data("data/coal.json", cartprod(day = cartpow(posintegers, 191)))  % Event days
+years = 40907 / 365.25  % Length of the record in years
+events = data.day ./ 365.25  % Event times in years
+left = cat([0.0], events)  % Start of each gap
+right = cat(events, [years])  % End of each gap
+width = right .- left
+before = indicesof0(left)  % Events before each gap
+after = lengthof(events) .- before  % Events after each gap
+
+###
+## Priors
+
+The rates have independent Jeffreys priors with density proportional to $1/\sqrt{\text{rate}}$.
+A uniform quantile supplies the remaining uncertainty in the date.
+###
+
+early = elementof(posreals)  % Disasters per year before the change
+late = elementof(posreals)  % Disasters per year after the change
 rate_prior = logweighted(r -> -0.5 * log(r), Lebesgue(posreals))
-# A uniform quantile supplies the remaining uncertainty in the date.
-date_quantile = elementof(unitinterval)
+date_quantile = elementof(unitinterval)  % Quantile of the change date
 Pi_prior = joint(early = rate_prior, late = rate_prior, date_quantile = Uniform(unitinterval))
 
-# With a uniform change time, integrate exp((late - early) * t) over
-# each gap. The correction to the midpoint log likelihood is
-# log(sinh(x/2) / (x/2)), where x is the absolute log likelihood change.
+###
+## Likelihood
+
+With a uniform change time, integrate `exp((late - early) * t)` over each gap. The correction to
+the midpoint log likelihood is `log(sinh(x/2) / (x/2))`, where `x` is the absolute log likelihood
+change.
+###
+
 regular(x) = x / 2 + log(-expm1(-x) / x)
 correction(x) = ifelse(x < 0.0001, x^2 / 24, regular(max(x, 0.0001)))
 # Two disasters share day 9106. Their gap has zero prior mass.
@@ -59,25 +68,46 @@ log_fraction(w) = ifelse(iszero(w), -inf, log(ifelse(iszero(w), 1.0, w) / years)
 log_gap(w, a, b) = before .* log(a) .+ after .* log(b) .-
     a .* (left .+ w ./ 2) .- b .* (years .- left .- w ./ 2) .+
     log_fraction.(w) .+ correction.(abs(a - b) .* w)
-log_likelihood = logsumexp(log_gap(width, early, late))
+log_likelihood = logsumexp(log_gap(width, early, late))  % Change date integrated out
+
+###
+## Posterior
+###
 
 observation = logweighted(log_likelihood, Dirac(0))
 L = likelihoodof(functionof(observation, early, late, date_quantile), 0)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Rates and quantile of the change date
 Pi_post_domain = cartprod(early = posreals, late = posreals, date_quantile = unitinterval)
 Pi_post_input = record(early = 3.2, late = 0.92, date_quantile = 0.5)
 
-# Locate the gap containing the quantile, then invert its exponential
-# density. Equal rates give a uniform date within that gap.
-mass = exp.(log_gap(width, early, late) .- log_likelihood)
+###
+## Date of the change
+
+Locate the gap containing the quantile, then invert its exponential density. Equal rates give a
+uniform date within that gap.
+
+Average the entries of `change_cdf` to check the probabilities by the ends of the three published
+dates. Integration gives 0.0533, 0.5578 and 0.9522 respectively.
+
+Use quantiles to summarize the rates and `rate_ratio`. The two outer gaps have tiny but positive
+probability. In an empty segment the rate has conditional Gamma shape 1/2. Its mean diverges as the
+segment shrinks, and its reciprocal has infinite mean at any length.
+###
+
+mass = exp.(log_gap(width, early, late) .- log_likelihood)  % Probability of each gap
 cumulative = cumsum(mass)
 target_mass = date_quantile * cumulative[lengthof(mass)]
-gap = 1 + sum(ifelse.(cumulative .< target_mass, 1, 0))
+gap = 1 + sum(ifelse.(cumulative .< target_mass, 1, 0))  % Gap containing the change
 fraction = 1 - (cumulative[gap] - target_mass) / mass[gap]
 within(u, x) = ifelse(abs(x) < 1e-8, u, logaddexp(log1p(-u), log(u) + x) / x)
-switch_time = 1851.0 + left[gap] + width[gap] * within(fraction, (late - early) * width[gap])
+switch_time = 1851.0 +
+    left[gap] +
+    width[gap] * within(fraction, (late - early) * width[gap])  % Calendar year of the change
 
 # Clip each gap at the requested day to obtain the conditional CDF.
-log_change_by(day, a, b) = logsumexp(log_gap(max.(0.0, min.(width, day / 365.25 .- left)), a, b))
-change_cdf = exp.(log_change_by.([13284, 14484, 16286], early, late) .- log_likelihood)
-rate_ratio = early / late
+log_change_by(day, a, b) =
+    logsumexp(log_gap(max.(0.0, min.(width, day / 365.25 .- left)), a, b))
+change_cdf = exp.(
+    log_change_by.([13284, 14484, 16286], early, late) .- log_likelihood
+)  % Probability by the three published dates
+rate_ratio = early / late  % Early rate over late rate

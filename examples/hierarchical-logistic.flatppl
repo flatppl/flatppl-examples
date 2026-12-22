@@ -1,53 +1,74 @@
 %%%
 # Hierarchical logistic regression
 
-Per-group random intercepts $a_g$ with a shared mean $\mu_a$ and a
-group-level scale $\sigma_a$, plus a single shared slope $b$ on covariate
-$x$. For observation $i$ in group $g_i$:
+Per-group random intercepts $a_g$ have a shared mean $\mu_a$ and a group-level scale $\sigma_a$. A
+single slope $b$ on covariate $x$ is shared. For observation $i$ in group $g_i$:
 
-$$\eta_i = a_{g_i} + b\,x_i,\qquad p_i = \operatorname{invlogit}(\eta_i),\qquad y_i \sim \mathrm{Bernoulli}(p_i).$$
+$$\eta_i = a_{g_i} + b\,x_i,\qquad p_i = \operatorname{invlogit}(\eta_i),
+\qquad y_i \sim \mathrm{Bernoulli}(p_i).$$
 
-Ported from a PyMC model. Placeholder data: $G = 3$ groups, $N = 6$
-observations. The posterior learns the common slope and how much the group
-intercepts differ, while sharing information between groups.
+The posterior learns the common slope and how much the group intercepts differ, while sharing
+information between groups.
+
+**Source.** Ported from a PyMC model.
 %%%
 flatppl_compat = "0.1"
 
-# Six binary outcomes with a predictor and a 1-based group label for each row.
+###
+## Data
+
+Placeholder data: $G = 3$ groups, $N = 6$ observations. Each row has a binary outcome, a predictor
+and a 1-based group label.
+###
+
 G = 3
 observations = table(
-    group   = [1, 2, 3, 1, 2, 3],
-    x       = [-1.2, 0.4, 1.1, -0.3, 0.8, 2.0],
+    group = [1, 2, 3, 1, 2, 3],
+    x = [-1.2, 0.4, 1.1, -0.3, 0.8, 2.0],
     outcome = [0, 1, 1, 0, 1, 1],
-)
+)  % Six binary outcomes
 
-# Group intercepts vary around a learned population mean.
+###
+## Priors
+
+Group intercepts vary around a learned population mean.
+
+PyMC specified the Gamma prior on the group-intercept scale by mean and SD (`mu=2`, `sigma=1`).
+FlatPPL's Gamma takes shape and rate, so convert: shape = mu^2/sigma^2 = 4, rate = mu/sigma^2 = 2.
+
+A heavy-tailed slope prior allows larger predictor effects than a Normal prior. It is a Student-t
+with 3 degrees of freedom and scale 2.5.
+###
+
 mu_a ~ Normal(0.0, 1.0)  % Population mean intercept
-
-%%%
-Group-intercept scale. PyMC specified Gamma by MEAN/SD (mu=2, sigma=1);
-FlatPPL's Gamma is shape/rate, so convert: shape = mu^2/sigma^2 = 4,
-rate = mu/sigma^2 = 2.
-%%%
-sigma_a ~ Gamma(shape = 4.0, rate = 2.0)
-
+sigma_a ~ Gamma(shape = 4.0, rate = 2.0)  % Group-intercept scale
 a ~ iid(Normal(mu_a, sigma_a), G)  % Intercepts for the three groups
-
-# A heavy-tailed slope prior allows larger predictor effects than a Normal prior.
-b ~ locscale(StudentT(3.0), 0.0, 2.5)  % Shared slope: Student-t with 3 degrees of freedom and scale 2.5
+b ~ locscale(StudentT(3.0), 0.0, 2.5)  % Shared slope
 
 Pi_prior = lawof(record(mu_a = mu_a, sigma_a = sigma_a, a = a, b = b))
 
-%%%
-`a[observations.group]` gathers the group intercept for each observation.
-The predictor and link act elementwise on those rows.
-%%%
+###
+## Model
+
+`a[observations.group]` gathers the group intercept for each observation. The predictor and link act
+elementwise on those rows.
+###
+
 eta = a[observations.group] .+ b .* observations.x
-p   = invlogit.(eta)  % Success probabilities
+p = invlogit.(eta)  % Success probabilities
 
 y ~ Bernoulli.(p)
 
-# Score the six outcomes, retaining uncertainty in the population and group parameters.
-K_model = kernelof(record(y = y), mu_a = mu_a, sigma_a = sigma_a, a = a, b = b) % Forward kernel (observation model)
+K_model = kernelof(
+    record(y = y),
+    mu_a = mu_a, sigma_a = sigma_a, a = a, b = b,
+)  % Forward kernel (observation model)
+
+###
+## Posterior
+
+Score the six outcomes, retaining uncertainty in the population and group parameters.
+###
+
 L = likelihoodof(K_model, record(y = observations.outcome))
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior group intercepts and common slope

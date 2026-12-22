@@ -1,36 +1,69 @@
 %%%
 # Latent Gaussian process with Poisson counts
 
-PosteriorDB's `gp_pois_regr-gp_pois_regr`. A squared-exponential Gaussian
-process sets the log rate of each count. Standard Normal draws enter through
-the Cholesky factor of the covariance, with a jitter of 1e-10 on the
-diagonal. The normalized half-Normal amplitude prior adds log(2) to Stan's
-target.
+A squared-exponential Gaussian process sets the log rate of each count.
+
+**Source.** PosteriorDB's `gp_pois_regr-gp_pois_regr`.
+
+**Try it.** Sample `Pi_post` for the length scale and the amplitude.
 %%%
 flatppl_compat = "0.1"
 
-# Count k at each of the eleven input locations x.
+###
+## Data
+
+Count `k` at each of the eleven input locations `x`.
+###
+
 N = 11
 observations = table(load_data("data/gp_pois_regr.json", cartprod(
-    x = cartpow(reals, N), k = cartpow(nonnegintegers, N))))
-distance_sq = (addaxes(observations.x, 0, 1) .- addaxes(observations.x, 1, 0)).^2   % Squared distances between all pairs
+    x = cartpow(reals, N),
+    k = cartpow(nonnegintegers, N),
+)))  % Locations and counts
+distance_sq =
+    (addaxes(observations.x, 0, 1) .- addaxes(observations.x, 1, 0)).^2  % Squared pair distances
 
-rho ~ Gamma(shape = 25, rate = 4)   % Length scale in the units of x
-alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))   % Marginal GP amplitude
+###
+## Priors
+
+The normalized half-Normal amplitude prior adds $\log 2$ to Stan's target.
+###
+
+rho ~ Gamma(shape = 25, rate = 4)  % Length scale in the units of x
+alpha ~ normalize(truncate(Normal(0, 2), interval(0, inf)))  % Marginal GP amplitude
 f_tilde ~ iid(Normal(0, 1), N)
 
-# The Cholesky factor maps the independent standard Normals into correlated
-# log rates. Their covariance is the factor times its transpose.
-covariance = alpha^2 .* exp.(-0.5 .* distance_sq ./ rho^2) + 1e-10 * eye(N)
-f = lower_cholesky(covariance) * f_tilde
+###
+## Gaussian process
 
-# Exponentiating the field gives a positive Poisson rate at each location.
-y ~ Poisson.(exp.(f))
+Standard Normal draws enter through the Cholesky factor of the covariance, with a jitter of 1e-10 on
+the diagonal. The factor maps the independent standard Normals into correlated log rates. Their
+covariance is the factor times its transpose.
+###
+
+covariance = alpha^2 .* exp.(-0.5 .* distance_sq ./ rho^2) + 1e-10 * eye(N)
+f = lower_cholesky(covariance) * f_tilde  % Log rate at each location
+
+###
+## Model
+
+Exponentiating the field gives a positive Poisson rate at each location.
+###
+
+y ~ Poisson.(exp.(f))  % Modeled counts
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(rho = rho, alpha = alpha, f_tilde = f_tilde))
 K_model = kernelof(record(y = y), rho = rho, alpha = alpha, f_tilde = f_tilde)
 L = likelihoodof(K_model, record(y = observations.k))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Length scale, amplitude and field
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(rho = posreals, alpha = posreals, f_tilde = cartpow(reals, N))
 Pi_post_input = record(rho = 5.7, alpha = 2.9, f_tilde = zeros(N))

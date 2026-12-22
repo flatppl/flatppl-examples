@@ -1,9 +1,9 @@
 %%%
 # Reusing a transform inside a stochastic model
 
-Reify a square-root expression as a function, then apply it to a random variance.
-Three observations share that noise scale. The kernel leaves their location free;
-applying it at 1.5 gives dist, the observation distribution at a chosen location.
+Reify a square-root expression as a function, then apply it to a random variance. Three observations
+share that noise scale. The kernel leaves their location free. Applying it at 1.5 gives `dist`, the
+observation distribution at a chosen location.
 %%%
 flatppl_compat = "0.1"
 

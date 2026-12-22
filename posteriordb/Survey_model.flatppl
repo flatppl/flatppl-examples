@@ -1,42 +1,82 @@
 %%%
 # Survey returns with an unknown population size
 
-PosteriorDB's `Survey_data-Survey_model`. Five return counts share one
-unknown population size, uniformly distributed from 1 to 500. A mixture of
-five-count distributions marginalizes that size and retains theta as the
-sole fitted parameter. Impossible sizes retain zero likelihood.
+How many questionnaires were sent when only the returns are known? Five return counts share one
+unknown population size, uniformly distributed from 1 to 500.
+
+**Source.** PosteriorDB's `Survey_data-Survey_model`.
+
+**Try it.** Sample `Pi_post` for the return probability and `size_posterior` for the population
+size.
 %%%
 flatppl_compat = "0.1"
 
-# Five helpers report how many questionnaires were returned. The number
-# originally sent by each helper is unknown and shared across helpers.
+###
+## Data
+
+Five helpers report how many questionnaires were returned. The number originally sent by each helper
+is unknown and shared across helpers.
+###
+
 data = load_data("data/Survey_data.json", cartprod(
-    nmax = posintegers, m = posintegers, k = cartpow(nonnegintegers, 5)))
+    nmax = posintegers,
+    m = posintegers,
+    k = cartpow(nonnegintegers, 5),
+))  % Return counts
 
-theta ~ Uniform(unitinterval)   % Probability that one questionnaire is returned
+###
+## Priors
+###
 
-# Draw five counts conditional on one population size. Mixing afterwards
-# averages their joint likelihood over the same n for all five counts.
+theta ~ Uniform(unitinterval)  % Probability that a questionnaire is returned
+
+###
+## Model
+
+A mixture of five-count distributions marginalizes the population size and retains `theta` as the
+sole fitted parameter. Draw five counts conditional on one population size. Mixing afterwards
+averages their joint likelihood over the same `n` for all five counts. Impossible sizes retain zero
+likelihood.
+###
+
 counts(n, theta) = iid(Binomial(n, theta), lengthof(data.k))
 possible_sizes = indicesof(zeros(500))
 population_weights = ones(500)
-y ~ normalize(ksuperpose(counts, population_weights, possible_sizes, theta))
+y ~ normalize(ksuperpose(
+    counts,
+    population_weights,
+    possible_sizes,
+    theta,
+))  % Modeled return counts
+
+###
+## Posterior
+###
 
 Pi_prior = lawof(record(theta = theta))
 K_model = kernelof(record(y = y), theta = theta)
 L = likelihoodof(K_model, record(y = data.k))
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Return probability
 
-# Condition the unknown shared size on all five observed returns.
+###
+## Population size
+
+Condition the unknown shared size on all five observed returns.
+###
+
 size_loglik(n, rate) = logdensityof(counts(n, rate), data.k)
 size_prob(rate) = softmax(size_loglik.(possible_sizes, rate))
-prob_n = size_prob(theta)
+prob_n = size_prob(theta)  % Probability of each size
 
 point = elementof(cartprod(theta = unitinterval))
 conditional_size = size_prob(point.theta)
-n ~ Categorical(conditional_size)
-K_size = kernelof((n = n), point)
-size_posterior = kchain(Pi_post, K_size)
+n ~ Categorical(conditional_size)  % Shared population size
+K_size = kernelof(record(n = n), point)
+size_posterior = kchain(Pi_post, K_size)  % Posterior population size
+
+###
+## Sampler setup
+###
 
 Pi_post_domain = cartprod(theta = unitinterval)
 Pi_post_input = record(theta = 0.1)

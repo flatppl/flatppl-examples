@@ -1,36 +1,77 @@
 %%%
 # Seed germination, weakly informative priors
 
-PosteriorDB's `seeds_data-seeds_stanified_model`. This model estimates
-how root extract affects germination in two seed types. A plate-specific
-effect allows germination to vary between plates with the same treatment.
-The normalized half-Cauchy plate scale adds log(2) to Stan's target.
+This model estimates how root extract affects germination in two seed types. A plate-specific effect
+allows germination to vary between plates with the same treatment.
+
+**Source.** PosteriorDB's `seeds_data-seeds_stanified_model`.
+
+**Try it.** Sample `Pi_post` for the seed type, extract and interaction coefficients.
 %%%
 flatppl_compat = "0.1"
 
+###
+## Data
+###
+
 I = 21
 data = load_data("data/seeds_data.json", cartprod(
-    n = cartpow(nonnegintegers, I), N = cartpow(nonnegintegers, I),
-    x1 = cartpow(reals, I), x2 = cartpow(reals, I)))
-plates = table(seeds = data.N, germinated = data.n, seed_type = data.x1, extract = data.x2)
+    n = cartpow(nonnegintegers, I),
+    N = cartpow(nonnegintegers, I),
+    x1 = cartpow(reals, I),
+    x2 = cartpow(reals, I),
+))
+plates = table(
+    seeds = data.N,
+    germinated = data.n,
+    seed_type = data.x1,
+    extract = data.x2,
+)  % Seeds and treatment of each plate
 
-alpha0 ~ Normal(0, 1)
-alpha1 ~ Normal(0, 1)
-alpha12 ~ Normal(0, 1)
-alpha2 ~ Normal(0, 1)
-sigma ~ normalize(truncate(Cauchy(0, 1), interval(0, inf)))
-b ~ iid(Normal(0, sigma), lengthof(plates))
+###
+## Priors
+
+The normalized half-Cauchy plate scale adds $\log 2$ to Stan's target.
+###
+
+alpha0 ~ Normal(0, 1)  % Intercept
+alpha1 ~ Normal(0, 1)  % Seed type coefficient
+alpha12 ~ Normal(0, 1)  % Interaction coefficient
+alpha2 ~ Normal(0, 1)  % Extract coefficient
+sigma ~ normalize(truncate(Cauchy(0, 1), interval(0, inf)))  % Scale of the plate effects
+b ~ iid(Normal(0, sigma), lengthof(plates))  % Plate effects
+
+###
+## Model
+###
+
 eta = alpha0 .+ alpha1 .* plates.seed_type .+ alpha2 .* plates.extract .+
-    alpha12 .* plates.seed_type .* plates.extract .+ b
-n ~ Binomial.(plates.seeds, invlogit.(eta))
+    alpha12 .* plates.seed_type .* plates.extract .+ b  % Log odds of germination
+n ~ Binomial.(plates.seeds, invlogit.(eta))  % Modeled germinated seeds
 
-Pi_prior = lawof(record(alpha0 = alpha0, alpha1 = alpha1, alpha12 = alpha12,
-    alpha2 = alpha2, b = b, sigma = sigma))
-K_model = kernelof(record(n = n), alpha0 = alpha0, alpha1 = alpha1, alpha12 = alpha12,
-    alpha2 = alpha2, b = b, sigma = sigma)
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(
+    alpha0 = alpha0, alpha1 = alpha1, alpha12 = alpha12, alpha2 = alpha2, b = b, sigma = sigma,
+))
+K_model = kernelof(
+    record(n = n),
+    alpha0 = alpha0, alpha1 = alpha1, alpha12 = alpha12, alpha2 = alpha2, b = b, sigma = sigma,
+)
 L = likelihoodof(K_model, record(n = plates.germinated))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(alpha0 = reals, alpha1 = reals, alpha12 = reals, alpha2 = reals,
-    b = cartpow(reals, lengthof(plates)), sigma = posreals)
-Pi_post_input = record(alpha0 = -0.44, alpha1 = 0.396, alpha12 = -0.869, alpha2 = 1.17,
-    b = fill(0.0, lengthof(plates)), sigma = 0.308)
+Pi_post = bayesupdate(L, Pi_prior)  % Coefficients, plate effects and scale
+
+###
+## Sampler setup
+###
+
+Pi_post_domain = cartprod(
+    alpha0 = reals, alpha1 = reals, alpha12 = reals, alpha2 = reals,
+    b = cartpow(reals, lengthof(plates)), sigma = posreals,
+)
+Pi_post_input = record(
+    alpha0 = -0.44, alpha1 = 0.396, alpha12 = -0.869, alpha2 = 1.17,
+    b = fill(0.0, lengthof(plates)), sigma = 0.308,
+)

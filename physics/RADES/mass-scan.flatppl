@@ -4,85 +4,145 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How much axion signal power do the CAST–RADES spectra allow at each mass? This repeats the
+power-limit calculation from the published fit summaries.
 
-Álvarez Melcón et al. (2021). [First results of the CAST-RADES haloscope search for axions at 34.67 µeV](https://arxiv.org/abs/2104.13798v2).
-
-## Published results
+**Paper.** Álvarez Melcón et al. (2021),
+[First results of the CAST-RADES haloscope search for axions at 34.67 µeV](https://arxiv.org/abs/2104.13798v2).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Largest local excess | $3.67\sigma$ | Fig. 7 and §3 |
 | 95% upper limit on normalized power at 34.675439 µeV | $1.954\times10^{-4}$ | Fig. 8, bin 88 |
 | Smallest 95% upper limit on normalized power in the scan | $1.020\times10^{-4}$ | Fig. 8 |
 
-## Bayesian reinterpretation
+This example tests the power limits in Fig. 8. The coupling curve in Fig. 9 requires a
+frequency-dependent conversion to axion–photon coupling.
 
-Digitize the 175 fitted amplitudes and standard errors from the Fig. 7 error bars using `prepare-data.py`. These summaries specify the Gaussian likelihood at each fixed mass. Use the paper's flat prior on nonnegative signal power (Eq. 3.9). The Fig. 8 limits enter only the comparison. This repeats the power-limit calculation from the published fit summaries.
+**Try it.** Sample `Pi_post` with NUTS and show quantile `0.95` in the summary table. Read it on the
+`signal_power_1e4` row in units of $10^{-4}$. Enable `power_fraction_of_published_limit` under
+**Generated** for the ratio to Fig. 8.
 
-The sampling prior cuts off at $20\times10^{-4}$, well above the supported power at every mass.
-
-The scan conditions on each mass separately. Adjacent fits use overlapping spectrum bins. The coupling curve in Fig. 9 requires a frequency-dependent conversion to axion–photon coupling. This example tests the power limits in Fig. 8. The 190 processed spectrum bins recovered from Fig. 6 are visible in `observed_spectrum`.
-
-## Playground
-
-Sample `Pi_post` with NUTS and show quantile `0.95` in the summary table. Read it on the `signal_power_1e4` row in units of $10^{-4}$. Enable `power_fraction_of_published_limit` under **Generated** for the ratio to Fig. 8.
-
-Read the analytic quantile in `selected_mass`. Change `mass_bin` to an integer from 1 through 175 to select another mass. View `power_limit_scan` for the full scan.
+Read the analytic quantile in `selected_mass`. Change `mass_bin` to an integer from 1 through 175 to
+select another mass. View `power_limit_scan` for the full scan.
 %%%
 flatppl_compat = "0.1"
 
+###
+## Data
+
+`prepare-data.py` digitizes 190 processed spectrum bins from
+[Fig. 6](https://arxiv.org/abs/2104.13798v2) and 175 fitted amplitudes and standard errors from the
+Fig. 7 error bars. The spectrum bins are visible in `observed_spectrum`. The Fig. 8 limits enter
+only the comparison.
+###
+
 spectrum_values = cartpow(reals, 190)
 scan_values = cartpow(reals, 175)
-# prepare-data.py digitizes 190 spectrum bins from Fig. 6 and 175 fitted amplitudes and
-# standard errors from Fig. 7. Fig. 8 supplies comparison limits. https://arxiv.org/abs/2104.13798v2
-data = load_data("data.json", cartprod(
-  spectrum_frequency_ghz = spectrum_values,
-  spectrum_excess_1e4 = spectrum_values,
-  spectrum_sd_1e4 = cartpow(posreals, 190),
-  scan_frequency_ghz = scan_values,
-  fitted_amplitude_1e4 = scan_values,
-  fitted_amplitude_sd_1e4 = cartpow(posreals, 175),
-  published_a95_1e4 = cartpow(posreals, 175),
-))
+data = load_data(
+    "data.json",
+    cartprod(
+        spectrum_frequency_ghz = spectrum_values,
+        spectrum_excess_1e4 = spectrum_values,
+        spectrum_sd_1e4 = cartpow(posreals, 190),
+        scan_frequency_ghz = scan_values,
+        fitted_amplitude_1e4 = scan_values,
+        fitted_amplitude_sd_1e4 = cartpow(posreals, 175),
+        published_a95_1e4 = cartpow(posreals, 175),
+    ),
+)  % Spectrum, fitted amplitudes and limits
 
-observed_spectrum = record(frequency_ghz = data.spectrum_frequency_ghz,
-  excess_1e4 = data.spectrum_excess_1e4, sd_1e4 = data.spectrum_sd_1e4)
+observed_spectrum = record(
+    frequency_ghz = data.spectrum_frequency_ghz,
+    excess_1e4 = data.spectrum_excess_1e4,
+    sd_1e4 = data.spectrum_sd_1e4,
+)  % Processed spectrum, power in 10⁻⁴
 
-# Convert photon frequency to rest mass through E = hν.
-mass_uev = 4.135667696 .* data.scan_frequency_ghz
-local_excess = data.fitted_amplitude_1e4 ./ data.fitted_amplitude_sd_1e4
-# Upper tail of the untruncated Gaussian, rescaled by its mass above zero.
+###
+## Power limits across the scan
+
+The scan conditions on each mass separately. Adjacent fits use overlapping spectrum bins. Convert
+photon frequency to rest mass through E = hν. The quantile uses the upper tail of the untruncated
+Gaussian, rescaled by its mass above zero.
+###
+
+mass_uev = 4.135667696 .* data.scan_frequency_ghz  % Axion mass in µeV
+local_excess = data.fitted_amplitude_1e4 ./ data.fitted_amplitude_sd_1e4  % Local excess in σ
 power_quantile(amplitude, sd, probability) =
-  amplitude - sd * probit((1.0 - probability) * invprobit(amplitude / sd))
-a95_1e4 = power_quantile.(data.fitted_amplitude_1e4, data.fitted_amplitude_sd_1e4, 0.95)
-power_limit_scan = record(mass_uev = mass_uev, fitted_amplitude_1e4 = data.fitted_amplitude_1e4,
-  amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4, local_excess_sigma = local_excess,
-  a95_1e4 = a95_1e4, published_a95_1e4 = data.published_a95_1e4)
+    amplitude - sd * probit((1.0 - probability) * invprobit(amplitude / sd))
+a95_1e4 = power_quantile.(
+    data.fitted_amplitude_1e4,
+    data.fitted_amplitude_sd_1e4,
+    0.95,
+)  % 95% upper limits on power in 10⁻⁴
+power_limit_scan = record(
+    mass_uev = mass_uev,
+    fitted_amplitude_1e4 = data.fitted_amplitude_1e4,
+    amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4,
+    local_excess_sigma = local_excess,
+    a95_1e4 = a95_1e4,
+    published_a95_1e4 = data.published_a95_1e4,
+)  % Full scan
 scan_comparison = record(
-  largest_local_excess_sigma = maximum(local_excess),
-  smallest_a95_1e4 = minimum(a95_1e4),
-  smallest_published_a95_1e4 = minimum(data.published_a95_1e4),
-  mean_relative_error = mean(abs.(a95_1e4 ./ data.published_a95_1e4 .- 1.0)),
-)
+    largest_local_excess_sigma = maximum(local_excess),
+    smallest_a95_1e4 = minimum(a95_1e4),
+    smallest_published_a95_1e4 = minimum(data.published_a95_1e4),
+    mean_relative_error = mean(abs.(a95_1e4 ./ data.published_a95_1e4 .- 1.0)),
+)  % Comparison with the published scan
 
-mass_bin = 88
+###
+## Selected mass
+###
+
+mass_bin = 88  % Mass bin, from 1 through 175
 selected_mass = record(
-  mass_uev = mass_uev[mass_bin],
-  fitted_amplitude_1e4 = data.fitted_amplitude_1e4[mass_bin],
-  amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4[mass_bin],
-  a95_1e4 = a95_1e4[mass_bin],
-  published_a95_1e4 = data.published_a95_1e4[mass_bin],
-)
+    mass_uev = mass_uev[mass_bin],
+    fitted_amplitude_1e4 = data.fitted_amplitude_1e4[mass_bin],
+    amplitude_sd_1e4 = data.fitted_amplitude_sd_1e4[mass_bin],
+    a95_1e4 = a95_1e4[mass_bin],
+    published_a95_1e4 = data.published_a95_1e4[mass_bin],
+)  % Fit summary and limits at this mass
+
+###
+## Priors
+
+Use the paper's flat prior on nonnegative signal power (Eq. 3.9). The sampling prior cuts off at
+$20\times10^{-4}$, well above the supported power at every mass.
+###
 
 power_domain = interval(0.0, 20.0)
-signal_power_1e4 ~ Uniform(power_domain)
+signal_power_1e4 ~ Uniform(power_domain)  % Signal power in 10⁻⁴
 Pi_post_domain = cartprod(signal_power_1e4 = power_domain)
 Pi_prior = lawof(record(signal_power_1e4 = signal_power_1e4))
-fitted_amplitude_1e4 ~ Normal(signal_power_1e4, selected_mass.amplitude_sd_1e4)
+
+###
+## Model
+
+The fitted amplitudes and standard errors specify the Gaussian likelihood at each fixed mass.
+###
+
+fitted_amplitude_1e4 ~ Normal(
+    signal_power_1e4,
+    selected_mass.amplitude_sd_1e4,
+)  % Modeled fitted amplitude in 10⁻⁴
+
+###
+## Posterior
+###
+
 K_model = kernelof(record(fitted_amplitude_1e4 = fitted_amplitude_1e4), signal_power_1e4)
 L = likelihoodof(K_model, record(fitted_amplitude_1e4 = selected_mass.fitted_amplitude_1e4))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_input = record(signal_power_1e4 = power_quantile(selected_mass.fitted_amplitude_1e4, selected_mass.amplitude_sd_1e4, 0.5))
-published_power_limit_1e4 = selected_mass.published_a95_1e4
-power_fraction_of_published_limit = signal_power_1e4 / published_power_limit_1e4
+Pi_post = bayesupdate(L, Pi_prior)  % Signal power at the selected mass
+Pi_post_input = record(signal_power_1e4 = power_quantile(
+    selected_mass.fitted_amplitude_1e4,
+    selected_mass.amplitude_sd_1e4,
+    0.5,
+))
+
+###
+## Derived quantities
+###
+
+published_power_limit_1e4 = selected_mass.published_a95_1e4  % Published 95% limit in 10⁻⁴
+power_fraction_of_published_limit =
+    signal_power_1e4 / published_power_limit_1e4  % Ratio to the Fig. 8 limit

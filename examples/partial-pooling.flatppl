@@ -1,54 +1,71 @@
 %%%
-# Hierarchical partial pooling — batting averages
+# Hierarchical partial pooling of batting averages
 
-The classic baseball example (after Efron & Morris 1975; Gelman et al.).
-Each player $i$ has $n_i$ at-bats and $y_i$ hits, with an unknown true
-batting rate $\theta_i$. The rates are *partially pooled*: they share a
-common Beta population, so a player with few at-bats is shrunk toward the
-league mean while a player with many at-bats stays close to his raw rate.
+Each player $i$ has $n_i$ at-bats and $y_i$ hits, with an unknown true batting rate $\theta_i$. The
+rates are *partially pooled*: they share a common Beta population, so a player with few at-bats is
+shrunk toward the league mean while a player with many at-bats stays close to his raw rate.
 
-The Beta population is parameterized by its mean $\phi$ and concentration
-$\kappa$ (rather than raw $\alpha, \beta$), which is what makes pooling
-interpretable — $\phi$ is the league-wide rate, $\kappa$ controls how
-tightly individual rates cluster around it:
-
-$$\theta_i \sim \mathrm{Beta}\big(\phi\kappa,\ (1-\phi)\kappa\big),\qquad
-y_i \sim \mathrm{Binomial}(n_i,\ \theta_i).$$
-
-Placeholder data: $N = 8$ players with deliberately uneven at-bats, so the
-shrinkage differs across players.
+**Source.** The classic baseball example, after Efron & Morris 1975; Gelman et al.
 %%%
 flatppl_compat = "0.1"
 
-# Each player's hits and at-bats give an observed rate with its own precision.
+###
+## Data
+
+Placeholder data: $N = 8$ players with deliberately uneven at-bats, so the shrinkage differs across
+players. Each player's hits and at-bats give an observed rate with its own precision.
+###
+
 players = table(
     at_bats = [45, 45, 45, 60, 20, 100, 15, 250],
-    hits    = [12, 15, 10, 18,  8,  29,  6,  71],
-)
+    hits = [12, 15, 10, 18, 8, 29, 6, 71],
+)  % At-bats and hits per player
 
-# Learn both the league-wide rate and the spread of individual player rates.
-phi ~ Uniform(interval(0.0, 1.0))  % League-wide mean batting rate, on the unit interval
+###
+## Priors
 
-%%%
-Concentration of individual rates around $\phi$, with a broad Gamma prior
-of mean $40$. Larger $\kappa$ concentrates the population more tightly
-around $\phi$; smaller $\kappa$ allows more variation between players.
-%%%
-kappa ~ Gamma(2.0, 0.05)
+Learn both the league-wide rate and the spread of individual player rates. The Beta population is
+parameterized by its mean $\phi$ and concentration $\kappa$ (rather than raw $\alpha, \beta$), which
+makes pooling interpretable:
 
-# Mean/concentration -> standard Beta shape parameters.
+$$\theta_i \sim \mathrm{Beta}\big(\phi\kappa,\ (1-\phi)\kappa\big).$$
+
+$\phi$ is the league-wide rate, on the unit interval. $\kappa$ controls how tightly individual rates
+cluster around it and has a broad Gamma prior of mean $40$. Larger $\kappa$ concentrates the
+population more tightly around $\phi$; smaller $\kappa$ allows more variation between players.
+###
+
+phi ~ Uniform(interval(0.0, 1.0))  % League-wide mean batting rate
+kappa ~ Gamma(2.0, 0.05)  % Concentration of individual rates
+
+# Convert mean and concentration to the standard Beta shape parameters.
 alpha = phi * kappa
-beta  = (1.0 - phi) * kappa
+beta = (1.0 - phi) * kappa
 
-# Every player draws a rate from the same learned Beta population.
 theta ~ iid(Beta(alpha, beta), lengthof(players))  % Player-specific batting rates
 
 Pi_prior = lawof(record(phi = phi, kappa = kappa, theta = theta))
 
-# Match each player to their own number of opportunities and batting rate.
+###
+## Model
+
+Match each player to their own number of opportunities and batting rate:
+
+$$y_i \sim \mathrm{Binomial}(n_i,\ \theta_i).$$
+###
+
 y ~ Binomial.(players.at_bats, theta)  % Modeled hit counts
 
-# The observed hits update both the player rates and the population governing them.
-K_model = kernelof(record(y = y), phi = phi, kappa = kappa, theta = theta) % Forward kernel (observation model)
+K_model = kernelof(
+    record(y = y),
+    phi = phi, kappa = kappa, theta = theta,
+)  % Forward kernel (observation model)
+
+###
+## Posterior
+
+The observed hits update both the player rates and the population governing them.
+###
+
 L = likelihoodof(K_model, record(y = players.hits))
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior player rates and population parameters
+Pi_post = bayesupdate(L, Pi_prior)  % Player rates and population parameters

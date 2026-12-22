@@ -4,93 +4,174 @@
 **Preliminary.** This example primarily tests FlatPPL’s capabilities.
 It does not aim to reproduce the full depth of the experimental analysis.
 
-## Paper
+How long is the half-life of neutrinoless double-beta decay in $^{76}$Ge? One fit uses the GERDA
+Phase I data. A joint fit adds the Phase II events with a common signal rate.
 
-GERDA Collaboration (2013). [Results on Neutrinoless Double-β Decay of $^{76}$Ge from Phase I](https://arxiv.org/abs/1307.4720). Tables I and II give sideband counts and candidate energies.
-
-GERDA Collaboration (2020). [Final Results of GERDA on the Search for Neutrinoless Double-Beta Decay](https://arxiv.org/abs/2009.06079). The [supplement](https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.125.252502) supplies the Phase II event list and detector partitions.
-
-## Published results
+**Paper.** GERDA Collaboration (2013),
+[Results on Neutrinoless Double-β Decay of $^{76}$Ge from Phase I](https://arxiv.org/abs/1307.4720).
+GERDA Collaboration (2020),
+[Final Results of GERDA on the Search for Neutrinoless Double-Beta Decay](https://arxiv.org/abs/2009.06079).
 
 | Quantity | Published result | Source |
-| --- | ---: | --- |
+| :--- | ---: | :--- |
 | Phase I 90% lower limit on `half_life_1e26_years` | 0.19 in units of $10^{26}$ yr | 2013 paper, Bayesian analysis |
 | Final combined 90% lower limit on `half_life_1e26_years` | 1.4 in units of $10^{26}$ yr | 2020 paper, Bayesian analysis |
 | Phase II background index, `background_1e4` | $5.2^{+1.6}_{-1.3}$ in units of $10^{-4}$ counts per keV kg yr | 2020 paper, frequentist fit |
 
-## Bayesian reinterpretation
+The final collaboration fit used a 23.5 kg yr Phase I release. This fit uses the 21.6 kg yr
+tabulated in 2013.
 
-The Phase I likelihood uses the three 2013 data sets after pulse shape discrimination. Use the exact energies of the three candidates within 5 keV of the decay energy and the counts in each 230 keV sideband. Give each data set its own flat background and use its published exposure, efficiency and energy resolution.
-
-The joint fit adds the extended likelihood for all 13 released Phase II events, each with its partition's energy resolution and efficiency. The Phase II background covers 240 keV after the two veto windows. Both fits use a common signal rate and fix the calibrations. The final collaboration fit used a 23.5 kg yr Phase I release. This fit uses the 21.6 kg yr tabulated in 2013.
-
-Sample `Pi_phase_i` for Phase I or `Pi_post` for the joint fit. Use NUTS and show quantile `0.10` of `half_life_1e26_years` under **Generated**.
+**Try it.** Sample `Pi_phase_i` for Phase I or `Pi_post` for the joint fit. Use NUTS and show
+quantile `0.10` of `half_life_1e26_years` under **Generated**.
 %%%
 flatppl_compat = "0.1"
 
-# The GERDA Phase II supplement supplies all 13 event energies and the partition file. Match each
-# event by detector and time to its efficiency and FWHM. https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.125.252502
+###
+## Phase II data
+
+The [supplement](https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.125.252502) supplies
+the Phase II event list with all 13 event energies and the detector partitions. Match each event by
+detector and time to its efficiency and FWHM.
+###
+
 data = load_data("data.json", cartprod(
-  energy_kev = cartpow(reals, 13),
-  efficiency = cartpow(posreals, 13),
-  fwhm_kev = cartpow(posreals, 13),
-  total_exposure_kg_yr = posreals,
-  effective_exposure_kg_yr = posreals,
-  events_per_kg_yr_at_reference_rate = posreals,
-))
+    energy_kev = cartpow(reals, 13),
+    efficiency = cartpow(posreals, 13),
+    fwhm_kev = cartpow(posreals, 13),
+    total_exposure_kg_yr = posreals,
+    effective_exposure_kg_yr = posreals,
+    events_per_kg_yr_at_reference_rate = posreals,
+))  % Events, efficiencies and exposures
+
+###
+## Priors
+
+Give each data set its own flat background. Both fits use a common signal rate and fix the
+calibrations.
+###
 
 rate_domain = interval(0.0, 100.0)
 background_domain = interval(0.0, 100.0)
-decay_rate_1e26 ~ Uniform(rate_domain)
-background_1e4 ~ Uniform(background_domain)
+decay_rate_1e26 ~ Uniform(rate_domain)  % Common signal rate
+background_1e4 ~ Uniform(background_domain)  % Phase II background index
 phase_i_background_domain = cartpow(background_domain, 3)
-phase_i_background_1e3 ~ iid(Uniform(background_domain), 3)
+phase_i_background_1e3 ~ iid(Uniform(background_domain), 3)  % Phase I background indices
 
-# Germanium-76 double-beta decay Q value measured by Mount et al. https://doi.org/10.1103/PhysRevC.81.032501
-decay_energy_kev = 2039.061
+###
+## Signal line
+
+[Mount et al.](https://doi.org/10.1103/PhysRevC.81.032501) measured the germanium-76 double-beta decay
+Q value.
+###
+
+decay_energy_kev = 2039.061  % Decay energy in keV
 decay_events_per_kg_yr = data.events_per_kg_yr_at_reference_rate * decay_rate_1e26
 sigma_from_fwhm(fwhm) = fwhm / sqrt(8.0 * log(2.0))
-line_density(energy, sd) = exp(-0.5 * ((energy - decay_energy_kev) / sd)^2) / (sqrt(2.0 * 3.141592653589793) * sd)
+line_density(energy, sd) = exp(-0.5 * ((energy - decay_energy_kev) / sd)^2) /
+    (sqrt(2.0 * 3.141592653589793) * sd)  % Gaussian line at the decay energy
 
-# Post-PSD exposures, efficiencies and sideband counts for Golden, Silver and BEGe,
-# GERDA (2013), Table I. https://arxiv.org/abs/1307.4720
+###
+## Phase I likelihood
+
+The Phase I likelihood uses the three 2013 data sets (Golden, Silver and BEGe) after pulse shape
+discrimination (PSD). [Table I](https://arxiv.org/abs/1307.4720) gives the published post-PSD
+exposure, efficiency, energy resolution and sideband counts. Table II gives the candidate energies.
+
+Use the exact energies of the three candidates within 5 keV of the decay energy and the counts in
+each 230 keV sideband.
+###
+
 phase_i_exposure = [17.9, 1.3, 2.4]
 phase_i_efficiency = [0.619, 0.619, 0.663]
-phase_i_sd = sigma_from_fwhm.([4.8, 4.8, 3.2])
+phase_i_sd = sigma_from_fwhm.([4.8, 4.8, 3.2])  % Energy resolution in keV
 phase_i_sideband_counts = [45, 9, 3]
-phase_i_signal = decay_events_per_kg_yr .* phase_i_exposure .* phase_i_efficiency
-phase_i_background = 0.001 .* phase_i_background_1e3 .* phase_i_exposure
-phase_i_peak_fraction = 1.0 .- 2.0 .* invprobit.(-5.0 ./ phase_i_sd)
-phase_i_sideband_mean = 230.0 .* phase_i_background .+ (1.0 .- phase_i_peak_fraction) .* phase_i_signal
-# GERDA (2013), Table II, post-PSD energies within 5 keV of the decay energy. https://arxiv.org/abs/1307.4720
+phase_i_signal = decay_events_per_kg_yr .* phase_i_exposure .*
+    phase_i_efficiency  % Expected signal events
+phase_i_background = 0.001 .* phase_i_background_1e3 .*
+    phase_i_exposure  % Expected background per keV
+phase_i_peak_fraction = 1.0 .-
+    2.0 .* invprobit.(-5.0 ./ phase_i_sd)  % Signal within 5 keV of the decay energy
+phase_i_sideband_mean = 230.0 .* phase_i_background .+
+    (1.0 .- phase_i_peak_fraction) .* phase_i_signal  % Expected sideband counts
 phase_i_peaks = [
-  phase_i_background[1] + phase_i_signal[1] * line_density(2041.3, phase_i_sd[1]),
-  phase_i_background[1] + phase_i_signal[1] * line_density(2035.5, phase_i_sd[1]),
-  phase_i_background[2] + phase_i_signal[2] * line_density(2036.9, phase_i_sd[2]),
-]
-phase_i_score = sum(phase_i_sideband_counts .* log.(phase_i_sideband_mean)) + sum(log.(phase_i_peaks)) -
-  sum(240.0 .* phase_i_background .+ phase_i_signal)
+    phase_i_background[1] + phase_i_signal[1] * line_density(2041.3, phase_i_sd[1]),
+    phase_i_background[1] + phase_i_signal[1] * line_density(2035.5, phase_i_sd[1]),
+    phase_i_background[2] + phase_i_signal[2] * line_density(2036.9, phase_i_sd[2]),
+]  % Event density at each candidate
+phase_i_score =
+    sum(phase_i_sideband_counts .* log.(phase_i_sideband_mean)) +
+    sum(log.(phase_i_peaks)) -
+    sum(240.0 .* phase_i_background .+ phase_i_signal)  % Phase I log likelihood
+
+###
+## Phase II likelihood
+
+The joint fit adds the extended likelihood for all 13 released Phase II events, each with its
+partition's energy resolution and efficiency. The Phase II background covers 240 keV after the two
+veto windows.
+###
 
 gaussian_sd_kev = sigma_from_fwhm.(data.fwhm_kev)
 signal_density = line_density.(data.energy_kev, gaussian_sd_kev)
 background_per_kev_kg_yr = 0.0001 * background_1e4
-event_rate = (decay_events_per_kg_yr .* data.efficiency .* signal_density) .+ background_per_kev_kg_yr
+event_rate = (decay_events_per_kg_yr .* data.efficiency .* signal_density) .+
+    background_per_kev_kg_yr  % Event density at each energy
 expected_signal = decay_events_per_kg_yr * data.effective_exposure_kg_yr
 expected_background = background_per_kev_kg_yr * 240.0 * data.total_exposure_kg_yr
-phase_ii_score = sum(log.(event_rate)) - expected_signal - expected_background
+phase_ii_score = sum(log.(event_rate)) - expected_signal -
+    expected_background  % Phase II log likelihood
+
+###
+## Phase I posterior
+###
 
 phase_i_observation = logweighted(phase_i_score, Dirac(0))
-phase_i_prior = lawof(record(decay_rate_1e26 = decay_rate_1e26, phase_i_background_1e3 = phase_i_background_1e3))
-L_phase_i = likelihoodof(functionof(phase_i_observation, decay_rate_1e26, phase_i_background_1e3), 0)
-Pi_phase_i = bayesupdate(L_phase_i, phase_i_prior)
-Pi_phase_i_domain = cartprod(decay_rate_1e26 = rate_domain, phase_i_background_1e3 = phase_i_background_domain)
-Pi_phase_i_input = record(decay_rate_1e26 = 1.0, phase_i_background_1e3 = [11.0, 30.0, 5.0])
+phase_i_prior = lawof(record(
+    decay_rate_1e26 = decay_rate_1e26,
+    phase_i_background_1e3 = phase_i_background_1e3,
+))
+L_phase_i = likelihoodof(
+    functionof(phase_i_observation, decay_rate_1e26, phase_i_background_1e3),
+    0,
+)
+Pi_phase_i = bayesupdate(L_phase_i, phase_i_prior)  % Phase I alone
+Pi_phase_i_domain = cartprod(
+    decay_rate_1e26 = rate_domain,
+    phase_i_background_1e3 = phase_i_background_domain,
+)
+Pi_phase_i_input = record(
+    decay_rate_1e26 = 1.0,
+    phase_i_background_1e3 = [11.0, 30.0, 5.0],
+)
+
+###
+## Joint posterior
+###
 
 score_observation = logweighted(phase_i_score + phase_ii_score, Dirac(0))
-Pi_post_domain = cartprod(decay_rate_1e26 = rate_domain, background_1e4 = background_domain, phase_i_background_1e3 = phase_i_background_domain)
-Pi_prior = lawof(record(decay_rate_1e26 = decay_rate_1e26, background_1e4 = background_1e4, phase_i_background_1e3 = phase_i_background_1e3))
-L = likelihoodof(functionof(score_observation, decay_rate_1e26, background_1e4, phase_i_background_1e3), 0)
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_input = record(decay_rate_1e26 = 0.25, background_1e4 = 5.2, phase_i_background_1e3 = [11.0, 30.0, 5.0])
+Pi_post_domain = cartprod(
+    decay_rate_1e26 = rate_domain,
+    background_1e4 = background_domain,
+    phase_i_background_1e3 = phase_i_background_domain,
+)
+Pi_prior = lawof(record(
+    decay_rate_1e26 = decay_rate_1e26,
+    background_1e4 = background_1e4,
+    phase_i_background_1e3 = phase_i_background_1e3,
+))
+L = likelihoodof(
+    functionof(score_observation, decay_rate_1e26, background_1e4, phase_i_background_1e3),
+    0,
+)
+Pi_post = bayesupdate(L, Pi_prior)  % Phase I and Phase II combined
+Pi_post_input = record(
+    decay_rate_1e26 = 0.25,
+    background_1e4 = 5.2,
+    phase_i_background_1e3 = [11.0, 30.0, 5.0],
+)
 
-half_life_1e26_years = 1.0 / decay_rate_1e26
+###
+## Derived quantities
+###
+
+half_life_1e26_years = 1.0 / decay_rate_1e26  % Half-life in units of 10²⁶ yr

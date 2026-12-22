@@ -1,16 +1,27 @@
 %%%
-# Signal-plus-background rare-event search (BAT.jl paper example)
+# Signal-plus-background rare-event search
+
+A signal of unknown strength sits on an exponential background in five datasets. The fit combines
+the event count of each dataset with the energy of every event.
+
+**Source.** BAT.jl paper example.
 %%%
 flatppl_compat = "0.1"
 
-# Per-dataset summary data (BAT.jl's summary_dataset_table): one row per dataset.
-datasets = table(
-    exposure   = [1.6, 1.3, 1.0, 0.7, 0.4],
-    efficiency = [0.5, 0.6, 0.7, 0.8, 0.9],
-    counts     = [13, 10, 10, 2, 2],
-)
+###
+## Data
 
-# Measured event energies [keV], one row per event, with the dataset it belongs to.
+`datasets` holds per-dataset summary data, one row per dataset (BAT.jl's `summary_dataset_table`).
+`events` holds the measured event energies in keV, one row per event, with the dataset it belongs
+to.
+###
+
+datasets = table(
+    exposure = [1.6, 1.3, 1.0, 0.7, 0.4],
+    efficiency = [0.5, 0.6, 0.7, 0.8, 0.9],
+    counts = [13, 10, 10, 2, 2],
+)  % Summary data per dataset
+
 events = table(
     dataset = [
         1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -26,48 +37,63 @@ events = table(
         31.878682258259104, 21.28067021826852,
         53.041794807908694, 98.55886779280806,
     ],
-)
+)  % Event energies in keV
 
-# Fixed Gaussian signal shape [keV].
-S_mu    = 100.0
-S_sigma = 2.0
+S_mu = 100.0  % Fixed Gaussian signal mean in keV
+S_sigma = 2.0  % Fixed Gaussian signal width in keV
 
-# Priors.
-S       ~ Uniform(interval(0.0, 10.0))       % Signal strength
-sigma_B ~ Uniform(interval(0.1, 1.0))        % Background-rate log-scale
-m_B     ~ Uniform(interval(1e-10, 20.0))     % Background-rate mean (0.1 * (E_max - E_min))
-lam     ~ Uniform(interval(1e-10, 100.0))    % Exponential background scale
+###
+## Priors
 
-# Hierarchical per-dataset background rates, chosen so that E[B_i] = m_B.
-B ~ iid(LogNormal(log(m_B) - sigma_B^2 / 2.0, sigma_B), lengthof(datasets))
+The hierarchical per-dataset background rates are chosen so that `E[B_i] = m_B`.
+###
+
+S ~ Uniform(interval(0.0, 10.0))  % Signal strength
+sigma_B ~ Uniform(interval(0.1, 1.0))  % Background-rate log-scale
+m_B ~ Uniform(interval(1e-10, 20.0))  % Background-rate mean (0.1 * (E_max - E_min))
+lam ~ Uniform(interval(1e-10, 100.0))  % Exponential background scale
+B ~ iid(
+    LogNormal(log(m_B) - sigma_B^2 / 2.0, sigma_B),
+    lengthof(datasets),
+)  % Background rate per dataset
 
 Pi_prior = lawof(record(S = S, sigma_B = sigma_B, m_B = m_B, lam = lam, B = B))
 
-# Expected background and signal yields per dataset.
-nu_B = datasets.exposure .* B
-nu_S = datasets.exposure .* datasets.efficiency .* S
+###
+## Event counts
+###
 
-# Signal component, shared by every event.
-sig = Normal(S_mu, S_sigma)
-
-# Observed count per dataset.
-event_counts ~ Poisson.(nu_B .+ nu_S)
+nu_B = datasets.exposure .* B  % Expected background per dataset
+nu_S = datasets.exposure .* datasets.efficiency .* S  % Expected signal per dataset
+sig = Normal(S_mu, S_sigma)  % Signal component, shared by every event
+event_counts ~ Poisson.(nu_B .+ nu_S)  % Observed count per dataset
 
 ###
-Per-event energy is a two-component mixture of an exponential background and
-the signal `sig`, mixed in proportion to that event's dataset's yields, as one
-broadcast over all events.
+## Event energies
 
-`normalize` divides by the superposition's total mass, so the two components
-may carry the *unnormalised* yields: $(\nu_B p + \nu_S q) / (\nu_B + \nu_S)$
-is the same measure as $w p + (1 - w) q$ with $w = \nu_B / (\nu_B + \nu_S)$.
-Written with the yields, the model never forms $1 - w$, which loses every
-significant digit of the signal weight once $w$ rounds to one.
+Per-event energy is a two-component mixture of an exponential background and the signal `sig`, mixed
+in proportion to that event's dataset's yields, as one broadcast over all events.
+
+`normalize` divides by the superposition's total mass, so the two components may carry the
+*unnormalised* yields: $(\nu_B p + \nu_S q) / (\nu_B + \nu_S)$ is the same measure as
+$w p + (1 - w) q$ with $w = \nu_B / (\nu_B + \nu_S)$. Written with the yields, the model never forms
+$1 - w$, which loses every significant digit of the signal weight once $w$ rounds to one.
 ###
-event_energy(b, s, scale) = normalize(superpose(weighted(b, Exponential(1.0 / scale)), weighted(s, sig)))
-E ~ event_energy.(nu_B[events.dataset], nu_S[events.dataset], lam)
 
-K_model = kernelof(record(event_counts = event_counts, E = E), S, sigma_B, m_B, lam, B)  % Forward kernel (observation model)
+event_energy(b, s, scale) = normalize(superpose(
+    weighted(b, Exponential(1.0 / scale)),
+    weighted(s, sig),
+))  % Energy law of one event
+E ~ event_energy.(nu_B[events.dataset], nu_S[events.dataset], lam)  % Modeled event energies
+
+###
+## Posterior
+###
+
+K_model = kernelof(
+    record(event_counts = event_counts, E = E),
+    S, sigma_B, m_B, lam, B,
+)  % Forward kernel (observation model)
 L = likelihoodof(K_model, record(
     event_counts = datasets.counts,
     E = events.energy,

@@ -1,34 +1,35 @@
 %%%
 # Event PDF ratios and detector yields from IceCube's public tracks
 
-Each row holds the per-track signal-to-background PDF ratios at
-one spectral index. SkyLLH folds the signal spectrum through the
-released effective area and smearing matrix. Its published event
-selection and energy and direction background estimates are used
-for all five detector periods.
-
-The response rows cover indices 0.9 through 4.1 in steps of 0.1.
-The normalized detector weights and their derivatives cover 1.0
-through 4.0 in steps of 0.05. Every omitted track contributes the
-background-only part of the mixture. The sum of the maximal omitted
-signal-to-background ratios in each period is below (10^{-10})
-times its total event count.
+`prepare-data.py` uses SkyLLH to tabulate per-track signal/background PDF ratios and normalized
+detector yields from the
+[public tracks, effective areas and smearing matrices](https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/).
 %%%
 flatppl_compat = "0.1"
-ratios(n) = cartpow(cartpow(nonnegreals, n), 33)
+
+###
+## Data
+
+Each row holds the per-track signal-to-background PDF ratios at one spectral index. SkyLLH folds the
+signal spectrum through the released effective area and smearing matrix. Its published event
+selection and energy and direction background estimates are used for all five detector periods.
+
+The response rows cover indices 0.9 through 4.1 in steps of 0.1. The normalized detector weights and
+their derivatives cover 1.0 through 4.0 in steps of 0.05. Every omitted track contributes the
+background-only part of the mixture. The sum of the maximal omitted signal-to-background ratios in
+each period is below $10^{-10}$ times its total event count.
+###
+
 weights_grid = cartpow(cartpow(reals, 5), 61)
-# prepare-data.py uses SkyLLH to tabulate per-track signal/background PDF ratios and normalized
-# detector yields from the public tracks, effective areas and smearing matrices.
-# https://icecube.wisc.edu/data-releases/2021/01/all-sky-point-source-icecube-data-years-2008-2018/
 data = load_data("data.json", cartprod(
-  selected_ratios = cartprod(
-    period_1 = ratios(134),
-    period_2 = ratios(422),
-    period_3 = ratios(279),
-    period_4 = ratios(478),
-    period_5 = ratios(2685),
-  ),
-  total = cartpow(posintegers, 5),
-  weights = weights_grid,
-  weight_slopes = weights_grid,
-))
+    selected_ratios = cartprod(
+        period_1 = cartpow(cartpow(nonnegreals, 134), 33),
+        period_2 = cartpow(cartpow(nonnegreals, 422), 33),
+        period_3 = cartpow(cartpow(nonnegreals, 279), 33),
+        period_4 = cartpow(cartpow(nonnegreals, 478), 33),
+        period_5 = cartpow(cartpow(nonnegreals, 2685), 33),
+    ),
+    total = cartpow(posintegers, 5),
+    weights = weights_grid,
+    weight_slopes = weights_grid,
+))  % PDF ratios, event totals and yields
