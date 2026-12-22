@@ -1,15 +1,21 @@
 %%%
 # Three-level binary HGF with learned volatility
 
-Port of HierarchicalGaussianFiltering.jl's `binary_3level` with its default
-updates: ClassicUpdate for outcome log odds, EnhancedUpdate for volatility.
-The volatility belief controls how quickly the outcome belief can change.
-Thirty-two outcomes include stable blocks and frequent reversals.
-Choices follow updated log odds through HGFSoftmax. Outcomes are fixed inputs.
+The volatility belief controls how quickly the outcome belief can change. Choices follow updated log
+odds through HGFSoftmax. Outcomes are fixed inputs.
+
+**Source.** Port of HierarchicalGaussianFiltering.jl's `binary_3level` with its default updates:
+ClassicUpdate for outcome log odds, EnhancedUpdate for volatility.
 %%%
 flatppl_compat = "0.1"
 
-# On each trial the outcome updates the belief used to score the choice.
+###
+## Data
+
+Thirty-two outcomes include stable blocks and frequent reversals. On each trial the outcome updates
+the belief used to score the choice.
+###
+
 trials = table(
     outcome = [
         1, 1, 1, 1, 1, 1, 1, 0,
@@ -23,47 +29,75 @@ trials = table(
         0, 1, 1, 0, 1, 0, 0, 1,
         1, 0, 1, 0, 1, 1, 0, 0,
     ],
-)
+)  % Outcomes and choices per trial
 
-# Separate baseline belief-process variance from how quickly volatility itself changes.
+###
+## Priors
+
+Separate baseline belief-process variance from how quickly volatility itself changes.
+###
+
 omega ~ Uniform(interval(-4, -1))  % Baseline log belief-process variance
 omega_vol ~ Uniform(interval(-6, -2))  % Log volatility-process variance
 log_noise ~ Normal(0, 0.5)  % Log choice temperature
 action_noise = exp(log_noise)  % Positive choice temperature
 
-# Unit couplings and time steps, zero drifts, unit autoconnections.
-# Before each outcome, let uncertainty grow at both levels.
+###
+## Belief update
+
+The model has unit couplings and time steps, zero drifts, and unit autoconnections. Before each
+outcome, let uncertainty grow at both levels.
+###
+
 predict(state, omega, omega_vol) = record(
     mean = state.mean,
     precision = 1 / (1 / state.precision + exp(omega + state.volatility_mean)),
     volatility_mean = state.volatility_mean,
-    volatility_precision = 1 / (1 / state.volatility_precision + exp(omega_vol))
-)
+    volatility_precision = 1 / (1 / state.volatility_precision + exp(omega_vol)),
+)  % Beliefs before the outcome
 
-# The corrected outcome belief supplies the surprise used to update volatility.
+###
+The corrected outcome belief supplies the surprise used to update volatility.
+###
+
 update_volatility(pred, mean, precision, surprise, weight) = record(
     mean = mean,
     precision = precision,
     volatility_mean = pred.volatility_mean + weight * surprise / (2 * pred.volatility_precision),
-    volatility_precision = pred.volatility_precision + weight^2 * (0.5 + surprise) - 0.5 * weight * surprise
+    volatility_precision = pred.volatility_precision +
+        weight^2 * (0.5 + surprise) - 0.5 * weight * surprise,
 )
-finish(pred, mean, precision, omega) = update_volatility(pred, mean, precision,
+finish(pred, mean, precision, omega) = update_volatility(
+    pred, mean, precision,
     pred.precision / precision + pred.precision * (mean - pred.mean)^2 - 1,
-    exp(omega + pred.volatility_mean) * pred.precision)
-update_mean(pred, input, probability, precision, omega) = finish(pred,
-    pred.mean + (input - probability) / precision, precision, omega)
-update_probability(pred, input, probability, omega) = update_mean(pred, input, probability,
-    pred.precision + probability * (1 - probability), omega)
+    exp(omega + pred.volatility_mean) * pred.precision,
+)
+update_mean(pred, input, probability, precision, omega) = finish(
+    pred,
+    pred.mean + (input - probability) / precision,
+    precision, omega,
+)
+update_probability(pred, input, probability, omega) = update_mean(
+    pred, input, probability,
+    pred.precision + probability * (1 - probability),
+    omega,
+)
 correct(pred, input, omega) = update_probability(pred, input, invlogit(pred.mean), omega)
 update(state, input, p) = correct(predict(state, p.omega, p.omega_vol), input, p.omega)
 
-# Start both Gaussian beliefs with zero mean and unit precision.
+###
+Start both Gaussian beliefs with zero mean and unit precision. A scan carries the updated belief
+into the next outcome and retains the state after each input.
+###
+
 s0 = record(
     mean = 0, precision = 1,
-    volatility_mean = 0, volatility_precision = 1
-)
-# Carry the updated belief into the next outcome, retaining the state after each input.
-states = scan(update, s0, trials.outcome, (omega = omega, omega_vol = omega_vol))
+    volatility_mean = 0, volatility_precision = 1,
+)  % Initial beliefs
+states = scan(
+    update, s0, trials.outcome,
+    record(omega = omega, omega_vol = omega_vol),
+)  % Beliefs after each outcome
 
 state_mean(state) = state.mean
 state_precision(state) = state.precision
@@ -74,22 +108,46 @@ means = state_mean.(states)
 precisions = state_precision.(states)
 volatility_means = state_volatility_mean.(states)
 volatility_precisions = state_volatility_precision.(states)
-# Larger action_noise makes choices less decisive at the same updated log odds.
+
+###
+## Choices
+
+Larger `action_noise` makes choices less decisive at the same updated log odds.
+###
+
 choice_probability = invlogit.(means ./ action_noise)  % Choice probabilities after updating
 choice ~ Bernoulli.(choice_probability)  % Modeled binary choices
 
+###
+## Posterior
+###
+
 prior = lawof(record(omega = omega, omega_vol = omega_vol, log_noise = log_noise))
 
-forward_kernel = kernelof(record(choice = choice), omega = omega, omega_vol = omega_vol, log_noise = log_noise)
-L = likelihoodof(forward_kernel, record(choice = trials.choice))  % Likelihood of the observed choices
+forward_kernel = kernelof(
+    record(choice = choice),
+    omega = omega, omega_vol = omega_vol, log_noise = log_noise,
+)
+L = likelihoodof(forward_kernel, record(choice = trials.choice))  % Likelihood of observed choices
 posterior = bayesupdate(L, prior)  % Posterior learning and choice parameters
 
-# These functions expose how fitted parameters change the learner's belief trajectories.
+###
+## Trajectories
+
+These functions expose how fitted parameters change the learner's belief trajectories. Use
+`default_pars` to compare trajectories and choice probabilities.
+###
+
 mean_trajectory = functionof(means, omega = omega, omega_vol = omega_vol)
 precision_trajectory = functionof(precisions, omega = omega, omega_vol = omega_vol)
 volatility_trajectory = functionof(volatility_means, omega = omega, omega_vol = omega_vol)
-volatility_precision_trajectory = functionof(volatility_precisions, omega = omega, omega_vol = omega_vol)
-choice_probabilities = functionof(choice_probability, omega = omega, omega_vol = omega_vol, log_noise = log_noise)
+volatility_precision_trajectory = functionof(
+    volatility_precisions,
+    omega = omega, omega_vol = omega_vol,
+)
+choice_probabilities = functionof(
+    choice_probability,
+    omega = omega, omega_vol = omega_vol, log_noise = log_noise,
+)
 
-# A parameter point for comparing trajectories and choice probabilities.
-default_pars = record(omega = -2, omega_vol = -4, log_noise = 0)
+default_pars = record(omega = -2, omega_vol = -4, log_noise = 0)  % Parameter point for comparisons

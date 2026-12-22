@@ -1,12 +1,11 @@
 %%%
 # Calibration with a single reading
 
-The detector reads 123. Vary the true value and score this reading
-under the response model. This is the HS3 likelihood `simRecoObs`.
-At a true value of 118 the log likelihood is about $-3.347$.
+The detector reads 123. Vary the true value and score this reading under the response model. This is
+the HS3 likelihood `simRecoObs`. At a true value of 118 the log likelihood is about $-3.347$.
 
-Sample `Pi_post` to see the effect of this observation under a uniform
-prior on the allowed range. The query returns the log likelihood alone.
+**Try it.** Sample `Pi_post` to see the effect of this observation under a uniform prior on the
+allowed range. The query returns the log likelihood alone.
 %%%
 flatppl_compat = "0.1"
 
@@ -15,11 +14,11 @@ fit_range = interval(0.0, 200.0)  % simRecoObs_parameters_of_interest
 truth = elementof(fit_range)
 reco ~ m.response(truth)
 
-K_model = kernelof((reco = reco), truth)
-simRecoObs = likelihoodof(K_model, (reco = m.reco_data))
+K_model = kernelof(record(reco = reco), truth)
+simRecoObs = likelihoodof(K_model, record(reco = m.reco_data))
 
 Pi_prior = joint(truth = Uniform(fit_range))
 Pi_post = bayesupdate(simRecoObs, Pi_prior)
 
 inputs = truth
-outputs = logdensityof(simRecoObs, (truth = truth))
+outputs = logdensityof(simRecoObs, record(truth = truth))

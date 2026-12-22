@@ -1,12 +1,12 @@
 %%%
 # Simulate one detector reading
 
-At a true value of 118, the detector reports a different reading for
-each draw. Select `readings` to see the distribution. Supply the same
-true value and seed to repeat a draw on the same engine.
+At a true value of 118, the detector reports a different reading for each draw.
 
-In Python, use `load("simulation.flatppl").compile(autodiff=False)`
-for this random query.
+**Try it.** Select `readings` to see the distribution. Supply the same true value and seed to repeat
+a draw on the same engine.
+
+In Python, use `load("simulation.flatppl").compile(autodiff=False)` for this random query.
 %%%
 flatppl_compat = "0.1"
 
@@ -15,7 +15,7 @@ truth = m.truth_data
 seed = 42
 
 reading ~ m.response(truth)
-readings = lawof(reading)
+readings = lawof(reading)  % Distribution of readings
 reco, next_state = rand(readings, rnginit(seed))
 
 inputs = (truth, seed)

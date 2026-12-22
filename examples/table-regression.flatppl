@@ -1,34 +1,51 @@
 %%%
 # Regression from table columns
 
-Each row is one observation. Stack the two predictor columns into a design
-matrix, then draw the response vector from the regression module.
-The posterior infers an intercept, two slopes, and the residual scale.
+Each row is one observation. Stack the two predictor columns into a design matrix, then draw the
+response vector from the regression module. The posterior infers an intercept, two slopes, and the
+residual scale.
 %%%
 flatppl_compat = "0.1"
 reg = standard_module("regression", "0.1")
 
-# Each response stays beside its two predictor values in a single table.
+###
+## Data
+
+Each response stays beside its two predictor values in a single table.
+###
+
 data = table(
     x1 = [0.0, 1.0, 0.0, 1.0],
     x2 = [0.0, 0.0, 1.0, 1.0],
-    response = [1.0, 2.0, 0.0, 1.0]
+    response = [1.0, 2.0, 0.0, 1.0],
 )
 x = colstack([data.x1, data.x2])  % Four observation rows, two predictor columns
 
-# The two slopes multiply columns of x; alpha shifts every row.
+###
+## Model
+
+The two slopes multiply columns of `x`. `alpha` shifts every row. `NormalGLM` builds the
+response-vector law from the whole design matrix.
+###
+
 alpha ~ Normal(0.0, 2.0)  % Intercept
 beta ~ iid(Normal(0.0, 2.0), sizeof(x)[2])  % Slopes for x1 and x2
 sigma ~ LogNormal(0.0, 0.5)  % Residual standard deviation
 
-# NormalGLM builds the response-vector law from the whole design matrix.
 y ~ reg.NormalGLM(x, alpha, beta, sigma)
 
 Pi_prior = lawof(record(alpha = alpha, beta = beta, sigma = sigma))
+K_model = kernelof(
+    record(y = y),
+    alpha = alpha, beta = beta, sigma = sigma,
+)  % Forward kernel (observation model)
 
-K_model = kernelof(record(y = y), alpha = alpha, beta = beta, sigma = sigma)  % Forward kernel (observation model)
+###
+## Posterior
+
+The preset `L_input` reproduces the four responses exactly in its predicted means.
+###
+
 L = likelihoodof(K_model, record(y = data.response))  % Likelihood of the response column
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior coefficients and residual scale
-
-# This preset reproduces the four responses exactly in its predicted means.
 L_input = record(alpha = 1.0, beta = [1.0, -1.0], sigma = 0.5)

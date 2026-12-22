@@ -1,30 +1,23 @@
 %%%
 # One-way group effects: plant growth
 
-Dried weights of thirty plants grown under a control and two treatments, ten
-plants per group, from Dobson, *An Introduction to Statistical Modelling*
-(1983), as distributed in R's `PlantGrowth` data set.
-
-Each weight is normal around a shared intercept $\mu$ plus its group's effect:
+How do two treatments change the dried weight of plants? Each weight is normal around a shared
+intercept $\mu$ plus its group's effect:
 
 $$y_i \sim \mathrm{Normal}(\mu + e_{g_i}, \sigma).$$
 
-The model $\mu + e_g$ is unchanged if a constant moves from $\mu$ into every
-$e_g$. Declaring the effects on `zerosum(3)`, the real 3-vectors with
-$e_1 + e_2 + e_3 = 0$, removes that freedom: $\mu$ is the grand mean of the
-three group means and $e_g$ is each group's departure from it.
-
-The priors are weakly informative: $\mu \sim \mathrm{Normal}(5, 2)$ and
-$\sigma \sim \mathrm{Exponential}(1)$. The effects have a shared inferred scale
-$\tau \sim \mathrm{Exponential}(1)$. `tilt` makes the product of three
-$\mathrm{Normal}(0, \tau)$ densities a probability law on `zerosum(3)`.
-Its reference measure is the coordinate measure of $e_1, e_2$, with
-$e_3 = -e_1 - e_2$. The normalizer depends on $\tau$: the log prior contains
-$-2\log\tau$, reflecting the two free effects.
+**Source.** Dobson, *An Introduction to Statistical Modelling* (1983), as distributed in R's
+`PlantGrowth` data set.
 %%%
 flatppl_compat = "0.1"
 
-# Each plant has a dried weight and a group (1 = control, 2 and 3 = treatments).
+###
+## Data
+
+Dried weights of thirty plants grown under a control and two treatments, ten plants per group. Group
+1 is the control. Groups 2 and 3 are the treatments.
+###
+
 plants = table(
     group = [
         1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -36,27 +29,64 @@ plants = table(
         4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69,
         6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26,
     ],
-)
+)  % Group and dried weight of each plant
+
+###
+## Priors
+
+The model $\mu + e_g$ is unchanged if a constant moves from $\mu$ into every $e_g$. Declaring the
+effects on `zerosum(3)`, the real 3-vectors with $e_1 + e_2 + e_3 = 0$, removes that freedom: $\mu$
+is the grand mean of the three group means and $e_g$ is each group's departure from it.
+
+The priors are weakly informative: $\mu \sim \mathrm{Normal}(5, 2)$ and
+$\sigma \sim \mathrm{Exponential}(1)$. The effects have a shared inferred scale
+$\tau \sim \mathrm{Exponential}(1)$. `tilt` makes the product of three $\mathrm{Normal}(0, \tau)$
+densities a probability law on `zerosum(3)`. Its reference measure is the coordinate measure of
+$e_1, e_2$, with $e_3 = -e_1 - e_2$. The normalizer depends on $\tau$: the log prior contains
+$-2\log\tau$, reflecting the two free effects.
+###
 
 mu ~ Normal(5, 2)  % Grand mean of the three groups
 effect_scale ~ Exponential(1)  % Shared scale of the group effects
-effects ~ tilt(iid(Normal(0, effect_scale), 3), Lebesgue(zerosum(3)))  % Group effects, summing to zero
+effects ~ tilt(
+    iid(Normal(0, effect_scale), 3),
+    Lebesgue(zerosum(3)),
+)  % Group effects, summing to zero
 sigma ~ Exponential(1)  % Within-group residual standard deviation
 
 Pi_prior = lawof(record(mu = mu, effects = effects, sigma = sigma, effect_scale = effect_scale))
 
-# Gather each plant's group effect; all plants share the same residual scale.
+###
+## Model
+
+Gather each plant's group effect; all plants share the same residual scale.
+###
+
 weight ~ Normal.(mu .+ effects[plants.group], sigma)  % Modeled plant weights
 
-K_model = kernelof(record(weight = weight), mu = mu, effects = effects, sigma = sigma, effect_scale = effect_scale) % Forward kernel (observation model)
+K_model = kernelof(
+    record(weight = weight),
+    mu = mu, effects = effects, sigma = sigma, effect_scale = effect_scale,
+)  % Forward kernel (observation model)
+
+###
+## Posterior
+
+The posterior separates treatment differences from within-group variation.
+
+The preset `L_input` sits at the group means: grand mean 5.073, effects -0.041, -0.412, 0.453.
+`logL_input` and `logpost_input` evaluate the log-likelihood and the unnormalized log-posterior
+there.
+###
 
 L = likelihoodof(K_model, record(weight = plants.weight))  % Likelihood of the thirty weights
-
-L_input = record(mu = 5.073, effects = [-0.041, -0.412, 0.453], sigma = 0.6, effect_scale = 1.0)  % Point preset at the group means: grand mean 5.073, effects -0.041, -0.412, 0.453
-
+L_input = record(
+    mu = 5.073,
+    effects = [-0.041, -0.412, 0.453],
+    sigma = 0.6,
+    effect_scale = 1.0,
+)  % Point preset at the group means
 logL_input = logdensityof(L, L_input)  % Log-likelihood at the preset point
 
-# The posterior separates treatment differences from within-group variation.
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior group effects and scales
-
-logpost_input = logdensityof(Pi_post, L_input)  % Unnormalized log-posterior at the preset point
+logpost_input = logdensityof(Pi_post, L_input)  % Unnormalized log-posterior at the preset

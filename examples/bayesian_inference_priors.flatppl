@@ -1,5 +1,10 @@
-# Independent parameter laws used by the shared Bayesian inference module.
-# theta1 can have either sign; theta2 is non-negative. No observations are scored here.
+%%%
+# Priors for the shared Bayesian inference module
 
-theta1_dist = Normal(0, 1)    % Prior for theta1 before taking its absolute value
+Independent parameter laws used by the shared Bayesian inference module. No observations are scored
+here. `theta1` can have either sign, and `theta1_dist` is its prior before taking its absolute
+value. `theta2` is non-negative.
+%%%
+
+theta1_dist = Normal(0, 1)
 theta2_dist = Exponential(1)  % Prior for the positive factor theta2

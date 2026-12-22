@@ -1,59 +1,80 @@
 %%%
-# BEST — Bayesian estimation supersedes the t-test
+# BEST: Bayesian estimation supersedes the t-test
 
-An adaptation of Kruschke (2013)'s robust Bayesian replacement for the
-two-sample $t$-test. Each group's observations are modeled as Student-$t$
-(heavy-tailed, so outliers are down-weighted rather than dragging the
-estimates) with its own location $\mu_g$ and scale $\sigma_g$, sharing one
+A robust Bayesian replacement for the two-sample $t$-test. The quantities of interest are the
+posterior *distributions* of the differences $\mu_1 - \mu_2$ and $\sigma_1 - \sigma_2$, not a point
+$p$-value.
+
+**Source.** An adaptation of Kruschke (2013).
+%%%
+flatppl_compat = "0.1"
+
+###
+## Data
+
+Placeholder data: two groups of IQ-like scores, $N_1 = N_2 = 8$. The small difference competes with
+within-group variation.
+###
+
+y1_data = [101.0, 100.0, 102.0, 104.0, 100.0, 103.0, 99.0, 105.0]  % Scores in group 1
+y2_data = [99.0, 101.0, 100.0, 98.0, 100.0, 97.0, 102.0, 100.0]  % Scores in group 2
+N1 = lengthof(y1_data)
+N2 = lengthof(y2_data)
+
+###
+## Priors
+
+Both group locations share the same broad score scale. The uniform scale priors use fixed bounds.
+
+The shared degrees of freedom have an Exponential prior with mean 29. Large $\nu$ gives nearly
+Normal observations, and small $\nu$ allows heavier tails. This example uses an unshifted
+Exponential prior.
+###
+
+mu1 ~ Normal(100.0, 20.0)  % Location of group 1
+mu2 ~ Normal(100.0, 20.0)  % Location of group 2
+sigma1 ~ Uniform(interval(0.1, 20.0))  % Scale of group 1
+sigma2 ~ Uniform(interval(0.1, 20.0))  % Scale of group 2
+nu ~ Exponential(1.0 / 29.0)  % Shared degrees of freedom
+
+Pi_prior = lawof(record(mu1 = mu1, mu2 = mu2, sigma1 = sigma1, sigma2 = sigma2, nu = nu))
+
+###
+## Model
+
+Each group's observations are modeled as Student-$t$ (heavy-tailed, so outliers are down-weighted
+rather than dragging the estimates) with its own location $\mu_g$ and scale $\sigma_g$, sharing one
 normality parameter $\nu$:
 
 $$y_{g,i} \sim \mathrm{StudentT}(\nu,\ \mu_g,\ \sigma_g),\qquad g \in \{1, 2\}.$$
 
-The location-scale Student-$t$ is expressed with `locscale`, which shifts
-and scales a standard `StudentT(nu)` base. The quantities of interest are
-the posterior *distributions* of the differences $\mu_1 - \mu_2$ and
-$\sigma_1 - \sigma_2$ — not a point $p$-value.
+`locscale` shifts and scales a standard `StudentT(nu)` base separately for the two groups.
+Conditional on the parameters, scores within each group are independent. The locations are means
+when $\nu > 1$; the model also allows heavier tails for which those means do not exist.
+###
 
-Placeholder data: two groups of IQ-like scores, $N_1 = N_2 = 8$.
-The locations are means when $\nu > 1$; the model also allows heavier tails
-for which those means do not exist.
-%%%
-flatppl_compat = "0.1"
-
-# Eight scores in each group; the small difference competes with within-group variation.
-y1_data = [101.0, 100.0, 102.0, 104.0, 100.0, 103.0, 99.0, 105.0]
-y2_data = [99.0, 101.0, 100.0, 98.0, 100.0, 97.0, 102.0, 100.0]
-N1 = lengthof(y1_data)
-N2 = lengthof(y2_data)
-
-# Put both group locations on the same broad score scale.
-mu1 ~ Normal(100.0, 20.0)  % Location of group 1
-mu2 ~ Normal(100.0, 20.0)  % Location of group 2
-
-# This example uses fixed bounds for the uniform scale priors.
-sigma1 ~ Uniform(interval(0.1, 20.0))  % Scale of group 1
-sigma2 ~ Uniform(interval(0.1, 20.0))  % Scale of group 2
-
-%%%
-The shared degrees of freedom have an Exponential prior with mean 29.
-Large $\nu$ gives nearly Normal observations, and small $\nu$ allows
-heavier tails. This example uses an unshifted Exponential prior.
-%%%
-nu ~ Exponential(1.0 / 29.0)
-
-Pi_prior = lawof(record(mu1 = mu1, mu2 = mu2, sigma1 = sigma1, sigma2 = sigma2, nu = nu))
-
-# Shift and scale the same heavy-tailed base separately for the two groups.
-# Conditional on the parameters, scores within each group are independent.
 y1 ~ iid(locscale(StudentT(nu), mu1, sigma1), N1)
 y2 ~ iid(locscale(StudentT(nu), mu2, sigma2), N2)
 
-# Use both sets of scores to update the locations, scales, and shared tail parameter.
-K_model = kernelof(record(y1 = y1, y2 = y2),
-    mu1 = mu1, mu2 = mu2, sigma1 = sigma1, sigma2 = sigma2, nu = nu) % Forward kernel (observation model)
-L = likelihoodof(K_model, record(y1 = y1_data, y2 = y2_data))
-Pi_post = bayesupdate(L, Pi_prior)  % Posterior for both groups and their shared tails
+K_model = kernelof(
+    record(y1 = y1, y2 = y2),
+    mu1 = mu1, mu2 = mu2, sigma1 = sigma1, sigma2 = sigma2, nu = nu,
+)  % Forward kernel (observation model)
 
-# Evaluate these group contrasts on posterior parameter draws.
+###
+## Posterior
+
+Use both sets of scores to update the locations, scales, and shared tail parameter.
+###
+
+L = likelihoodof(K_model, record(y1 = y1_data, y2 = y2_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Both groups and their shared tails
+
+###
+## Derived quantities
+
+Evaluate these group contrasts on posterior parameter draws.
+###
+
 diff_means = mu1 - mu2  % Difference in group locations
 diff_sigma = sigma1 - sigma2  % Difference in group scales

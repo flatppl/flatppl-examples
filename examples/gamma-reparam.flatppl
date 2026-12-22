@@ -1,13 +1,11 @@
 %%%
 # Returning a record: Gamma reparameterization
 
-A named function can return a record of labeled results (spec §05
-"Named functions").
+A named function can return a record of labeled results (spec §05 "Named functions").
 
-`gamma_shape_rate` converts a Gamma specified by its mean and standard
-deviation into FlatPPL's native shape/rate parameters. Because the output
-record has fields named `shape` and `rate`, it auto-splats straight into
-`Gamma(...)` — the conversion lives in one reusable place instead of inline
+`gamma_shape_rate` converts a Gamma specified by its mean and standard deviation into FlatPPL's
+native shape/rate parameters. Because the output record has fields named `shape` and `rate`, it
+auto-splats straight into `Gamma(...)`. The conversion lives in one reusable place instead of inline
 arithmetic at every call site.
 
 `f(args) = expr` is shorthand for the lambda binding `f = (args) -> expr`.
@@ -18,21 +16,31 @@ flatppl_compat = "0.1"
 y_data = [1.8, 2.3, 1.1, 2.9, 2.0]
 n = lengthof(y_data)
 
-# Convert mean and SD to shape and rate in one record.
-gamma_shape_rate(mu, sd) = record(shape = mu^2 / sd^2, rate = mu / sd^2)
+###
+## Priors
 
-# A broad location prior is combined with a Gamma prior on the noise scale.
+A broad location prior is combined with a Gamma prior on the noise scale. The noise prior is
+specified by mean and SD and reparameterized on the fly.
+###
+
+gamma_shape_rate(mu, sd) = record(
+    shape = mu^2 / sd^2,
+    rate = mu / sd^2,
+)  % Convert mean and SD to shape and rate
+
 mu ~ Normal(0.0, 5.0)  % Observation mean
-
-# Observation scale, specified by mean and sd and reparameterized on the
-# fly: the result record auto-splats into Gamma's shape/rate arguments.
 sigma ~ Gamma(gamma_shape_rate(2.0, 1.0))  % Noise-scale prior with mean 2 and SD 1
 
 Pi_prior = lawof(record(mu = mu, sigma = sigma))
 
-# The Gamma distribution is a prior for sigma; the measured values themselves are Normal.
+###
+## Model
+
+The Gamma distribution is a prior for `sigma`; the measured values themselves are Normal.
+###
+
 y ~ iid(Normal(mu, sigma), n)  % Repeated Normal observations
 
-K_model = kernelof(record(y = y), mu = mu, sigma = sigma) % Forward kernel (observation model)
+K_model = kernelof(record(y = y), mu = mu, sigma = sigma)  % Forward kernel (observation model)
 L = likelihoodof(K_model, record(y = y_data))  % Likelihood of the five measurements
 Pi_post = bayesupdate(L, Pi_prior)  % Posterior mean and noise scale
