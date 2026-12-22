@@ -1,14 +1,10 @@
 %%%
 # Do turtles prefer an axis or a direction?
 
-The 76 headings in [Ferreira et al. (2008), §5.2](https://doi.org/10.1214/08-BA311)
-cluster near two opposed directions. Fit a two-component von Mises
-mixture with a common concentration and exactly opposite centres.
+The 76 headings cluster near two opposed directions. Fit a two-component von Mises mixture with a
+common concentration and exactly opposite centres.
 
-Sample `Pi_post` and compare posterior means with the likelihood estimates
-below. [Chen et al. (2008)](https://www.stat.ubc.ca/~jhchen/paper/CJS08.pdf#page=7)
-fit both centres freely and penalize extreme mixture weights. Their second
-component has weight 0.220. Here `share` refers to the first component.
+**Paper.** [Ferreira et al. (2008), §5.2](https://doi.org/10.1214/08-BA311).
 
 | Variable | Quantity | Reference | Posterior mean here (95% interval) |
 | --- | --- | ---: | ---: |
@@ -18,42 +14,79 @@ component has weight 0.220. Here `share` refers to the first component.
 | `concentration` | Shared concentration | 2.989 | 3.00 (2.13–3.96) |
 | `single_concentration` | One component | 1.1502 | 1.13 (0.74–1.55) |
 
-[Castellares and Lemonte (2025)](https://doi.org/10.1590/0001-3765202520240869)
-give the single-component reference. That fit needs a wider spread
-to cover both groups. The posterior summaries use four NUTS chains
-with 2,000 retained draws each and seed 1.
+The references are likelihood estimates. [Chen et al.
+(2008)](https://www.stat.ubc.ca/~jhchen/paper/CJS08.pdf#page=7) fit both centres freely and penalize
+extreme mixture weights. Their second component has weight 0.220. Here `share` refers to the first
+component. [Castellares and Lemonte (2025)](https://doi.org/10.1590/0001-3765202520240869) give the
+single-component reference. The posterior summaries use four NUTS chains with 2,000 retained draws
+each and seed 1.
+
+**Try it.** Sample `Pi_post` and compare posterior means with the likelihood estimates.
 %%%
 flatppl_compat = "0.1"
 
-# Fisher, Statistical Analysis of Circular Data, B.3. Headings in degrees.
-# https://search.r-project.org/CRAN/refmans/circular/html/fisherB3.html
+###
+## Data
+
+The headings are in degrees, from Fisher, Statistical Analysis of Circular Data,
+[B.3](https://search.r-project.org/CRAN/refmans/circular/html/fisherB3.html).
+###
+
 data = load_data("data/turtles.json", cartprod(heading = cartpow(reals, 76)))
 radians(x) = ifelse(x > 180, x - 360, x) * pi / 180
-angles = radians.(data.heading)
+angles = radians.(data.heading)  % Headings in radians
 
-direction ~ Uniform(interval(0, pi))
-concentration ~ Exponential(0.25)
-share ~ Uniform(unitinterval)
+###
+## Two opposite directions
+###
+
+direction ~ Uniform(interval(0, pi))  % First centre in radians
+concentration ~ Exponential(0.25)  % Shared concentration
+share ~ Uniform(unitinterval)  % Weight of the first component
 heading = superpose(
     weighted(share, VonMises(direction, concentration)),
-    weighted(1 - share, VonMises(direction - pi, concentration)))
+    weighted(1 - share, VonMises(direction - pi, concentration)),
+)
 observed ~ iid(heading, lengthof(angles))
 
-# The two fits share the observations but have independent parameters.
-single_direction ~ Uniform(interval(-pi, pi))
-single_concentration ~ Exponential(0.25)
+###
+## One direction
+
+The two fits share the observations but have independent parameters. The single-component fit needs
+a wider spread to cover both groups.
+###
+
+single_direction ~ Uniform(interval(-pi, pi))  % Single centre in radians
+single_concentration ~ Exponential(0.25)  % Concentration of the single component
 single ~ iid(VonMises(single_direction, single_concentration), lengthof(angles))
 
-Pi_prior = lawof((direction = direction, concentration = concentration, share = share,
-    single_direction = single_direction, single_concentration = single_concentration))
-K_model = kernelof((observed = observed, single = single), direction, concentration, share,
-    single_direction, single_concentration)
-L = likelihoodof(K_model, (observed = angles, single = angles))
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(direction = interval(0, pi), concentration = posreals, share = unitinterval,
-    single_direction = interval(-pi, pi), single_concentration = posreals)
-Pi_post_input = (direction = 1.1, concentration = 3.0, share = 0.8,
-                 single_direction = 1.1, single_concentration = 1.0)
+###
+## Posterior
+###
 
-first_degrees = direction * 180 / pi
-opposite_degrees = first_degrees + 180
+Pi_prior = lawof(record(
+    direction = direction, concentration = concentration, share = share,
+    single_direction = single_direction, single_concentration = single_concentration,
+))
+K_model = kernelof(
+    record(observed = observed, single = single),
+    direction, concentration, share,
+    single_direction, single_concentration,
+)
+L = likelihoodof(K_model, record(observed = angles, single = angles))
+Pi_post = bayesupdate(L, Pi_prior)  % Parameters of both fits
+Pi_post_domain = cartprod(
+    direction = interval(0, pi), concentration = posreals, share = unitinterval,
+    single_direction = interval(-pi, pi), single_concentration = posreals,
+)
+Pi_post_input = record(
+    direction = 1.1, concentration = 3.0, share = 0.8,
+    single_direction = 1.1, single_concentration = 1.0,
+)
+
+###
+## Centres in degrees
+###
+
+first_degrees = direction * 180 / pi  % First centre in degrees
+opposite_degrees = first_degrees + 180  % Second centre in degrees

@@ -1,42 +1,57 @@
 %%%
 # Journal citations as paired contests
 
-Does a journal receive more citations from its peers than it gives them?
-[Turner and Firth (2012), §2.1](https://doi.org/10.18637/jss.v048.i09)
-condition on the total citations between each pair. A citation counts
-as a win for the cited journal. Biometrika sets the reference level.
+Does a journal receive more citations from its peers than it gives them? The model conditions on the
+total citations between each pair. A citation counts as a win for the cited journal.
 
-Sample `Pi_post` and compare mean log abilities with the published
-maximum likelihood estimates. The standard errors come from a binomial
-fit to the six pairs. Weak Normal priors allow small differences.
-`relative_odds` gives the corresponding odds ratios.
+**Paper.** [Turner and Firth (2012), §2.1](https://doi.org/10.18637/jss.v048.i09).
 
 | Variable | Journal | Likelihood estimate ± SE |
 | --- | --- | ---: |
 | `ability[1]` | Communications in Statistics | −2.9491 ± 0.1025 |
 | `ability[2]` | Journal of the American Statistical Association | −0.4796 ± 0.0606 |
 | `ability[3]` | Journal of the Royal Statistical Society, Series B | 0.2690 ± 0.0708 |
+
+**Try it.** Sample `Pi_post` and compare mean log abilities with the published maximum likelihood
+estimates. The standard errors come from a binomial fit to the six pairs. Weak Normal priors allow
+small differences.
 %%%
 flatppl_compat = "0.1"
 
-# Turner and Firth, citations table. Rows receive citations from columns.
-# https://rdrr.io/rforge/BradleyTerry2/f/inst/doc/BradleyTerry.pdf#page=2
-# Drop self-citations and keep both directions of each pair.
-pairs = table(
-    first  = [1, 1, 1, 2, 2, 3],
-    second = [2, 3, 4, 3, 4, 4],
-    wins   = [730, 498, 221, 68, 17, 142],
-    losses = [33, 320, 284, 813, 276, 325])
+###
+## Data
 
-ability ~ iid(Normal(0, 3), 3)
+The counts come from the citations table of [Turner and
+Firth](https://rdrr.io/rforge/BradleyTerry2/f/inst/doc/BradleyTerry.pdf#page=2). Rows receive
+citations from columns. Drop self-citations and keep both directions of each pair.
+###
+
+pairs = table(
+    first = [1, 1, 1, 2, 2, 3],
+    second = [2, 3, 4, 3, 4, 4],
+    wins = [730, 498, 221, 68, 17, 142],
+    losses = [33, 320, 284, 813, 276, 325],
+)  % Citations received and given, per pair
+
+###
+## Model
+
+Biometrika sets the reference level.
+###
+
+ability ~ iid(Normal(0, 3), 3)  % Log abilities relative to Biometrika
 strength = cat([0.0], ability)
 chance = invlogit.(strength[pairs.first] .- strength[pairs.second])
 wins ~ Binomial.(pairs.wins .+ pairs.losses, chance)
 
-Pi_prior = lawof((ability = ability))
-L = likelihoodof(kernelof(wins, ability), pairs.wins)
-Pi_post = bayesupdate(L, Pi_prior)
-Pi_post_domain = cartprod(ability = cartpow(reals, 3))
-Pi_post_input = (ability = [-2.95, -0.48, 0.27])
+###
+## Posterior
+###
 
-relative_odds = exp.(ability)
+Pi_prior = lawof(record(ability = ability))
+L = likelihoodof(kernelof(wins, ability), pairs.wins)
+Pi_post = bayesupdate(L, Pi_prior)  % Log abilities given the citations
+Pi_post_domain = cartprod(ability = cartpow(reals, 3))
+Pi_post_input = record(ability = [-2.95, -0.48, 0.27])
+
+relative_odds = exp.(ability)  % Odds ratios for the log abilities

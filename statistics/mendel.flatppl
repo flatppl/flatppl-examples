@@ -1,39 +1,51 @@
 %%%
 # Why do Mendel's counts fit the expected ratios so well?
 
-[Pires and Branco (2010), §5](https://arxiv.org/pdf/1104.2975#page=10)
-ask whether selective repetition could explain the shortage of small
-p-values in 84 comparisons. Both rules keep the closer fit after a repeat.
-They treat the p-values before selection as independent uniforms.
-Neither rule establishes what Mendel did.
+The paper asks whether selective repetition could explain the shortage of small p-values in 84
+comparisons. Both rules keep the closer fit after a repeat. They treat the p-values before selection
+as independent uniforms. Neither rule establishes what Mendel did.
+
+**Paper.** [Pires and Branco (2010), §5](https://arxiv.org/pdf/1104.2975#page=10).
 
 | Variable | Rule | Published minimum-distance estimate (90% CI) | Posterior mean (95% interval) |
 | --- | --- | ---: | ---: |
 | `threshold_mean` | Repeat below a threshold | 0.201 (0.094–0.362) | 0.279 (0.109–0.442) |
 | `repeat_probability` | Repeat at random | 0.45 (0.261–0.634) | 0.683 (0.283–0.973) |
 
-The paper minimizes a distance between cumulative distributions.
-The posterior references integrate each likelihood under a uniform
-prior. Read `threshold_mean` directly. It integrates over the gaps
-between p-values. Sample `Pi_post` and average `repeat_probability`
-for the second rule.
+The paper minimizes a distance between cumulative distributions. The posterior references integrate
+each likelihood under a uniform prior.
+
+**Try it.** Read `threshold_mean` directly. It integrates over the gaps between p-values. Sample
+`Pi_post` and average `repeat_probability` for the second rule.
 %%%
 flatppl_compat = "0.1"
 
-# Pires and Branco, Table 7, experiments 1 to 84. The last column
-# indexes the rows in descending order of the absolute test statistic.
-# https://arxiv.org/pdf/1104.2975#page=16
+###
+## Data
+
+The counts are experiments 1 to 84 in [Table 7](https://arxiv.org/pdf/1104.2975#page=16) of Pires
+and Branco. The last column indexes the rows in descending order of the absolute test statistic.
+###
+
 column = cartpow(posintegers, 84)
 data = load_data("data/mendel.json", cartprod(trials = column, first = column, order = column))
-trials = table(n = data.trials, first = data.first,
-               p = cat(fill(0.75, 42), fill(2 / 3, 27), fill(0.5, 15)))
+trials = table(
+    n = data.trials,
+    first = data.first,
+    p = cat(fill(0.75, 42), fill(2 / 3, 27), fill(0.5, 15)),
+)  % Counts and expected ratios
 sf = standard_module("special-functions", "0.1")
 z = (trials.first .- trials.n .* trials.p) ./ sqrt.(trials.n .* trials.p .* (1 .- trials.p))
-p_value = sf.erfc.(abs.(z) ./ sqrt(2.0))
+p_value = sf.erfc.(abs.(z) ./ sqrt(2.0))  % Two-sided p-values
 
-# A. In the gap after i observations the first i supply factors 2p.
-# The other 84-i supply factors 1 + threshold. Integrate that power
-# for the mass and the next power for the mean of 1 + threshold.
+###
+## Rule A: repeat below a threshold
+
+In the gap after $i$ observations the first $i$ supply factors $2p$. The other $84-i$ supply factors
+`1 + threshold`. Integrate that power for the mass and the next power for the mean of
+`1 + threshold`.
+###
+
 ordered_p = p_value[data.order]
 lo = cat([0.0], ordered_p)
 hi = cat(ordered_p, [1.0])
@@ -41,16 +53,25 @@ prefix = cat([1.0], cumprod(2.0 .* ordered_p))
 power = lengthof(lo) .- indicesof0(lo)
 moment(k) = prefix .* ((1 .+ hi) .^ k .- (1 .+ lo) .^ k) ./ k
 gap_mass = moment(power)
-threshold_mean = sum(moment(power .+ 1)) / sum(gap_mass) - 1
+threshold_mean = sum(moment(power .+ 1)) / sum(gap_mass) - 1  % Posterior mean of the threshold
 threshold_cdf = cumsum(gap_mass) ./ sum(gap_mass)
 
-# B. A single uniform p-value has density 1. The larger of two has density 2p.
-repeat_probability ~ Uniform(unitinterval)
+###
+## Rule B: repeat at random
+
+A single uniform p-value has density 1. The larger of two has density $2p$.
+###
+
+repeat_probability ~ Uniform(unitinterval)  % Chance of repeating an experiment
 score = sum(log1p.(repeat_probability .* (2 .* p_value .- 1)))
 observation = logweighted(score, Dirac(0))
 
-Pi_prior = lawof((repeat_probability = repeat_probability))
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(repeat_probability = repeat_probability))
 L = likelihoodof(functionof(observation, repeat_probability), 0)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Repeat probability under rule B
 Pi_post_domain = cartprod(repeat_probability = unitinterval)
-Pi_post_input = (repeat_probability = 0.45)
+Pi_post_input = record(repeat_probability = 0.45)

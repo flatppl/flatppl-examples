@@ -1,45 +1,66 @@
 %%%
 # How many new words would another Shakespeare corpus contain?
 
-[Efron and Thisted (1976)](https://doi.org/10.1093/biomet/63.3.435)
-found 31,534 distinct words in 884,647 tokens. How many previously
-unseen words would a second corpus of the same size add?
+The known corpus has 31,534 distinct words in 884,647 tokens. How many previously unseen words would
+a second corpus of the same size add?
+
+**Paper.** [Efron and Thisted (1976)](https://doi.org/10.1093/biomet/63.3.435).
 
 | Variable | Published estimate | Posterior mean here | Central 95% interval |
 | --- | ---: | ---: | ---: |
 | `new_words` | 11,460 | 11,530 | 11,320–11,742 |
 
-Sample `Pi_post` and average `new_words`. The table uses four NUTS
-chains with 2,000 retained draws each and seed 1. The interval describes
+The table uses four NUTS chains with 2,000 retained draws each and seed 1. The interval describes
 uncertainty in the expected count. A future corpus adds further variation.
 
-This fit uses a generalized gamma intensity for word rates and the
-published frequencies through 100 occurrences. A word with more
-than 100 occurrences contributes little to the unseen vocabulary.
+**Try it.** Sample `Pi_post` and average `new_words`.
 %%%
 flatppl_compat = "0.1"
 
-# Efron and Thisted, Table 1. Entry j counts words seen exactly j times.
-# https://search.r-project.org/CRAN/refmans/vcdExtra/html/ShakeWords.html
-data = load_data("data/shakespeare.json", cartprod(frequency = cartpow(nonnegintegers, 100)))
-j = indicesof(data.frequency)
+###
+## Data
 
-# A word of rate x appears Poisson(x) times. Mixing over word types
-# with intensity C x^(-1-d) exp(-b*x) gives independent Poisson bins.
-# Parameterize C by the expected number of words seen once.
-log_singletons ~ Normal(log(10000), 1)
-d ~ Uniform(unitinterval)
+The frequencies come from Efron and Thisted, Table 1, as
+[ShakeWords](https://search.r-project.org/CRAN/refmans/vcdExtra/html/ShakeWords.html). Entry $j$
+counts words seen exactly $j$ times. This fit uses the published frequencies through 100
+occurrences. A word with more than 100 occurrences contributes little to the unseen vocabulary.
+###
+
+data = load_data("data/shakespeare.json", cartprod(frequency = cartpow(nonnegintegers, 100)))
+j = indicesof(data.frequency)  % Number of occurrences
+
+###
+## Model
+
+This fit uses a generalized gamma intensity for word rates. A word of rate $x$ appears
+$\mathrm{Poisson}(x)$ times. Mixing over word types with intensity $C x^{-1-d} \exp(-bx)$ gives
+independent Poisson bins. Parameterize $C$ by the expected number of words seen once.
+###
+
+log_singletons ~ Normal(log(10000), 1)  % Log expected number of words seen once
+d ~ Uniform(unitinterval)  % Power in the rate intensity
 log_cutoff ~ Normal(log(0.01), 2)
-b = exp(log_cutoff)
+b = exp(log_cutoff)  % Exponential cutoff of the rate intensity
 log_mean = log_singletons .+ loggamma.(j .- d) .- loggamma(1 - d) .-
     loggamma.(j .+ 1) .- (j .- 1) .* log1p(b)
-frequency ~ Poisson.(exp.(log_mean))
+frequency ~ Poisson.(exp.(log_mean))  % Words seen j times
 
-Pi_prior = lawof((log_singletons = log_singletons, d = d, log_cutoff = log_cutoff))
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(log_singletons = log_singletons, d = d, log_cutoff = log_cutoff))
 L = likelihoodof(kernelof(frequency, log_singletons, d, log_cutoff), data.frequency)
-Pi_post = bayesupdate(L, Pi_prior)
+Pi_post = bayesupdate(L, Pi_prior)  % Parameters of the rate intensity
 Pi_post_domain = cartprod(log_singletons = reals, d = unitinterval, log_cutoff = reals)
-Pi_post_input = (log_singletons = 9.55, d = 0.4, log_cutoff = -5.0)
+Pi_post_input = record(log_singletons = 9.55, d = 0.4, log_cutoff = -5.0)
 
-# Integrate exp(-x) * (1 - exp(-x)) against the same intensity.
-new_words = exp(log_singletons) * (1 + b) * expm1(d * log1p(1 / (1 + b))) / d
+###
+## New words
+
+Integrate $\exp(-x) (1 - \exp(-x))$ against the same intensity.
+###
+
+new_words = exp(log_singletons) *
+    (1 + b) *
+    expm1(d * log1p(1 / (1 + b))) / d  % Expected new words in a second corpus
