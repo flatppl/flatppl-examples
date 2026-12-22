@@ -1,0 +1,232 @@
+%%%
+# The Mean King’s Problem at LMU
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+Bob selects a polarization. Alice sees a detector click, then learns which pair of
+polarizations Bob chose from. How often can she identify his choice?
+
+**Source.** R. Steinhübl (2001), [Experimentelle Realisierung von Quantenspielen und
+Quantenstrategien](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=55), LMU Munich, §§3.2–3.5.
+The analysis uses all three coincidence tables from this experiment.
+
+**Paper.** O. Schulz et al. (2003), [Ascertaining the Values of σx, σy, and σz of a
+Polarization Qubit](https://doi.org/10.1103/PhysRevLett.90.177901).
+The paper describes a later experiment. The last section checks its Fig. 2 separately.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Interferometer settings | 242.31 and 574.06 nm | Thesis, Table 3.2 |
+| −π/4, `minus_pct` | 92.52 ± 0.71%, 3.11σ | [Table 3.3](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=58) |
+| 3π/4, `plus_pct` | 92.66 ± 1.36%, 1.74σ | [Table 3.4](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=60) |
+| −π/4 after plate correction, `corrected_pct` | 91.82 ± 1.41%, 1.08σ | [Table 3.5](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=62) |
+| Later projection run, `figure_mean_pct` | 95.6 ± 1.2% | [Paper, Fig. 2](https://arxiv.org/pdf/quant-ph/0209127#page=3) |
+
+**Try it.** Inspect `observed_pct`, `thesis_error_pct` and `thesis_sigma` for the
+original calculation in table order. Sample `Pi_post` with NUTS. Select the three
+percentages under **Generated** for the Bayesian estimates.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Set the phases from the calibration
+
+[Table 3.2](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=55) gives fitted fringe maxima, minima and periods in nm.
+Rows correspond to H, V, R, L. Columns follow the four outputs ha, hb, va, vb.
+Fold each minimum into one period and average the early and late extrema
+separately. A maximum at the later setting marks a correct output at −π/4.
+###
+
+peak_nm = rowstack([
+    [259, 220, 558, 593],
+    [603, 528, 224, 239],
+    [264, 551, 617, 249],
+    [570, 211, 258, 596],
+])
+trough_nm = rowstack([
+    [594, 554, 893, 929],
+    [933, 858, 553, 567],
+    [589, 888, 953, 590],
+    [901, 542, 580, 924],
+])
+period_nm = rowstack([
+    [670, 668, 670, 672],
+    [660, 660, 658, 656],
+    [650, 674, 672, 682],
+    [662, 662, 644, 656],
+])
+folded_nm = mod.(trough_nm, period_nm)
+early_nm = mean(min.(peak_nm, folded_nm))  % Setting for 3π/4
+late_nm = mean(max.(peak_nm, folded_nm))  % Setting for −π/4
+late = ifelse.(peak_nm .> folded_nm, 1, 0)
+
+###
+## 2. Decode a click
+
+[Section 3.3](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=56) swaps the bright and dark outputs at the other phase.
+The diagonal states P (+45°) and M (−45°) always select arms a and b respectively.
+
+[Section 3.5, p. 60](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=62) reports a compensator with the wrong phase sign.
+It interchanged H/V and R/L before the final run. Apply the swap to the first
+two runs only. The detector rule uses no counts from the game.
+###
+
+p_arm = [1, 0, 1, 0]
+m_arm = [0, 1, 0, 1]
+early = 1 .- late
+correct = rowstack([
+    late[3, :], late[4, :], late[1, :], late[2, :], p_arm, m_arm,
+    early[3, :], early[4, :], early[1, :], early[2, :], p_arm, m_arm,
+    late[1, :], late[2, :], late[3, :], late[4, :], p_arm, m_arm,
+])
+
+###
+## 3. Count successes and errors
+
+Read the four coincidence columns in Tables 3.3–3.5. Each block contains
+H, V, R, L, P, M in order. The exposures differ between runs. Divide by the
+total in each row before averaging over Bob’s six equally likely choices (§3.5).
+###
+
+clicks_data = rowstack([
+    [483, 4973, 13823, 345],
+    [7147, 487, 755, 9694],
+    [588, 680, 8103, 11643],
+    [3995, 9406, 1246, 933],
+    [4352, 362, 12982, 1246],
+    [363, 7423, 503, 8157],
+
+    [2985, 191, 226, 2471],
+    [264, 1447, 2212, 199],
+    [2399, 1719, 212, 229],
+    [201, 409, 2430, 2706],
+    [2758, 55, 2170, 97],
+    [57, 1371, 68, 3601],
+
+    [210, 197, 1491, 2137],
+    [2301, 2563, 199, 146],
+    [137, 1836, 1733, 302],
+    [3439, 175, 286, 1477],
+    [2044, 82, 2278, 248],
+    [175, 1216, 105, 3365],
+])
+
+row_total(x) = aggregate(sum, [.i], x[.i, .j])
+run_means(x) = [
+    mean(x[[1, 2, 3, 4, 5, 6]]),
+    mean(x[[7, 8, 9, 10, 11, 12]]),
+    mean(x[[13, 14, 15, 16, 17, 18]]),
+]
+total = row_total(clicks_data)
+hits = row_total(clicks_data .* correct)
+misses = total .- hits
+setting_pct = 100.0 .* hits ./ total
+observed_pct = run_means(setting_pct)  % Success by run (%)
+miss_pct = run_means(100.0 .* misses ./ total)  % Failure by run (%)
+
+###
+## 4. Replay the thesis error calculation
+
+Section 3.5 assigns each count sum its square root as an error. The arithmetic
+mean of the six fractional errors reproduces the error column in all three
+tables. This is the thesis convention. It differs from the posterior standard
+deviation of a mean.
+
+[Eq. (1.19)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_steinhuebl.pdf#page=16) rounds the success probability for two axes
+to 0.854 before averaging with the certain answer on the third axis.
+Use its rounded 90.3% bound for Eq. (3.4). Keep full precision for the posterior.
+###
+
+hit_error = sqrt.(hits)
+miss_error = sqrt.(misses)
+setting_error_pct = 100.0 .* hit_error ./ total
+setting_miss_error_pct = 100.0 .* miss_error ./ total
+thesis_error_pct = run_means(setting_error_pct)
+thesis_miss_error_pct = run_means(setting_miss_error_pct)
+
+two_axis = (2.0 + sqrt(2.0)) / 4.0
+single_qubit_pct = 100.0 * (1.0 + 2.0 * two_axis) / 3.0
+thesis_bound_pct = round((1000.0 + 2.0 * round(1000.0 * two_axis)) / 3.0) / 10.0
+thesis_sigma = (observed_pct .- thesis_bound_pct) ./ thesis_error_pct
+
+###
+## 5. Infer the success probabilities
+
+This Bayesian extension gives each detector its own Poisson mean for each
+exposure. It allows unequal detector efficiencies, fluxes and leakage into
+either wrong output. It estimates performance for the apparatus as operated.
+
+The independent Gamma priors have shape 1/2 and rate 0.0001 per expected count.
+The common rate sets a proper scale for total counts and cancels from the
+fractions. Within each row the four fractions have a Dirichlet(½, ½, ½, ½)
+prior. Given the counts, the sum of the two correct fractions has a
+Beta(hits + 1, misses + 1) posterior. Uncertainty reflects counting noise
+conditional on the calibration and independent exposures.
+###
+
+ha ~ iid(Gamma(0.5, 0.0001), 18)  % Expected counts at ha
+hb ~ iid(Gamma(0.5, 0.0001), 18)  % Expected counts at hb
+va ~ iid(Gamma(0.5, 0.0001), 18)  % Expected counts at va
+vb ~ iid(Gamma(0.5, 0.0001), 18)  % Expected counts at vb
+intensity = colstack([ha, hb, va, vb])
+clicks ~ Poisson.(intensity)
+
+Pi_prior = lawof(record(ha = ha, hb = hb, va = va, vb = vb))
+K_model = kernelof(record(clicks = clicks), ha, hb, va, vb)
+L = likelihoodof(K_model, record(clicks = clicks_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Detector means for the three 2001 runs
+Pi_post_domain = cartprod(
+    ha = cartpow(posreals, 18),
+    hb = cartpow(posreals, 18),
+    va = cartpow(posreals, 18),
+    vb = cartpow(posreals, 18),
+)
+Pi_post_input = record(
+    ha = clicks_data[:, 1],
+    hb = clicks_data[:, 2],
+    va = clicks_data[:, 3],
+    vb = clicks_data[:, 4],
+)
+
+success_pct = 100.0 .* row_total(intensity .* correct) ./ row_total(intensity)
+run_pct = run_means(success_pct)
+minus_pct = run_pct[1]  % −π/4 (%)
+plus_pct = run_pct[2]  % 3π/4 (%)
+corrected_pct = run_pct[3]  % −π/4 after correction (%)
+excess_pp = run_pct .- single_qubit_pct  % Excess over the one-qubit bound (percentage points)
+
+###
+## 6. Check the later experiment separately
+
+[Fig. 2](https://arxiv.org/pdf/quant-ph/0209127#page=3) shows four bars per 30 s exposure.
+These are the vertical rule heights in `LV8722f2.eps` from the
+[article source](https://arxiv.org/src/quant-ph/0209127v2).
+The common scale cancels in each fraction. Rows follow +, −, r, l, h, v.
+The detector labels +rh, +lv, −rv, −lh fix the two correct outputs for each
+projection by Eqs. (3)–(4). The printed percentages play no role in decoding.
+
+The graphic has finite precision. The bars give a different mean from the
+printed percentages. They cannot recover the exact integer counts or the quoted
+error. Page 4 gives averages alone for the other basis (94.7 ± 1.2%) and the
+second challenge (92.2 ± 0.7%). Neither enters the fit.
+###
+
+figure_heights = rowstack([
+    [1354, 1080, 34, 17],
+    [50, 67, 623, 1246],
+    [988, 50, 1080, 67],
+    [59, 1536, 59, 698],
+    [1022, 34, 42, 905],
+    [42, 1395, 1030, 34],
+])
+figure_correct = rowstack([
+    [1, 1, 0, 0],
+    [0, 0, 1, 1],
+    [1, 0, 1, 0],
+    [0, 1, 0, 1],
+    [1, 0, 0, 1],
+    [0, 1, 1, 0],
+])
+figure_pct = 100.0 .* row_total(figure_heights .* figure_correct) ./ row_total(figure_heights)
+figure_mean_pct = mean(figure_pct)
