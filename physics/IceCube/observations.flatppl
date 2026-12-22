@@ -20,15 +20,14 @@ background-only part of the mixture. The sum of the maximal omitted signal-to-ba
 each period is below $10^{-10}$ times its total event count.
 ###
 
-ratios(n) = cartpow(cartpow(nonnegreals, n), 33)
 weights_grid = cartpow(cartpow(reals, 5), 61)
 data = load_data("data.json", cartprod(
     selected_ratios = cartprod(
-        period_1 = ratios(134),
-        period_2 = ratios(422),
-        period_3 = ratios(279),
-        period_4 = ratios(478),
-        period_5 = ratios(2685),
+        period_1 = cartpow(cartpow(nonnegreals, 134), 33),
+        period_2 = cartpow(cartpow(nonnegreals, 422), 33),
+        period_3 = cartpow(cartpow(nonnegreals, 279), 33),
+        period_4 = cartpow(cartpow(nonnegreals, 478), 33),
+        period_5 = cartpow(cartpow(nonnegreals, 2685), 33),
     ),
     total = cartpow(posintegers, 5),
     weights = weights_grid,
