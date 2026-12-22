@@ -1,0 +1,278 @@
+%%%
+# Measuring the ¹¹³Cd beta endpoint and half-life with COBRA
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How many decays fall below threshold? Fit eleven background-subtracted
+CdZnTe spectra and extrapolate the beta spectrum down to zero energy.
+
+**Source.** J. V. Dawson et al., including O. Schulz (2009),
+[An Investigation into the ¹¹³Cd Beta Decay Spectrum using a CdZnTe Array](https://arxiv.org/abs/0901.0996).
+
+| Quantity | Published result (statistical, systematic) | Source |
+| :--- | ---: | :--- |
+| Endpoint, `endpoint_kev` | 322.2 ± 0.3 ± 0.9 keV | [Abstract](https://arxiv.org/pdf/0901.0996#page=1), Table 5 |
+| Half-life, `half_life_1e15_y` | (8.00 ± 0.11 ± 0.24) × 10¹⁵ years | [Abstract](https://arxiv.org/pdf/0901.0996#page=1), Table 6 |
+
+**Try it.** Sample `Pi_post` with NUTS. Select `endpoint_kev` and
+`half_life_1e15_y` under **Generated**. Compare `below_100_pct` with
+`below_150_pct`. How much more of the spectrum must
+we extrapolate for detectors 10 and 11?
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the measured spectra
+
+[Figure 3](https://arxiv.org/pdf/0901.0996#page=12) shows the rates after
+the experiment’s run selection, calibration and simulated background subtraction
+(Sections 2–5). [The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
+reads the points and vertical error bars, leaving out the fitted curves.
+Adopt the fit windows in [Table 5](https://arxiv.org/pdf/0901.0996#page=17),
+150–350 keV for detectors 10 and 11 and 100–350 keV otherwise.
+Selecting 3 keV bins by center gives 67 and 84 bins respectively.
+The reported degrees of freedom plus two fit parameters suggest one more
+bin per panel. The boundary convention is unclear.
+
+Most panels label the rates as counts/(keV kg day). Panels (f), (h) and
+(i) say per channel. Use the per-keV convention throughout because the
+heights and errors have comparable scales across the panels. The choice
+matters for absolute activity. Summing detector 2’s heights from 120 to
+320 keV gives about 12,630, matching Table 4 **without** multiplying by
+the bin width. Interpreting all heights as rates per 3 keV bin instead
+would triple the inferred half-life at fixed spectral shape.
+
+[Figure 2](https://arxiv.org/pdf/0901.0996#page=6) supports the per-keV
+scale. From 180 to 210 keV its combined spectrum before subtraction averages
+about 321 counts/(keV kg day). The unweighted mean after subtraction in
+Fig. 3 is about 255. Interpreting the latter per bin would give only 85.
+The panels cover overlapping data, so only Fig. 3 enters the likelihood.
+###
+
+n = 890
+data = load_data("cadmium-113-beta.json", cartprod(
+    detector = cartpow(posintegers, n),
+    energy = cartpow(posreals, n),
+    rate = cartpow(reals, n),
+    error = cartpow(posreals, n),
+))
+detectors = [2, 3, 5, 7, 8, 9, 10, 11, 12, 14, 15]
+table4_bins = (data.detector .== 2) .&& (data.energy .>= 120.0) .&& (data.energy .<= 320.0)
+detector_2_sum = sum(ifelse.(table4_bins, data.rate, 0.0))
+
+###
+## 2. Integrate the forbidden beta spectrum
+
+Fit each endpoint separately with a uniform prior spanning the falling edge.
+Take the shape coefficients from the independent CdWO₄ measurement by
+[Belli et al.](https://doi.org/10.1103/PhysRevC.76.064603), as quoted in
+[Section 7](https://arxiv.org/pdf/0901.0996#page=10). Model their uncertainties
+as independent log-normal deviations with log scales equal to the relative errors.
+Fit all three jointly with the spectra. Section 7 holds them fixed in the
+endpoint fits and propagates their uncertainties separately.
+###
+
+edge = interval(280.0, 360.0)
+detector_endpoint_kev ~ iid(Uniform(edge), 11)
+shape_z ~ iid(Normal(0.0, 1.0), 3)
+shape_center = [1.016, 1.499, 3.034]
+shape_error = [0.005, 0.016, 0.045]
+coefficients = shape_center .* exp.(shape_error ./ shape_center .* shape_z)
+
+###
+Use 2 keV midpoint quadrature from zero to the upper prior limit. In Eqs. (1)–(2)
+measure momenta in electron mass units. The neutrino is massless. Normalize over
+the entire true spectrum so all energy-independent factors cancel.
+
+Dawson et al. interpolate the tables of
+[Behrens and Jänecke](https://doi.org/10.1007/978-3-662-38531-9).
+Here use the point-charge Fermi function for indium ($Z=49$) from
+[Hayen et al., Eqs. (6)–(7)](https://arxiv.org/pdf/1709.07530#page=5).
+It omits finite-size and screening corrections. With $W=1+E/m_e$,
+$p=\sqrt{W^2-1}$, $y=\alpha Z W/p$ and $\gamma=\sqrt{1-(\alpha Z)^2}$,
+the energy-dependent part of $pF$ is
+$p^{2\gamma-1}\exp(\pi y)|\Gamma(\gamma+iy)|^2$.
+
+Compute the log squared modulus using the
+[gamma recurrence](https://dlmf.nist.gov/5.5.E1) to shift the real part
+by six. Take twice the real part of
+[Stirling’s expansion](https://dlmf.nist.gov/5.11.E1) through the cubic
+inverse power and subtract the six log squared distances. This calculation
+only depends on the quadrature grid. The log squared modulus agrees with
+an independent complex log-gamma evaluation to within 10⁻⁷ on this grid.
+###
+
+electron_mass_kev = 510.999
+energy = 2.0 .* indicesof(zeros(180)) .- 1.0
+w = 1.0 .+ energy ./ electron_mass_kev
+p2 = w .^ 2 .- 1.0
+az = 49.0 / 137.035999
+g = sqrt(1.0 - az^2)
+y = az .* w ./ sqrt.(p2)
+stirling(x, v, r2) = (x - 0.5) .* log.(r2) .- 2.0 .* v .* atan.(v ./ x) .-
+    2.0 * x .+ log(2.0 * pi) .+ x ./ (6.0 .* r2) .-
+    x .* (x^2 .- 3.0 .* v .^ 2) ./ (180.0 .* r2 .^ 3)
+log_distance(k) = log.((g + k)^2 .+ y .^ 2)
+log_gamma_sq = stirling(g + 6.0, y, (g + 6.0)^2 .+ y .^ 2) .-
+    log_distance(0) .- log_distance(1) .- log_distance(2) .-
+    log_distance(3) .- log_distance(4) .- log_distance(5)
+fermi_p = exp.((g - 0.5) .* log.(p2) .+ pi .* y .+ log_gamma_sq)
+q2(q) = (max.(q .- energy, 0.0) ./ electron_mass_kev) .^ 2
+forbidden(u, v, c) = u .^ 3 .+ 7.0 .* c[1] .* u .^ 2 .* v .+
+    7.0 .* c[2] .* u .* v .^ 2 .+ c[3] .* v .^ 3
+phase_space = fermi_p .* w
+normalize_bins(x) = x ./ sum(x)
+spectrum(v, c) = normalize_bins(phase_space .* v .* forbidden(p2, v, c))
+
+###
+## 3. Fold in the detector resolution
+
+Use the central full widths at half maximum from
+[Table 1](https://arxiv.org/pdf/0901.0996#page=16) in detector order.
+For every true energy integrate a Gaussian response over each observed bin.
+Divide the probability by the bin width to predict a differential rate.
+###
+
+a = [13.261, 10.616, 10.037, 20.649, 13.937, 10.502, 48.588, 14.673, 11.570, 11.672, 10.703]
+b = [0.02843, 0.02714, 0.02373, 0.02964, 0.04718, 0.02638, 0.07473, 0.03786, 0.02639, 0.02384, 0.02771]
+fwhm_320_kev = sqrt.(a .^ 2 .+ (b .* 320.0) .^ 2)
+width_kev = 3.0
+column(x) = addaxes(x, 0, 1)
+row(x) = addaxes(x, 1, 0)
+wide = data.energy[indicesof(zeros(84))]  % Detector 2
+narrow = data.energy[504 .+ indicesof(zeros(67))]  % Detector 10, after six wide panels
+sigma(i) = sqrt.((a[i]^2 .+ (b[i] .* energy) .^ 2) ./ (8.0 * log(2.0)))
+cdf(x, sd) = invprobit.((column(x) .- row(energy)) ./ row(sd))
+response(x, sd) = (cdf(x .+ width_kev / 2.0, sd) .- cdf(x .- width_kev / 2.0, sd)) ./ width_kev
+panel(i, x, q, c) = response(x, sigma(i)) * spectrum(q2(q[i]), c)
+folded(q, c) = cat(
+    panel(1, wide, q, c),
+    panel(2, wide, q, c),
+    panel(3, wide, q, c),
+    panel(4, wide, q, c),
+    panel(5, wide, q, c),
+    panel(6, wide, q, c),
+    panel(7, narrow, q, c),
+    panel(8, narrow, q, c),
+    panel(9, wide, q, c),
+    panel(10, wide, q, c),
+    panel(11, wide, q, c),
+)
+
+###
+## 4. Fit the full spectra
+
+Give each detector its own total rate in counts per kg per day. Use broad
+log-normal priors with unit log scale and median 64,000, corresponding to
+200 counts per keV across 320 keV on the plot axes. A unit change in
+`rate_z` changes the log rate by 0.02. Use independent Gaussian errors.
+Section 2 includes ADC bin-width uncertainty in the statistical errors.
+###
+
+rate_z ~ iid(Normal(0.0, 50.0), 11)
+total_rate = 64000.0 .* exp.(0.02 .* rate_z)
+membership = ifelse.(column(data.detector) .== row(detectors), 1.0, 0.0)
+expected = (membership * total_rate) .* folded(detector_endpoint_kev, coefficients)
+rate ~ Normal.(expected, data.error)
+
+Pi_prior = lawof(record(detector_endpoint_kev = detector_endpoint_kev, shape_z = shape_z, rate_z = rate_z))
+K_model = kernelof(rate, detector_endpoint_kev, shape_z, rate_z)
+L = likelihoodof(K_model, data.rate)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+    detector_endpoint_kev = cartpow(edge, 11),
+    shape_z = cartpow(reals, 3),
+    rate_z = cartpow(reals, 11),
+)
+Pi_post_input = record(detector_endpoint_kev = fill(320.0, 11), shape_z = zeros(3), rate_z = zeros(11))
+
+###
+## 5. Convert activity to half-life
+
+Apply [Section 6](https://arxiv.org/pdf/0901.0996#page=10) per kg of
+Cd₀.₉₁Zn₀.₀₉Te. The detector masses and live times cancel in the published
+rates. Apply the 120 keV escape efficiency from Section 4.3 to both
+thresholds. Evaluate the fractions below each cut at the weighted
+endpoint before detector smearing.
+###
+
+molar_mass = 0.91 * 112.414 + 0.09 * 65.38 + 127.60
+atoms_per_kg = (1000.0 / molar_mass) * 6.02214076e23 * 0.91 * 0.1222
+efficiency = 0.9932
+detector_half_life_1e15_y = (log(2.0) * efficiency * atoms_per_kg / 365.25 / 1e15) ./ total_rate
+
+###
+Combine estimates at each draw with fixed inverse-variance weights. Use the
+two-parameter Fisher information for each spectrum at 320 keV and the central
+shape coefficients. The two columns of the Jacobian are proportional to the
+folded spectrum and its endpoint derivative (central difference, ±0.1 keV).
+Divide by the bin errors and remove the component parallel to the other column.
+Common rate and half-life factors cancel when normalizing the weights.
+###
+
+reference(q) = folded(fill(q, 11), shape_center) ./ data.error
+level = reference(320.0)
+slope = (reference(320.1) .- reference(319.9)) ./ 0.2
+inner(x, y) = transpose(membership) * (x .* y)
+information(x, y) = inner(x, x) .- inner(x, y) .^ 2 ./ inner(y, y)
+endpoint_weights = normalize_bins(information(slope, level))
+half_life_weights = normalize_bins(information(level, slope))
+endpoint_kev = sum(endpoint_weights .* detector_endpoint_kev)
+half_life_1e15_y = sum(half_life_weights .* detector_half_life_1e15_y)
+fraction = spectrum(q2(endpoint_kev), coefficients)
+below(cut, mass) = 100.0 * sum(ifelse.(energy .< cut, mass, 0.0))
+below_100_pct = below(100.0, fraction)
+below_150_pct = below(150.0, fraction)
+detector_spread_1e15_y = std(detector_half_life_1e15_y)
+pulls = (data.rate .- expected) ./ data.error
+chi2 = sum(pulls .^ 2)
+
+###
+## 6. Compare with the published fits
+
+Compare `detector_endpoint_kev` and `detector_half_life_1e15_y` at
+the joint posterior mode in the declared coordinates with
+[Table 5](https://arxiv.org/pdf/0901.0996#page=17) and
+[Table 6](https://arxiv.org/pdf/0901.0996#page=18).
+Half-lives are in units of 10¹⁵ years.
+
+| Detector | Q (keV) | Table 5 | Half-life | Table 6 |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 320.13 | 322.27 | 8.25 | 7.97 |
+| 3 | 320.30 | 320.79 | 8.53 | 8.23 |
+| 5 | 320.66 | 321.06 | 7.80 | 7.50 |
+| 7 | 319.57 | 320.69 | 8.31 | 8.01 |
+| 8 | 322.69 | 323.23 | 8.19 | 7.91 |
+| 9 | 323.29 | 323.47 | 8.10 | 7.79 |
+| 10 | 319.74 | 327.34 | 8.78 | 8.88 |
+| 11 | 321.16 | 322.03 | 9.27 | 8.97 |
+| 12 | 323.07 | 323.37 | 8.29 | 7.97 |
+| 14 | 320.54 | 321.05 | 8.38 | 8.07 |
+| 15 | 321.83 | 322.27 | 7.97 | 7.66 |
+
+The weighted endpoint is about 321.1 keV, roughly 1.1 keV lower.
+Detector 10 has the broadest response. Its 7.6 keV discrepancy accounts
+for 0.52 keV of the shift when applying the same weights to both columns.
+Fixing the shape coefficients as in the paper still gives 319.7 keV
+for that detector.
+
+A check on the **drawn fits alone** suggests a response mismatch. Replace
+the rates by the curve heights at the same bin centers, keep the plotted
+errors and Belli coefficients fixed, and fit an energy-independent Gaussian
+width along with Q and the rate. The eleven curves give effective standard
+deviations of about 13.6–14.1 keV. Table 1 at 320 keV gives about 5.3–23.0
+keV after dividing `fwhm_320_kev` by 2.355. Detector 10 is the widest.
+This check cannot identify the original simulation. The model uses Table 1
+throughout. Neither the fitted curves nor their inferred widths enter it.
+
+The weighted half-life is about 8.33 × 10¹⁵ years, 4% above the published
+value. The spread across detectors is about 0.40 × 10¹⁵ years, much
+larger than the conditional uncertainty of the weighted mean.
+
+The posterior propagates the plotted errors and shape uncertainties.
+It conditions on the resolution functions, fit windows, isotope abundance
+and rate convention. It excludes digitization uncertainty, background
+correlations and the [Table 3](https://arxiv.org/pdf/0901.0996#page=17)
+systematics, including energy calibration and active mass.
+###

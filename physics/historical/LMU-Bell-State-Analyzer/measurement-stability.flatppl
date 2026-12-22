@@ -1,0 +1,224 @@
+%%%
+# How stable was the LMU Bell state analyzer?
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+Does a changing coincidence rate mean that the analyzer is confusing Bell
+states? Follow the four outcomes every second. Estimate how much the flux
+and the fraction of correct identifications fluctuate beyond counting noise.
+
+**Source.** Carsten Schuck (2003), LMU diploma thesis,
+[Experimental Implementation of a Quantum Game](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=93),
+§4.4. Schuck [thanks Oliver Schulz](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=124)
+for his help in the lab. This experiment predates the
+[dense coding measurement](https://live.flatppl.org/#/files/physics/historical/LMU-Bell-State-Analyzer/dense-coding.flatppl).
+
+| Prepared state | Published corrected totals, approximately (Ψ−, Ψ+, Φ−, Φ+) | Source |
+| :--- | ---: | :--- |
+| Ψ− | 56,185 · 5,421 · 959 · 800 | Fig. 4.23 |
+| Ψ+ | 5,351 · 68,940 · 163 · 190 | Fig. 4.24 |
+| Φ− | 23,720 · 6,268 · 33,549 · 4,781 | Fig. 4.25 |
+| Φ+ | 15,723 · 6,659 · 6,002 · 31,016 | Fig. 4.26 |
+
+Schuck reports rate changes up to 50% and singles out the phase sensitivity
+of the Φ states (p. 96). A peak excursion differs from a standard deviation.
+
+**Try it.** Sample `Pi_post` with NUTS. Under **Generated**, compare
+`correct_pct`, `flux_cv_pct` and `identification_sd_pp` in the input order
+above. The last two measure variation between seconds. The spread of the
+posterior for `correct_pct` measures uncertainty about a run average.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the one-second counts
+
+[Figures 4.19–22](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=94)
+show four runs of 30 seconds. The suffixes pm, pp, fm and fp denote detected
+Ψ−, Ψ+, Φ− and Φ+. [The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/historical/LMU-Bell-State-Analyzer/extract.py)
+fits linear axes to the ticks and rounds line vertices to whole counts.
+Horizontal segments in Fig. 4.20 supply the missing Φ− vertices at 11 and
+12 s and Φ+ vertices at 4, 27 and 28 s. The first point is at 0 s.
+###
+
+series = cartpow(nonnegintegers, 30)
+data = load_data("measurement-stability.json", cartprod(
+    psi_minus_pm = series, psi_minus_pp = series, psi_minus_fm = series, psi_minus_fp = series,
+    psi_plus_pm = series, psi_plus_pp = series, psi_plus_fm = series, psi_plus_fp = series,
+    phi_minus_pm = series, phi_minus_pp = series, phi_minus_fm = series, phi_minus_fp = series,
+    phi_plus_pm = series, phi_plus_pp = series, phi_plus_fm = series, phi_plus_fp = series,
+))
+
+###
+## 2. Check the corrected totals
+
+Schuck divides by the probability of distinguishing each signature
+([pp. 93–96](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=96)).
+Apply these factors to outputs, regardless of the prepared state. Assume
+fixed efficiencies and make no further correction for detector coupling.
+
+The table above reads bar heights against the major ticks. These summarize
+the same runs and serve only to check the transcription. The Ψ− column
+agrees more closely with a multiplier of 2.67 than with the exact 8/3.
+Keep 8/3. In the Ψ+ run the weak Φ channels give 178 and 224 here. Their
+differences from the bars amount to less than one raw count per second.
+The vertical plotting step there is about 0.85 counts. Treat the rounded
+traces as observations and leave this systematic uncertainty outside the fit.
+###
+
+efficiency = [0.375, 1.0, 0.5, 0.25]
+counts(pm, pp, fm, fp) = record(pm = pm, pp = pp, fm = fm, fp = fp)
+pm_run = counts(data.psi_minus_pm, data.psi_minus_pp, data.psi_minus_fm, data.psi_minus_fp)
+pp_run = counts(data.psi_plus_pm, data.psi_plus_pp, data.psi_plus_fm, data.psi_plus_fp)
+fm_run = counts(data.phi_minus_pm, data.phi_minus_pp, data.phi_minus_fm, data.phi_minus_fp)
+fp_run = counts(data.phi_plus_pm, data.phi_plus_pp, data.phi_plus_fm, data.phi_plus_fp)
+
+totals(r) = [sum(r.pm), sum(r.pp), sum(r.fm), sum(r.fp)] ./ efficiency
+corrected_totals = rowstack([totals(pm_run), totals(pp_run), totals(fm_run), totals(fp_run)])
+
+###
+## 3. Separate the counting interruption
+
+Schuck attributes the sharp dip in Fig. 4.20 to electronic crosstalk.
+At 27 s, just 643 coincidences remain, 641 in Ψ+. Include that second in
+the published comparison. Estimate ordinary operation from the other 29
+seconds and all 30 of each remaining run. The ratio below describes the
+observed loss. Its cause cannot be inferred from these counts alone.
+###
+
+ordinary = cat(indicesof(zeros(27)), [29, 30])
+pp_clean = counts(pp_run.pm[ordinary], pp_run.pp[ordinary], pp_run.fm[ordinary], pp_run.fp[ordinary])
+detected(r) = r.pm .+ r.pp .+ r.fm .+ r.fp
+retained_pct = 100.0 * detected(pp_run)[28] / (sum(detected(pp_clean)) / 29.0)
+
+###
+## 4. Propagate counting noise
+
+Combine the corrected rates into correct and incorrect counts. For an
+independent Poisson count with mean m and efficiency e the corrected
+variance is m/e². Estimate each m by its run average. The two groups
+contain disjoint coincidence signatures. Assume independent
+counting noise across them. Pooling the errors keeps the Gaussian
+approximation useful even when one background channel is almost empty.
+###
+
+weighted(r, w) = w[1] .* r.pm .+ w[2] .* r.pp .+ w[3] .* r.fm .+ w[4] .* r.fp
+average(x) = sum(x) / lengthof(x)
+weight = 1.0 ./ efficiency
+group(r, right, i) = record(
+    correct = right .* weight[i],
+    wrong = weighted(r, weight) .- right .* weight[i],
+    correct_var = average(right) * weight[i]^2,
+    wrong_var = average(weighted(r, weight .^ 2)) - average(right) * weight[i]^2,
+)
+pm = group(pm_run, pm_run.pm, 1)
+pp = group(pp_clean, pp_clean.pp, 2)
+fm = group(fm_run, fm_run.fm, 3)
+fp = group(fp_run, fp_run.fp, 4)
+
+###
+## 5. Estimate two kinds of variation
+
+Let F be mean corrected flux and p the mean correct fraction. A common
+flux change moves the two rates together in proportion to (p, 1−p).
+A change in identification transfers counts between groups in proportion
+to (1, −1). Assume independent Gaussian fluctuations in those directions,
+independent across seconds. This linear approximation drops the product of
+the changes in F and p. It describes small fluctuations around the mean
+and cannot diagnose slow drift or distinguish optical causes.
+
+Each run has independent priors. Log flux has standard deviation 2 around
+log(1000) and log odds of correct identification have standard deviation
+2.5 around zero. Express both parameters in small units for sampling.
+Use broad log-normal priors with median 0.01 and log standard deviation
+1.5 for fractional flux scatter and absolute probability scatter.
+###
+
+flux_units ~ iid(Normal(0.0, 200.0), 4)
+odds_units ~ iid(Normal(0.0, 50.0), 4)
+log_flux_cv ~ iid(Normal(log(0.01), 1.5), 4)
+log_id_sd ~ iid(Normal(log(0.01), 1.5), 4)
+flux = 1000.0 .* exp.(flux_units ./ 100.0)
+p = invlogit.(odds_units ./ 20.0)
+flux_cv = exp.(log_flux_cv)
+id_sd = exp.(log_id_sd)
+
+###
+## 6. Fit the paired rates
+
+Integrate out the two Gaussian fluctuations by adding their covariance
+matrices to the counting variances. For variances a, b and covariance c,
+the determinant is ab − c². Use the bivariate normal log density up to
+a constant. Positive covariance favors common flux variation and negative
+covariance favors redistribution. A short run can leave substantial prior
+dependence near zero. Compare the upper tails as well as the medians.
+###
+
+paired(x, y, a, b, c) = -0.5 * (
+    lengthof(x) * log(a * b - c^2) +
+    (b * sum(x .^ 2) + a * sum(y .^ 2) - 2.0 * c * sum(x .* y)) / (a * b - c^2)
+)
+run_score(r, f, q, v, u) = paired(
+    r.correct .- f * q, r.wrong .- f * (1.0 - q),
+    r.correct_var + q^2 * v + u, r.wrong_var + (1.0 - q)^2 * v + u,
+    q * (1.0 - q) * v - u,
+)
+flux_var = (flux .* flux_cv) .^ 2
+transfer_var = (flux .* id_sd) .^ 2
+score = logweighted(
+    run_score(pm, flux[1], p[1], flux_var[1], transfer_var[1]) +
+    run_score(pp, flux[2], p[2], flux_var[2], transfer_var[2]) +
+    run_score(fm, flux[3], p[3], flux_var[3], transfer_var[3]) +
+    run_score(fp, flux[4], p[4], flux_var[4], transfer_var[4]),
+    Dirac(0),
+)
+
+Pi_prior = lawof(record(
+    flux_units = flux_units, odds_units = odds_units,
+    log_flux_cv = log_flux_cv, log_id_sd = log_id_sd,
+))
+L = likelihoodof(functionof(score, flux_units, odds_units, log_flux_cv, log_id_sd), 0)
+Pi_post = bayesupdate(L, Pi_prior)
+Pi_post_domain = cartprod(
+    flux_units = cartpow(reals, 4), odds_units = cartpow(reals, 4),
+    log_flux_cv = cartpow(reals, 4), log_id_sd = cartpow(reals, 4),
+)
+
+start_flux(r) = 100.0 * log(average(r.correct .+ r.wrong) / 1000.0)
+start_odds(r) = 20.0 * log(sum(r.correct) / sum(r.wrong))
+Pi_post_input = record(
+    flux_units = [start_flux(pm), start_flux(pp), start_flux(fm), start_flux(fp)],
+    odds_units = [start_odds(pm), start_odds(pp), start_odds(fm), start_odds(fp)],
+    log_flux_cv = fill(log(0.01), 4), log_id_sd = fill(log(0.01), 4),
+)
+
+###
+## 7. Interpret the scales
+
+Flux is the efficiency-corrected coincidence rate in this apparatus.
+Its coefficient of variation is relative to that mean. Identification
+scatter is an absolute standard deviation in percentage points. Neither
+includes shot noise. Compare each with the observed spread by adding
+the counting contribution back into the predictive variance. Linearizing
+the fraction around its mean gives weights (1−p)/F and −p/F for the two
+count errors. The resulting scales include both kinds of noise.
+###
+
+correct_pct = 100.0 .* p
+flux_cv_pct = 100.0 .* flux_cv
+identification_sd_pp = 100.0 .* id_sd
+right_noise = [pm.correct_var, pp.correct_var, fm.correct_var, fp.correct_var]
+wrong_noise = [pm.wrong_var, pp.wrong_var, fm.wrong_var, fp.wrong_var]
+fraction_noise = (1.0 .- p) .^ 2 .* right_noise .+ p .^ 2 .* wrong_noise
+predicted_flux_cv_pct = 100.0 .* sqrt.(flux_var .+ right_noise .+ wrong_noise) ./ flux
+predicted_identification_sd_pp = 100.0 .* sqrt.(transfer_var .+ fraction_noise) ./ flux
+
+###
+The observed standard deviations of the corrected fractions are 0.79,
+0.69, 3.29 and 3.90 percentage points. For both Ψ inputs counting noise
+alone can explain the observed scatter. The Φ runs show excess variation
+in identification despite modest fluctuations in total corrected flux.
+This is consistent with Schuck’s suggestion of phase instability. These
+measurements alone cannot establish that explanation.
+###

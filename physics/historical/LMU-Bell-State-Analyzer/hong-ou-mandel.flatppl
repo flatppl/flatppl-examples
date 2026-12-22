@@ -1,0 +1,177 @@
+%%%
+# Hong–Ou–Mandel interference for four Bell states
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+When two photons arrive together at the beam splitter, only Ψ+ gives a
+peak in coincidences. How deep are the other three dips? Compare the
+four states with an earlier alignment measurement.
+
+**Source.** Carsten Schuck (2003), LMU diploma thesis,
+[Experimental Implementation of a Quantum Game](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=75),
+§4.2. Schuck [thanks Oliver Schulz](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=124)
+for his help in the lab.
+
+| Quantity | Published result | Source |
+| :--- | ---: | :--- |
+| Ψ− dip visibility | 90 ± 0.2% | Fig. 4.5 and p. 77 |
+| Ψ+ peak visibility | 92.8 ± 0.2% | Fig. 4.6 and p. 77 |
+| Φ+ dip visibility | 80 ± 0.2% | Fig. 4.7 and p. 77 |
+| Φ− dip visibility | 82.1 ± 0.2% | Fig. 4.8 and p. 78 |
+| Earlier Ψ− visibility | 95.3 ± 0.8% | Fig. 4.4 and p. 76 |
+| Earlier dip width | 99.4 ± 1.6 µm | p. 76 |
+| Correlation time | 331.6 ± 5.3 fs | p. 76 |
+| Collected bandwidth | about 5 nm | p. 76 |
+
+**Try it.** Sample `Pi_post` with NUTS. Select `visibility_pct`, `center_um`,
+`full_width_um`, `correlation_fs` and `bandwidth_nm` under **Generated**.
+All five entries follow the table order, with the earlier Ψ− scan last.
+Compare `w_um` with `full_width_um` to check the width convention.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Read the five scans
+
+Schuck switched waveplates between the four measurements in
+[Figs. 4.5–4.8](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=76)
+without realigning the apparatus. Page 77 labels both Ψ visibilities Ψ+.
+The preparation, the caption and the dip identify Fig. 4.5 as Ψ−.
+[Page 78](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=78)
+distinguishes this run from Fig. 4.4, which used only one waveplate.
+
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/historical/LMU-Bell-State-Analyzer/extract.py)
+reads the intersection of each green cross and skips the red fit curves.
+Interpret the unlabeled motor units as mm, consistent with the width on
+p. 76. Round positions to the 5 µm grid and ordinates to the nearest
+plotted unit. Fig. 4.4 gives coincidences per 200 ms. The four later
+panels give coincidences per second.
+###
+
+data = load_data("hong-ou-mandel.json", cartprod(
+    motor_um = cartpow(reals, 141),
+    psi_minus = cartpow(nonnegintegers, 141),
+    psi_plus = cartpow(nonnegintegers, 141),
+    phi_plus = cartpow(nonnegintegers, 141),
+    phi_minus = cartpow(nonnegintegers, 141),
+    alignment_um = cartpow(reals, 121),
+    alignment_counts = cartpow(nonnegintegers, 121),
+))
+
+###
+## 2. Fit the Gaussian in Eq. (4.12)
+
+At large path differences the coincidences approach a baseline $y_0$.
+At equal paths they reach $y_0+a$. Write the magnitude of the change as
+a fraction of the baseline and give that fraction a uniform prior from
+zero to one. The second trace alone has positive amplitude.
+
+Give each center a normal prior around the midpoint of its motor range.
+Use independent lognormal priors for widths, baselines and scatter, with
+scales set by the axes. Motor zero is a stage reference and need not
+coincide with equal paths.
+###
+
+center_z ~ iid(Normal(0.0, 1.0), 5)
+width_z ~ iid(Normal(0.0, 1.0), 5)
+baseline_z ~ iid(Normal(0.0, 1.0), 5)
+fraction ~ iid(Beta(1.0, 1.0), 5)
+scatter_z ~ iid(Normal(0.0, 1.0), 5)
+
+center_um = [650.0, 650.0, 650.0, 650.0, 0.0] .+ 100.0 .* center_z
+w_um = 100.0 .* exp.(width_z)
+baseline = [2000.0, 2000.0, 2000.0, 2000.0, 500.0] .* exp.(baseline_z)
+amplitude = [-1.0, 1.0, -1.0, -1.0, -1.0] .* fraction .* baseline
+scatter = [100.0, 100.0, 100.0, 100.0, 25.0] .* exp.(scatter_z)
+
+fringe(z, y0, a, z0, w) = y0 .+ a .* exp.(-((z .- z0) ./ w) .^ 2)
+psi_minus_curve = fringe(data.motor_um, baseline[1], amplitude[1], center_um[1], w_um[1])
+psi_plus_curve = fringe(data.motor_um, baseline[2], amplitude[2], center_um[2], w_um[2])
+phi_plus_curve = fringe(data.motor_um, baseline[3], amplitude[3], center_um[3], w_um[3])
+phi_minus_curve = fringe(data.motor_um, baseline[4], amplitude[4], center_um[4], w_um[4])
+alignment_curve = fringe(data.alignment_um, baseline[5], amplitude[5], center_um[5], w_um[5])
+
+###
+## 3. Estimate the scatter in each panel
+
+The thesis gives no fit weights. Independent normal errors with constant
+standard deviation within each scan give the ordinary least-squares fit
+at maximum likelihood. Estimate each standard deviation from the residuals.
+The posterior intervals reflect this error model. They omit uncertainty
+in the calibration of the plots and any slow drift between measurements.
+###
+
+psi_minus ~ Normal.(psi_minus_curve, scatter[1])
+psi_plus ~ Normal.(psi_plus_curve, scatter[2])
+phi_plus ~ Normal.(phi_plus_curve, scatter[3])
+phi_minus ~ Normal.(phi_minus_curve, scatter[4])
+alignment ~ Normal.(alignment_curve, scatter[5])
+
+Pi_prior = lawof(record(
+    center_z = center_z, width_z = width_z, baseline_z = baseline_z,
+    fraction = fraction, scatter_z = scatter_z,
+))
+K_model = kernelof(
+    record(psi_minus = psi_minus, psi_plus = psi_plus, phi_plus = phi_plus,
+           phi_minus = phi_minus, alignment = alignment),
+    center_z, width_z, baseline_z, fraction, scatter_z,
+)
+L = likelihoodof(K_model, record(
+    psi_minus = data.psi_minus, psi_plus = data.psi_plus, phi_plus = data.phi_plus,
+    phi_minus = data.phi_minus, alignment = data.alignment_counts,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Four Bell states and the earlier alignment
+Pi_post_domain = cartprod(
+    center_z = cartpow(reals, 5), width_z = cartpow(reals, 5),
+    baseline_z = cartpow(reals, 5), fraction = cartpow(interval(0.0, 1.0), 5),
+    scatter_z = cartpow(reals, 5),
+)
+Pi_post_input = record(
+    center_z = zeros(5), width_z = zeros(5), baseline_z = zeros(5),
+    fraction = fill(0.5, 5), scatter_z = zeros(5),
+)
+
+###
+## 4. Compare the visibilities
+
+[Eq. (4.2)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=70)
+divides the difference between maximum and minimum by their sum.
+For a dip, these rates are $y_0$ and $y_0-|a|$. Schuck reverses the sign
+of the peak amplitude on p. 77 before applying the same formula.
+
+Ordinary least squares gives about 90.0%, 92.7%, 79.9% and 82.1%.
+The earlier scan gives 93.2%. Its fitted baseline of 879 and minimum
+of 31 coincidences per 200 ms leave the reported 95.3% unexplained.
+Weighting by inverse observed counts gives 92.2% for this scan. A Poisson
+fit gives 92.0%. The lowest observed count is 35. With a baseline of 879,
+a fitted minimum near 21 would be needed for 95.3% by Eq. (4.2).
+
+The four main visibility uncertainties from the scatter in the scans are
+larger than the quoted 0.2 percentage points. The thesis gives no method
+for reconstructing those uncertainties.
+Propagating the least-squares covariance through the visibility formula
+gives standard errors of roughly 0.9–1.3 percentage points for the four
+states and 2.3 for the earlier scan, larger than the published errors.
+###
+
+visibility_pct = 100.0 .* fraction ./ (2.0 .- fraction)
+
+###
+## 5. Convert path width to correlation time
+
+In [Eq. (4.12)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=76),
+the signal falls to $1/e$ of its central excursion at a distance $w$ on
+either side of the center. The earlier fit gives $w$ about 49.7 µm.
+Page 76 calls the width $w$, but its numerical value agrees with the
+full span $2w$. Keep both and divide the full span by the speed of light
+in µm/fs for comparison with the reported time.
+
+For photons at 702 nm, [Eqs. (3.4)–(3.5)](https://xqp.physik.uni-muenchen.de/publications/files/theses_diplom/diplom_schuck.pdf#page=45)
+give an approximate bandwidth of $\lambda^2/(c\,\Delta\tau)$. Convert
+the path length to nm before taking the ratio.
+###
+
+full_width_um = 2.0 .* w_um  % Full width at 1/e
+correlation_fs = full_width_um ./ 0.299792458
+bandwidth_nm = 702.0 ^ 2 ./ (1000.0 .* full_width_um)

@@ -1,0 +1,218 @@
+%%%
+# Calibrating COBRA detector 4 with thorium-228
+
+**Preliminary.** This example primarily tests FlatPPL’s capabilities.
+It does not aim to reproduce the full depth of the experimental analysis.
+
+How accurately does the energy scale locate seven peaks from a ²²⁸Th source?
+Fit the peaks independently, then follow their positions and widths across
+the energy range of the detector at Gran Sasso.
+
+**Source.** Oliver Schulz (2011), TU Dortmund,
+[Exploration of new Data Acquisition and Background Reduction Techniques for the COBRA Experiment](https://doi.org/10.17877/DE290R-2913),
+[§4.3.10, pp. 61–63](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=61).
+
+| Quantity | Published result | Source |
+| :--- | :--- | :--- |
+| Energy response | Approximately linear | Eq. (4.16), Fig. 4.22 |
+| Standard deviation | Increases from about 2 to 4.2 channels | Fig. 4.22, bottom panel |
+| Relative FWHM at 2615 keV, `resolution_2615_pct` | < 2% | Fig. 4.22, inset |
+
+**Try it.** Sample `Pi_post` with NUTS. Under **Generated**, compare
+`resolution_2615_pct` with `trend_2615_pct`. How well does the resolution
+curve describe this peak? Check `residual_kev` for departures from linearity.
+%%%
+flatppl_compat = "0.1"
+
+###
+## 1. Recover the seven peaks
+
+Schulz describes up to eight lines. The middle panel of
+[Fig. 4.22](https://eldorado.tu-dortmund.de/server/api/core/bitstreams/e381b859-fb28-4bde-94e2-c2a0bcf4f04d/content#page=62)
+shows seven markers. Read only their horizontal coordinates as reference
+energies, in ascending order. Treat these approximate positions as fixed.
+
+[The transcription script](https://github.com/flatppl/flatppl-examples/blob/main/physics/COBRA/extract.py)
+converts the logarithmic heights of the upper histogram to counts and rounds
+to whole events. The tallest bins lose several counts of precision. Choose
+disjoint windows with room for background on either side. Use the finer,
+linear inset alone for the final peak, keeping 1,826 of its 5,134 events.
+
+| Reference (keV) | Window (keV) | Bins |
+| ---: | ---: | ---: |
+| 238.6 | 206–265 | 11 |
+| 510.8 | 476–546 | 13 |
+| 583.2 | 546–616 | 13 |
+| 727.3 | 691–767 | 14 |
+| 860.6 | 821–901 | 15 |
+| 1592.5 | 1532–1651 | 22 |
+| 2614.5 | 2551–2682 | 34 |
+###
+
+data = load_data("thorium-calibration.json", cartprod(
+    reference_kev = cartpow(posreals, 7),
+    line = cartpow(posintegers, 122),
+    lower_kev = cartpow(posreals, 122),
+    upper_kev = cartpow(posreals, 122),
+    counts = cartpow(nonnegintegers, 122),
+))
+energy = data.reference_kev
+line = data.line
+events = sum(data.counts)
+
+###
+## 2. Put the peaks on comparable sampling scales
+
+The seven peaks differ greatly in strength. Use the first and last bins
+of each window to start its two background levels. Use half its total count
+to start the peak area. The sampling steps scale as inverse square roots of
+counts. Transform the priors to these coordinates, so the starting values
+do not contribute extra observations.
+
+Give each centroid a normal prior around its reference energy with standard
+deviation 10 keV. Use independent log-normal priors for the standard deviation
+(median 10 keV, log spread 0.5), area (10,000 events, log spread 3) and left
+and right background levels (100 events per bin, log spread 3).
+###
+
+by_peak(i) = sum(ifelse.(line .== i, data.counts, 0.0))
+area_start = 0.5 .* by_peak.(indicesof(energy))
+left_start = data.counts[[1, 12, 25, 38, 52, 67, 89]]
+right_start = data.counts[[11, 24, 37, 51, 66, 88, 122]]
+step(n) = 1.0 ./ sqrt.(n)
+peak_step = step(area_start)
+left_step = step(left_start)
+right_step = step(right_start)
+
+log_center(median, start, scale) = log.(median ./ start) ./ scale
+positive(start, scale, z) = start .* exp.(scale .* z)
+
+offset_z ~ Normal.(0.0, 1.0 ./ peak_step)
+sigma_z ~ Normal.(0.0, 0.5 ./ peak_step)
+area_z ~ Normal.(log_center(10000.0, area_start, peak_step), 3.0 ./ peak_step)
+left_z ~ Normal.(log_center(100.0, left_start, left_step), 3.0 ./ left_step)
+right_z ~ Normal.(log_center(100.0, right_start, right_step), 3.0 ./ right_step)
+
+centroid_kev = energy .+ 10.0 .* peak_step .* offset_z
+sigma_kev = positive(10.0, peak_step, sigma_z)
+area = positive(area_start, peak_step, area_z)
+left = positive(left_start, left_step, left_z)
+right = positive(right_start, right_step, right_z)
+
+###
+## 3. Separate each peak from its background
+
+Integrate the Gaussian between bin edges. Model the drop in background across
+each peak by a step blurred by the same Gaussian, evaluated at bin centers.
+The low-energy side of the strong 239 keV peak rises toward the peak. Allow
+its log background to change by a standard normal amount per 30 keV, measured
+from 215 keV. Use constant levels on either side for the remaining peaks.
+###
+
+tilt_z ~ Normal(0.0, 25.0)
+tilt = 0.04 * tilt_z
+slopes = [tilt, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+midpoint = (data.lower_kev .+ data.upper_kev) ./ 2.0
+peak_cdf(x, mu, sigma) = invprobit.((x .- mu[line]) ./ sigma[line])
+signal = area[line] .* (peak_cdf(data.upper_kev, centroid_kev, sigma_kev) .- peak_cdf(data.lower_kev, centroid_kev, sigma_kev))
+step_fraction = peak_cdf(midpoint, centroid_kev, sigma_kev)
+low_side = left[line] .* exp.(slopes[line] .* ((midpoint .- 215.0) ./ 30.0))
+background = low_side .* (1.0 .- step_fraction) .+ right[line] .* step_fraction
+expected = signal .+ background
+counts ~ Poisson.(expected)
+
+###
+## 4. Condition on the spectrum
+
+Treat counts in disjoint bins as independent Poisson observations. The
+calibration and resolution graphs summarize the same measurement. Leave
+their vertical coordinates and the fitted curves out of the likelihood.
+###
+
+Pi_prior = lawof(record(
+    offset_z = offset_z, sigma_z = sigma_z, area_z = area_z,
+    left_z = left_z, right_z = right_z, tilt_z = tilt_z,
+))
+K_model = kernelof(counts, offset_z, sigma_z, area_z, left_z, right_z, tilt_z)
+L = likelihoodof(K_model, data.counts)
+Pi_post = bayesupdate(L, Pi_prior)
+vector_domain = cartpow(reals, 7)
+Pi_post_domain = cartprod(
+    offset_z = vector_domain, sigma_z = vector_domain, area_z = vector_domain,
+    left_z = vector_domain, right_z = vector_domain, tilt_z = reals,
+)
+Pi_post_input = record(
+    offset_z = zeros(7), sigma_z = zeros(7), area_z = zeros(7),
+    left_z = zeros(7), right_z = zeros(7), tilt_z = 0.0,
+)
+
+###
+## 5. Check the energy calibration
+
+Equation (4.16) maps pulse height to energy. The histogram already uses keV,
+so only a residual calibration is identifiable. Regress the seven measured
+centroids on reference energy for every posterior draw, giving each point
+equal weight. Invert this relation to correct the displayed energies. A
+perfectly calibrated spectrum would give unit gain and zero offset.
+###
+
+center(x) = x .- mean(x)
+slope(y) = sum(center(energy) .* center(y)) / sum(center(energy) .^ 2)
+intercept(y) = mean(y) - slope(y) * mean(energy)
+gain = slope(centroid_kev)
+offset_kev = intercept(centroid_kev)
+calibrated_kev = (centroid_kev .- offset_kev) ./ gain
+residual_kev = calibrated_kev .- energy
+rms_kev = sqrt(mean(residual_kev .^ 2))
+pulls = (data.counts .- expected) ./ sqrt.(expected)
+pearson_chi2 = sum(pulls .^ 2)
+
+###
+## 6. Follow the resolution across the spectrum
+
+Apply the same gain correction to each width and fit a straight line to
+the corrected standard deviations as in the bottom panel. Convert to full
+width at half maximum and divide by energy. The last peak contributes to
+the trend, so the two estimates at 2615 keV are correlated.
+###
+
+corrected_sigma_kev = sigma_kev ./ gain
+sigma_at_zero_kev = intercept(corrected_sigma_kev)
+sigma_per_mev = 1000.0 * slope(corrected_sigma_kev)
+sigma_trend_kev = sigma_at_zero_kev .+ sigma_per_mev .* (energy ./ 1000.0)
+fwhm_factor = sqrt(8.0 * log(2.0))
+fwhm_kev = fwhm_factor .* corrected_sigma_kev
+resolution_pct = 100.0 .* fwhm_kev ./ calibrated_kev
+resolution_2615_pct = resolution_pct[7]
+trend_2615_pct = 100.0 * fwhm_factor * sigma_trend_kev[7] / energy[7]
+
+###
+## 7. Compare with the published graphs
+
+As a separate check, read the seven channel coordinates from the middle
+panel and regress reference energy on channel with equal weights. This
+gives about 3.51 keV plus 3.503 keV per channel. Multiply the bottom
+panel’s widths by that slope to compare them with the spectrum fit.
+
+| Energy (keV) | Channel | Published σ (channels) | Published σ (keV) | Poisson fit σ (keV) |
+| ---: | ---: | ---: | ---: | ---: |
+| 238.6 | 67.51 | 2.04 | 7.1 | 6.6 |
+| 510.8 | 145.01 | 2.15 | 7.5 | 7.0 |
+| 583.2 | 165.81 | 2.44 | 8.5 | 7.8 |
+| 727.3 | 206.54 | 2.23 | 7.8 | 7.4 |
+| 860.6 | 243.88 | 2.04 | 7.1 | 7.3 |
+| 1592.5 | 453.34 | 3.55 | 12.4 | 12.0 |
+| 2614.5 | 745.77 | 4.19 | 14.7 | 12.5 |
+
+The last column uses the maximum likelihood fit. Its centroid residuals
+have an RMS of 0.64 keV. The resolution trend rises by about 2.9 keV per
+MeV, compared with about 3.5 keV per MeV from the seven plotted widths.
+
+The largest width discrepancy is at the last peak. Its fitted FWHM is
+about 1.13% of the energy, below the published limit. Fitting the coarser
+histogram separately gives the same percentage to two decimal places.
+The smooth Gaussian in the inset has a standard deviation near 14 keV.
+Schulz does not specify the fit windows or continuum model here. The
+posterior propagates counting uncertainty through both regressions, but
+excludes uncertainty in these choices and in the plot transcription.
+###
