@@ -1,0 +1,72 @@
+%%%
+# Why does the Berkeley admissions gap reverse?
+
+In the six largest departments, 44.5% of male applicants and 30.4% of female applicants
+gained admission. What happens if we give both groups the same mix of departments?
+
+**Paper.** [Bickel, Hammel and O'Connell (1975)](https://doi.org/10.1126/science.187.4175.398).
+
+| Admission probability | Men | Women | Men minus women |
+| --- | ---: | ---: | ---: |
+| Observed | 44.5% | 30.4% | 14.2 points |
+| With pooled department weights | 38.7% | 43.0% | −4.3 points |
+
+**Try it.** Sample `Pi_post`. Compare `raw_gap` with `standardized_gap` in percentage
+points. The table uses sample proportions. The model estimates the rates with uncertainty.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Applications
+
+Each row gives applications and admissions in one department, A through F, in autumn 1973.
+The [UCBAdmissions table](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/UCBAdmissions.html)
+covers 2,691 men and 1,835 women.
+###
+
+applications = table(
+    men = [825, 560, 325, 417, 191, 373],
+    women = [108, 25, 593, 375, 393, 341],
+    admitted_men = [512, 353, 120, 138, 53, 22],
+    admitted_women = [89, 17, 202, 131, 94, 24],
+)
+
+###
+## Admission within each department
+
+Each group has a separate rate in each department. A uniform prior adds one admission and
+one rejection to each cell when computing the posterior mean.
+###
+
+men ~ iid(Beta(1, 1), 6)  % Admission probabilities for men
+women ~ iid(Beta(1, 1), 6)  % Admission probabilities for women
+admitted_men ~ Binomial.(applications.men, men)
+admitted_women ~ Binomial.(applications.women, women)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(men = men, women = women))
+K_model = kernelof(record(admitted_men = admitted_men, admitted_women = admitted_women), men, women)
+L = likelihoodof(K_model, record(
+    admitted_men = applications.admitted_men,
+    admitted_women = applications.admitted_women,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Department admission rates
+rates = cartpow(unitinterval, 6)
+Pi_post_domain = cartprod(men = rates, women = rates)
+Pi_post_input = record(men = fill(0.4, 6), women = fill(0.4, 6))
+
+###
+## Standardization
+
+First weight each rate by the fraction of that group's applications to the department.
+Then use all 4,526 applications to define one set of weights. The comparison is descriptive.
+Applicant qualifications and individual decisions remain unobserved.
+###
+
+average(rate, count) = sum(rate .* count) / sum(count)
+pooled = applications.men .+ applications.women
+raw_gap = 100 * (average(men, applications.men) - average(women, applications.women))
+standardized_gap = 100 * average(men .- women, pooled)  % Gap with a common department mix

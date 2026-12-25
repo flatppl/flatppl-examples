@@ -1,0 +1,93 @@
+%%%
+# Which side did the karate club members join?
+
+A karate club split in two. Can the friendship network predict each member's choice?
+Hide four affiliations and estimate them jointly from the remaining 30 and the pattern of ties.
+
+**Source.** [Zachary (1977)](https://doi.org/10.1086/jar.33.4.3629752).
+The table gives the observed affiliations and exact probabilities under this block model.
+
+| Member | Observed club | Probability of joining Mr. Hi |
+| --- | --- | ---: |
+| 8 | Mr. Hi | 0.1334 |
+| 16 | Mr. Hi | 0.9910 |
+| 24 | Officer | 0.0030 |
+| 32 | Officer | < 0.0001 |
+
+**Try it.** Sample `Pi_post`. Compare the four means of `joins_hi` with the table.
+Why does the model favour the wrong club for member 8?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Friendships before the split
+
+Use the zero-based labels in the
+[NetworkX data](https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.karate_club_graph.html).
+Count a positive edge weight as one friendship. Hide the labels of members 8, 16, 24 and 32.
+The known members split evenly. Among them 50 of 210 pairs within clubs and 7 of 225 pairs
+across clubs are friends.
+###
+
+known_per_club = 15
+ties = table(
+    member = [8, 16, 24, 32],
+    to_hi = [2, 2, 0, 1],
+    to_officer = [2, 0, 3, 10],
+)
+
+# The six pairs among the four hidden members include just one friendship, 8 with 32.
+pairs = table(
+    left = [1, 1, 1, 2, 2, 3],
+    right = [2, 3, 4, 3, 4, 4],
+    friends = [0, 0, 1, 0, 0, 0],
+)
+
+###
+## A two-group network
+
+Let 1 denote Mr. Hi and 2 the Officer. Each pair forms a tie independently given its
+members' affiliations. Both groups share the same within-group friendship probability.
+###
+
+club ~ iid(Categorical([0.5, 0.5]), 4)
+within ~ Beta(1, 1)  % Friendship probability within a group
+between ~ Beta(1, 1)  % Friendship probability across groups
+known_within ~ Binomial(210, within)
+known_between ~ Binomial(225, between)
+
+to_hi ~ Binomial.(known_per_club, ifelse.(club .== 1, within, between))
+to_officer ~ Binomial.(known_per_club, ifelse.(club .== 2, within, between))
+same = club[pairs.left] .== club[pairs.right]
+friends ~ Bernoulli.(ifelse.(same, within, between))
+
+###
+## Posterior
+
+The 435 known pairs, 120 pairs with one hidden member and six remaining pairs account
+for all 561 pairs. The exact calculation integrates both Beta probabilities for each
+of the 16 possible assignments.
+###
+
+Pi_prior = lawof(record(club = club, within = within, between = between))
+K_model = kernelof(record(
+    known_within = known_within,
+    known_between = known_between,
+    to_hi = to_hi,
+    to_officer = to_officer,
+    friends = friends,
+), club, within, between)
+L = likelihoodof(K_model, record(
+    known_within = 50,
+    known_between = 7,
+    to_hi = ties.to_hi,
+    to_officer = ties.to_officer,
+    friends = pairs.friends,
+))
+Pi_post = bayesupdate(L, Pi_prior)  % Clubs and friendship probabilities
+Pi_post_domain = cartprod(
+    club = cartpow(posintegers, 4), within = unitinterval, between = unitinterval,
+)
+Pi_post_input = record(club = [1, 1, 2, 2], within = 0.2, between = 0.04)
+
+joins_hi = ifelse.(club .== 1, 1, 0)  % Membership indicators in table order

@@ -1,0 +1,99 @@
+%%%
+# Did Kobe Bryant have a hot hand?
+
+After scoring, was Bryant more likely to make his next shot? Compare successive field
+goals within games in the 2009 NBA Finals.
+
+**Source.** [OpenIntro, Kobe Bryant basketball performance](https://www.openintro.org/data/index.php?data=kobe_basket).
+
+| Previous shot | Next shots made | Observed rate | Posterior mean |
+| --- | ---: | ---: | ---: |
+| Hit | 20 of 55 | 36.4% | 21/57 |
+| Miss | 35 of 73 | 47.9% | 36/75 |
+
+**Try it.** Sample `Pi_post`. The mean of `hot_hand` estimates the probability of a
+positive difference. Compare `streak_of_four` with `independent_four`. Then sample
+`replay` by importance sampling. A run of four or more hits occurs in about 79%
+of simulated series.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Successive shots
+
+The five rows follow the game order in `kobe_basket`. The first shot of each game sets
+the initial state (1 for a hit, 0 for a miss). The remaining 128 of 133 shots
+supply transitions. Count each pair once, even when two pairs share a shot.
+###
+
+games = table(
+    first = [1, 0, 1, 1, 0],
+    after_hit = [15, 9, 10, 11, 10],
+    hit_hit = [8, 3, 4, 2, 3],
+    after_miss = [18, 11, 14, 18, 12],
+    miss_hit = [7, 7, 6, 8, 7],
+)
+
+###
+## Transition probabilities
+
+Given the previous shot, the probability of a hit depends only on whether it went in.
+A sequence contributes one factor for each transition. The two binomial likelihoods
+have the same dependence on these probabilities as the full sequence.
+###
+
+after_hit ~ Beta(1, 1)  % Hit probability following a hit
+after_miss ~ Beta(1, 1)  % Hit probability following a miss
+hit_hit ~ Binomial(sum(games.after_hit), after_hit)
+miss_hit ~ Binomial(sum(games.after_miss), after_miss)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(after_hit = after_hit, after_miss = after_miss))
+K_model = kernelof(record(hit_hit = hit_hit, miss_hit = miss_hit), after_hit, after_miss)
+L = likelihoodof(K_model, record(hit_hit = sum(games.hit_hit), miss_hit = sum(games.miss_hit)))
+Pi_post = bayesupdate(L, Pi_prior)  % Transition probabilities
+Pi_post_domain = cartprod(after_hit = unitinterval, after_miss = unitinterval)
+Pi_post_input = record(after_hit = 0.4, after_miss = 0.5)
+
+###
+## Predict a run
+
+Start at a random shot in a stationary sequence. Compare four consecutive hits with
+independent shots at the same long-run rate. Shot difficulty could also change after a hit.
+###
+
+difference = after_hit - after_miss  % Change in hit probability
+hot_hand = ifelse(difference > 0, 1, 0)  % One if the hit rate rises after a hit
+hit_rate = after_miss / (1 - after_hit + after_miss)
+streak_of_four = hit_rate * after_hit^3  % Four hits from a random start
+independent_four = hit_rate^4  % Four hits under independence
+
+###
+## Replay the Finals
+
+The longest observed streak was four hits in game 2. Each uniform prior gives a
+Beta posterior with one extra hit and one extra miss. Draw both rates directly
+and replay the five games with the same first shots and numbers of attempts.
+A miss or the end of a game resets its streak.
+###
+
+posterior(made, attempted) = Beta(1 + sum(made), 1 + sum(attempted) - sum(made))
+hit ~ posterior(games.hit_hit, games.after_hit)
+miss ~ posterior(games.miss_hit, games.after_miss)
+
+remaining = games.after_hit .+ games.after_miss
+rounds = maximum(remaining)
+uniforms ~ iid(Uniform(unitinterval), [lengthof(remaining), rounds])
+step(run, t, p) = ifelse.(
+    t .> p.remaining, 0,
+    ifelse.(p.u[:, t] .< ifelse.(run .> 0, p.hit, p.miss), run .+ 1, 0),
+)
+runs = scan(
+    step, games.first, indicesof(zeros(rounds)),
+    record(remaining = remaining, u = uniforms, hit = hit, miss = miss),
+)
+longest = maximum(colstack(runs))  % Longest run over the five games
+replay = lawof(record(longest = longest))  % Posterior predictive distribution of the longest run
