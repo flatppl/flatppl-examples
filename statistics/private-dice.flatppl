@@ -1,0 +1,64 @@
+%%%
+# How many people lied about a private die roll?
+
+A participant rolls a die in private. Reporting one through five earns that many
+francs. Six earns nothing. We see the claims but never learn any individual's roll.
+
+**Source.** [Fischbacher and Föllmi-Heusi (2013), Figure 1](https://doi.org/10.1111/jeea.12014).
+
+**Try it.** Sample `Pi_post`. Compare `minimum_lies` and `minimum_partial` with the
+bounds from the observed proportions, about 28.9% and 10.6%. Why can even a
+truthful population produce positive sample bounds?
+%%%
+flatppl_compat = "0.1"
+
+###
+## First-time participants
+
+The six percentages in Figure 1 of the baseline experiment give unique integer
+counts when rounded back to 389 participants. Order the bins by payout, with a
+report of six in the first position.
+###
+
+claims = table(
+    francs = [0, 1, 2, 3, 4, 5],
+    people = [25, 28, 45, 49, 106, 136],
+)
+
+###
+## Reported payouts
+
+A uniform Dirichlet prior over the six report probabilities adds one observation
+to each bin. The posterior mean probability of claiming five is 137/395.
+###
+
+frequency ~ Dirichlet(ones(6))  % Population report probabilities
+counts ~ Multinomial(sum(claims.people), frequency)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(frequency = frequency))
+K_model = kernelof(record(counts = counts), frequency)
+L = likelihoodof(K_model, record(counts = claims.people))
+Pi_post = bayesupdate(L, Pi_prior)  % Distribution of reported payouts
+Pi_post_domain = cartprod(frequency = stdsimplex(6))
+Pi_post_input = record(frequency = l1unit(claims.people))
+
+###
+## What the reports identify
+
+At most one sixth of the population can truthfully report each amount under a
+fair die. Every excess needs a changed report. Matching deficits to excesses
+attains the bound. Adding excesses for payouts one through four counts the
+minimum fraction who change their report yet claim less than the maximum.
+
+These are population bounds conditional on the reporting probabilities.
+The actual fraction may be higher, even if the reports look uniform.
+###
+
+excess = max.(frequency .- 1 / 6, 0)
+minimum_lies = sum(excess)  % Minimum fraction changing reports
+minimum_partial = sum(excess[[2, 3, 4, 5]])  % Minimum fraction changing to 1–4
+claim_five = frequency[6]  % Chance of claiming the maximum

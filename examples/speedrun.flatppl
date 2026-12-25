@@ -1,0 +1,85 @@
+%%%
+# How fast could the perfect run be?
+
+A leaderboard publishes only new records, rounded down to whole seconds. A separate
+counter shows how many runs took place between records. What does the gap between
+updates tell us about the fastest attainable time?
+
+**Try it.** Sample `Pi_post`. Inspect `limit` and `break_minute`. Set `use_counter`
+to false and repeat. How does hiding the counter differ from recording zero failures?
+
+| Data used | Mean limit in seconds | Chance of a sub-minute run in ten attempts |
+| --- | ---: | ---: |
+| Whole history | 59.37 | 25% |
+| Counter hidden | 59.22 | 27% |
+| Six improvements in six tries | 58.59 | 62% |
+%%%
+flatppl_compat = "0.1"
+
+###
+## A synthetic leaderboard
+
+Start from an existing 90-second record. Each row ends with an improvement.
+For example, one attempt failed to beat 75 before someone posted 68. Stop observing
+at the sixth improvement. A tie leaves the old record in place. To try the last row
+of the table, keep the counter visible and replace the six failure counts with zeros.
+###
+
+use_counter = true
+records = table(
+    previous = [90, 75, 68, 64, 62, 61],
+    failed = [0, 1, 1, 3, 7, 12],
+    new_time = [75, 68, 64, 62, 61, 60],
+)
+
+###
+## The fastest route
+
+The route requires at least 50 seconds. A separate automated run took exactly 60.
+Give the unknown limit a uniform prior between these bounds. Each human attempt
+adds an independent exponential delay. Assume the route and player skill stay fixed.
+###
+
+fraction ~ Beta(1, 1)
+limit = 50 + 10 * fraction  % Best possible time in seconds
+rate ~ Gamma(2, 20)  % Delay rate per second
+
+###
+## The missing attempts
+
+A failed attempt lasts at least as long as the previous displayed record.
+A new displayed time t means the attempt took between t and t+1 seconds.
+Multiply the survival factors for all failures in a row by the probability of
+this final one-second interval. The event describes the whole row in order.
+
+If the counter is hidden, any number of failures can precede a record. Summing
+the geometric series gives the probability of the interval conditional on beating
+the previous record.
+###
+
+margin = records.previous .- limit
+excess = records.new_time .- limit
+bin_mass = exp.(-rate .* excess) .* (-expm1(-rate))
+survive = exp.(-rate .* records.failed .* margin)
+improve = -expm1.(-rate .* margin)
+row_chance = ifelse(use_counter, survive .* bin_mass, bin_mass ./ improve)
+observed ~ Bernoulli.(row_chance)
+
+###
+## Posterior
+
+For the table above, integrate the likelihood over the two priors. With a visible counter
+and fixed rate, the likelihood is exponential in the limit. Its log slope equals
+the rate times the number of attempts. With a hidden counter, integrate over both
+parameters numerically.
+###
+
+Pi_prior = lawof(record(fraction = fraction, rate = rate))
+K_model = kernelof(record(observed = observed), fraction, rate)
+L = likelihoodof(K_model, record(observed = fill(true, lengthof(records.failed))))
+Pi_post = bayesupdate(L, Pi_prior)  % Time limit and variability
+Pi_post_domain = cartprod(fraction = unitinterval, rate = posreals)
+Pi_post_input = record(fraction = 0.95, rate = 0.07)
+
+break_minute = -expm1(-10 * rate * (60 - limit))  % At least one sub-minute run in ten
+mean_delay = 1 / rate  % Average seconds lost per attempt

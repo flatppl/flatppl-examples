@@ -1,0 +1,57 @@
+%%%
+# Is the octopus psychic?
+
+An aquarium announces that an octopus predicted eight matches correctly. You later
+learn that 2,048 octopuses took part. You hear only whether anyone had a perfect run.
+
+**Try it.** Sample `Pi_post`. Change `entrants` to 1 and repeat. Compare posterior
+means with these values from one-dimensional integration.
+
+| Entrants | Accuracy | Chance of eight more correct for a named animal |
+| ---: | ---: | ---: |
+| 1 | 0.7222 | 0.1165 |
+| 2048 | 0.5517 | 0.0256 |
+%%%
+flatppl_compat = "0.1"
+
+###
+## What reached the news
+
+In this fictional contest every animal has the same unknown accuracy. Predictions
+are independent given that accuracy. With fair guesses each animal succeeds with
+probability 1/256. With 2,048 entrants the chance of at least one success exceeds 99.9%.
+###
+
+entrants = 2048
+matches = 8
+headline_data = true  % At least one perfect score
+
+###
+## Selection
+
+The probability of no perfect scores is the product of the individual failure
+probabilities. Take its complement once for the whole contest. Use `log1p` and
+`expm1` to keep small probabilities accurate.
+###
+
+accuracy ~ Beta(5, 5)  % Common chance of calling a match correctly
+repeat_perfect = accuracy^matches  % One named animal in a fresh round
+headline_chance = -expm1(entrants * log1p(-repeat_perfect))
+headline ~ Bernoulli(headline_chance)
+
+###
+## Posterior
+
+One preselected animal gives a Beta(13, 5) posterior. With many entrants, the
+headline tells us much less about shared ability. The data cannot tell us whether
+one particular animal has special powers.
+###
+
+Pi_prior = lawof(record(accuracy = accuracy))
+K_model = kernelof(record(headline = headline), accuracy)
+L = likelihoodof(K_model, record(headline = headline_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Accuracy after selection
+Pi_post_domain = cartprod(accuracy = unitinterval)
+Pi_post_input = record(accuracy = 0.5)
+
+fair_headline = 1 - (1 - 0.5^matches)^entrants  % At least one perfect fair guesser

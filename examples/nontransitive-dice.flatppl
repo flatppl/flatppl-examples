@@ -1,0 +1,67 @@
+%%%
+# Can three dice beat each other in a circle?
+
+A beats B, B beats C and C beats A. Can all three statements hold at once?
+The dice have no common labels. Each displayed value occupies two faces.
+
+**Try it.** Sample `Pi_post`. Compare the three win probabilities with 5/9 for
+balanced dice. The posterior means are 0.572, 0.561 and 0.539. The mean of
+`cycle` estimates the chance that all three advantages hold at once.
+Multiply the roll counts by ten and try again.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Synthetic roll counts
+
+Each column lists a die's labels or the counts for those labels in 120 rolls.
+Read each die from its lowest to highest label.
+###
+
+rolls = table(
+    a = [2, 4, 9], count_a = [38, 40, 42],
+    b = [1, 6, 8], count_b = [41, 38, 41],
+    c = [3, 5, 7], count_c = [40, 43, 37],
+)
+
+###
+## Learn the face probabilities
+
+Give each die a uniform prior on its three probabilities. The posterior for
+die A is Dirichlet([39, 41, 43]), with the same one-count update for B and C.
+###
+
+a ~ Dirichlet(ones(3))
+b ~ Dirichlet(ones(3))
+c ~ Dirichlet(ones(3))
+hits_a ~ Multinomial(sum(rolls.count_a), a)
+hits_b ~ Multinomial(sum(rolls.count_b), b)
+hits_c ~ Multinomial(sum(rolls.count_c), c)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(a = a, b = b, c = c))
+K_model = kernelof(record(hits_a = hits_a, hits_b = hits_b, hits_c = hits_c), a, b, c)
+data = record(hits_a = rolls.count_a, hits_b = rolls.count_b, hits_c = rolls.count_c)
+L = likelihoodof(K_model, data)
+Pi_post = bayesupdate(L, Pi_prior)  % Three sets of roll probabilities
+Pi_post_domain = cartprod(a = stdsimplex(3), b = stdsimplex(3), c = stdsimplex(3))
+balanced = l1unit(ones(3))
+Pi_post_input = record(a = balanced, b = balanced, c = balanced)
+
+###
+## Play each match
+
+Each comparison matrix contains one for a win and zero for a loss. Average
+over both rolls. A cycle requires all three probabilities to exceed one half
+in the same posterior draw.
+###
+
+wins(x, y) = ifelse.(addaxes(x, 0, 1) .> addaxes(y, 1, 0), 1.0, 0.0)
+a_over_b = sum(a .* (wins(rolls.a, rolls.b) * b))
+b_over_c = sum(b .* (wins(rolls.b, rolls.c) * c))
+c_over_a = sum(c .* (wins(rolls.c, rolls.a) * a))
+weakest = min(a_over_b, min(b_over_c, c_over_a))
+cycle = ifelse(weakest > 0.5, 1, 0)  % One if all three advantages hold

@@ -1,0 +1,69 @@
+%%%
+# Is the painting cursed?
+
+A portrait moves between three houses. Residents report more strange incidents
+when it hangs on their wall. Are there more incidents, or do people report more
+of the incidents they notice?
+
+**Try it.** Sample `Pi_post`. Compare `incident_ratio` with `report_ratio`.
+The raw ratio is 27/12. Adjusting by the two observed reporting fractions
+gives a rough incident ratio of 0.93.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Three houses and an independent audit
+
+Each house spends 100 nights with the portrait and 100 without it. In a separate
+audit, sensors confirm 20 incidents under each condition. The residents report
+seven without the portrait and 17 with it. All data are fictional.
+###
+
+houses = table(
+    without_art = [4, 3, 5],
+    with_art = [9, 7, 11],
+)
+audit = table(confirmed = [20, 20], reported = [7, 17])  % Without, then with the portrait
+nights = 100
+
+###
+## Incidents and reports
+
+Give each house its own background rate. The portrait multiplies all three rates
+by the same factor. Independent reporting thins a Poisson count to another Poisson
+count with its rate multiplied by the reporting probability.
+###
+
+background ~ iid(Gamma(2, 20), 3)  % Incidents per night
+log_effect ~ Normal(0, 1)
+reporting ~ iid(Beta(1, 1), 2)
+incident_ratio = exp(log_effect)
+without_art ~ Poisson.(nights .* background .* reporting[1])
+with_art ~ Poisson.(nights .* background .* incident_ratio .* reporting[2])
+reported ~ Binomial.(audit.confirmed, reporting)
+
+###
+## Posterior
+
+The house counts alone identify only the combined change in occurrence and reporting.
+The audit separates them if its incidents have the same chance of being reported.
+###
+
+Pi_prior = lawof(record(background = background, log_effect = log_effect, reporting = reporting))
+K_model = kernelof(
+    record(without_art = without_art, with_art = with_art, reported = reported),
+    background, log_effect, reporting,
+)
+observed = record(
+    without_art = houses.without_art, with_art = houses.with_art, reported = audit.reported,
+)
+L = likelihoodof(K_model, observed)
+Pi_post = bayesupdate(L, Pi_prior)  % Incident rates and reporting probabilities
+Pi_post_domain = cartprod(
+    background = cartpow(posreals, 3), log_effect = reals, reporting = cartpow(unitinterval, 2),
+)
+Pi_post_input = record(background = [0.1, 0.1, 0.1], log_effect = 0.0, reporting = [0.35, 0.85])
+
+report_ratio = reporting[2] / reporting[1]  % Change in reporting probability
+combined_ratio = incident_ratio * report_ratio  % Change in expected reports
+more_incidents = ifelse(incident_ratio > 1, 1, 0)

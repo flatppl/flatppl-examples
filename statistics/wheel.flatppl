@@ -1,0 +1,62 @@
+%%%
+# Would you spin again on The Price Is Right?
+
+A second spin can increase your score or send it over 100 and eliminate you.
+At 65 points the first contestant gains an expected 239 dollars by spinning
+again. Only three of 14 did so.
+
+**Source.** [Tenorio and Cason (2002), Proposition 2 and Tables 3 and 5](https://fac.comtech.depaul.edu/rtenorio/Wheel.pdf).
+
+**Try it.** Sample `Pi_post`. Compare `spin_at_65` with 3/14. How much does
+`bust_cost` change the choice relative to the expected prize alone?
+%%%
+flatppl_compat = "0.1"
+
+###
+## The first player
+
+Use the seven individually reported scores for contestant 1 in Table 3A.
+The paper groups the lower and higher scores. In this range the equilibrium
+choice is always to spin, so the count of correct decisions equals the spin count.
+Table 5 gives the expected prizes in dollars, including bonuses.
+###
+
+turns = table(
+    score = [35, 40, 45, 50, 55, 60, 65],
+    players = [13, 14, 12, 21, 11, 15, 14],
+    spin = [13, 14, 12, 19, 8, 8, 3],
+    spin_prize = [1952, 1937, 1915, 1887, 1849, 1795, 1721],
+    stop_prize = [219, 311, 428, 577, 759, 1075, 1482],
+)
+
+###
+## A price for going bust
+
+The 20 equally likely sectors pay 5, 10, ..., 100. At 65, exactly 13 cause a bust.
+Allow an extra subjective cost for that outcome, beyond the lost prize already in
+the payoff table. A positive cost favours stopping. It could also reflect mistaken
+beliefs about the game. These choices alone cannot distinguish the two explanations.
+###
+
+gain = (turns.spin_prize .- turns.stop_prize) ./ 1000  % Thousands of dollars
+risk = turns.score ./ 100
+bust_cost ~ Normal(0, 1)  % Extra cost in thousands of dollars
+precision ~ LogNormal(log(3), 0.7)  % Log odds per thousand dollars
+spin_rate = invlogit.(precision .* (gain .- bust_cost .* risk))
+spins ~ Binomial.(turns.players, spin_rate)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(bust_cost = bust_cost, precision = precision))
+K_model = kernelof(record(spins = spins), bust_cost, precision)
+L = likelihoodof(K_model, record(spins = turns.spin))
+Pi_post = bayesupdate(L, Pi_prior)  % Cost and sensitivity to prizes
+Pi_post_domain = cartprod(bust_cost = reals, precision = posreals)
+Pi_post_input = record(bust_cost = 0.7, precision = 3.0)
+
+spin_at_65 = spin_rate[7]  % Fitted chance of a second spin
+prize_only = invlogit(precision * gain[7])  % With no extra cost
+missed_gain = (1 .- spin_rate) .* gain  % Thousands of dollars per turn
+loss = 1000 * sum(turns.players .* missed_gain) / sum(turns.players)  % Dollars per player

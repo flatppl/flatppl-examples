@@ -1,0 +1,59 @@
+%%%
+# Where have all the teaspoons gone?
+
+An Australian research institute marked 70 teaspoons. After five months, 56 had vanished.
+How many replacements should the institute order to keep 70 spoons in circulation?
+
+**Source.** [Lim, Hellard and Aitken (2005), Results](https://www.bmj.com/content/331/7531/1498).
+
+| Quantity | Paper |
+| --- | ---: |
+| Losses per 100 spoon-days | 0.99 |
+| Replacements per year | 252.4 |
+| Empirical half-life | 81 days |
+
+**Try it.** Sample `Pi_post`. Compare the mean of `annual_orders` with the paper.
+Why might the fitted `half_life` differ from the observed one?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Time at risk
+
+The paper reports 5,668 spoon-days across the 70 spoons. Each spoon contributes
+time until it disappears or observation ends. Count each disappearance once.
+###
+
+exposure = 5668  % Spoon-days
+lost_data = 56  % Permanent losses
+stock = 70  % Spoons in circulation
+
+###
+## A constant hazard
+
+Each spoon faces the same daily hazard. The survival likelihood for the observed
+losses and time at risk is proportional to a Poisson likelihood with this exposure.
+The prior contributes one loss in 100 spoon-days.
+###
+
+hazard ~ Gamma(1, 100)  % Losses per spoon-day
+lost ~ Poisson(exposure * hazard)
+
+###
+## Posterior
+
+Conjugacy gives a Gamma(57, 5768) posterior. Replacing each lost spoon immediately
+keeps the exposure at 70 spoon-days per day. The study distinguishes communal and
+group kitchens. Pooling them into one exponential curve can change the median.
+###
+
+Pi_prior = lawof(record(hazard = hazard))
+K_model = kernelof(record(lost = lost), hazard)
+L = likelihoodof(K_model, record(lost = lost_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Daily loss hazard
+Pi_post_domain = cartprod(hazard = posreals)
+Pi_post_input = record(hazard = 0.01)
+
+per_hundred = 100 * hazard  % Losses per 100 spoon-days
+annual_orders = stock * 365 * hazard  % Expected annual replacements
+half_life = log(2) / hazard  % Median days before disappearance

@@ -1,0 +1,72 @@
+%%%
+# How many times did the dealer shuffle?
+
+Eight numbered cards started in order. The dealer performed one riffle, then had
+five more chances to shuffle. The cards now read 5, 1, 6, 2, 7, 3, 8, 4.
+What can that arrangement tell us about the number of shuffles?
+
+**Source.** [Bayer and Diaconis (1992), Lemma 1 and Theorem 3](https://www.stat.berkeley.edu/~aldous/157/Papers/bayer_diaconis.pdf).
+
+**Try it.** Sample `Pi_post`. Plot the means of `shuffle_probability` by index.
+Exact probabilities for one, two and three riffles are 0.7933, 0.1394 and 0.0363.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Count rising sequences
+
+The synthetic deck puts card 1 in position 2, card 2 in position 4 and so on.
+A new sequence starts whenever the next numbered card occurs earlier in the deck.
+Here only the step from card 4 to card 5 starts a new sequence.
+###
+
+position = [2, 4, 6, 8, 1, 3, 5, 7]
+left = [1, 2, 3, 4, 5, 6, 7]
+rising_data = 1 + sum(ifelse.(position[left] .> position[left .+ 1], 1, 0))
+
+###
+## Distribution of the count
+
+After k riffles the shuffle acts like one interleaving of a = 2^k packets.
+For r rising sequences, each such deck has probability $\binom{a+8-r}{8}/a^8$.
+The Eulerian numbers below count decks with each r. Their sum is 8 factorial.
+When a is less than r, one factor in the product vanishes.
+###
+
+decks = [1, 247, 4293, 15619, 15619, 4293, 247, 1]
+packets = [2, 4, 8, 16, 32, 64]
+x = addaxes(packets, 1, 0) .- addaxes(indicesof(decks), 0, 1)
+ways = (
+    (x .+ 1) .* (x .+ 2) .* (x .+ 3) .* (x .+ 4) .*
+    (x .+ 5) .* (x .+ 6) .* (x .+ 7) .* (x .+ 8)
+) ./ 40320
+by_shuffle = addaxes(decks, 0, 1) .* ways ./ addaxes(packets .^ 8, 1, 0)
+
+###
+## The five optional riffles
+
+A uniform prior on the chance of each optional riffle gives equal prior mass
+to each total from one to six. Sum over the six possibilities before fitting.
+###
+
+chance ~ Beta(1, 1)
+extra = [0, 1, 2, 3, 4, 5]
+weights = [1, 5, 10, 10, 5, 1] .* (chance .^ extra) .* ((1 - chance) .^ (5 .- extra))
+rising ~ Categorical(by_shuffle * weights)
+
+###
+## Posterior
+
+For each draw, condition the shuffle count on the observed number of sequences.
+Averaging these probabilities gives the posterior on the six possible totals.
+###
+
+Pi_prior = lawof(record(chance = chance))
+K_model = kernelof(record(rising = rising), chance)
+L = likelihoodof(K_model, record(rising = rising_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Chance of another riffle
+Pi_post_domain = cartprod(chance = unitinterval)
+Pi_post_input = record(chance = 0.3)
+
+shuffle_probability = l1unit(by_shuffle[rising_data, :] .* weights)
+expected_shuffles = sum((extra .+ 1) .* shuffle_probability)
