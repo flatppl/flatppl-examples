@@ -1,0 +1,86 @@
+%%%
+# Did the suspected vampires come from elsewhere?
+
+At Drawsko in Poland, some graves contained a sickle or a stone intended
+to keep the dead from rising. Did those buried with these precautions
+have unusual strontium ratios in their tooth enamel?
+
+**Paper.** [Gregoricka et al. (2014), Table 2](https://doi.org/10.1371/journal.pone.0113564).
+
+| Enamel samples | Outside the paper's local range |
+| --- | ---: |
+| Burials with precautions | 0 / 5 |
+| Other burials | 3 / 55 |
+
+**Try it.** Sample `Pi_post`. Compare `marked_count` and `ordinary_count` with
+the threshold counts. Check `all_central` for the five burials with precautions.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Five teeth from six burials
+
+One individual had lost all teeth. The five bold entries in Table 2 have
+mean isotope ratio 0.71115, reported as 0.7112. Subtract 0.71100 from each
+ratio and multiply by 100,000 to retain every printed digit. The paper's
+local range 0.7082–0.7121 becomes −280 to 110.
+###
+
+marked_data = [-28, -23, 31, 39, 56]
+ordinary_data = [
+    -101, -98, -94, -89, -87, -74, -66, -55, -54, -35, -23, -22, -20, -16, -15,
+    -10, -4, -1, 2, 3, 3, 4, 4, 9, 11, 15, 16, 17, 18, 19, 23, 27, 27, 28, 28,
+    31, 32, 36, 36, 39, 39, 42, 46, 46, 48, 57, 69, 76, 78, 78, 83, 99, 130, 183, 201,
+]
+
+###
+## Two possible sources for each tooth
+
+A central population shares one distribution. The second component adds
+variation in childhood geology. Give this additional spread a scale of
+150 in the transformed units. Try 100 or 200 to assess sensitivity.
+
+Separate mixing proportions let the groups differ. The two distributions
+overlap. Isotope ratios alone cannot establish a birthplace.
+###
+
+extra_sd = 150
+centre ~ Normal(0, 100)
+local_sd ~ LogNormal(log(50), 0.5)
+broad_sd = sqrt(local_sd^2 + extra_sd^2)
+fraction ~ iid(Beta(1, 9), 2)  % Broad component shares, marked and ordinary
+
+enamel(w, mu, narrow, broad) = normalize(superpose(
+    weighted(1 - w, Normal(mu, narrow)),
+    weighted(w, Normal(mu, broad)),
+))
+marked ~ iid(enamel(fraction[1], centre, local_sd, broad_sd), lengthof(marked_data))
+ordinary ~ iid(enamel(fraction[2], centre, local_sd, broad_sd), lengthof(ordinary_data))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(centre = centre, local_sd = local_sd, fraction = fraction))
+K_model = kernelof(record(marked = marked, ordinary = ordinary), centre, local_sd, fraction)
+L = likelihoodof(K_model, record(marked = marked_data, ordinary = ordinary_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Isotope distributions and mixing proportions
+Pi_post_domain = cartprod(centre = reals, local_sd = posreals, fraction = cartpow(unitinterval, 2))
+Pi_post_input = record(centre = 10.0, local_sd = 50.0, fraction = [0.1, 0.1])
+
+###
+## Which teeth fit the broader distribution?
+
+For each tooth multiply the prior odds of the broad source by the ratio
+of the two Normal densities. Average these probabilities over posterior draws.
+###
+
+membership(x, w, mu, s, t) = invlogit.(
+    logit(w) .+ log(s / t) .+ (0.5 / s^2 - 0.5 / t^2) .* (x .- mu) .^ 2,
+)
+marked_prob = membership(marked_data, fraction[1], centre, local_sd, broad_sd)
+ordinary_prob = membership(ordinary_data, fraction[2], centre, local_sd, broad_sd)
+marked_count = sum(marked_prob)  % Expected broad-source count among five
+ordinary_count = sum(ordinary_prob)  % Expected broad-source count among 55
+all_central = prod(1 .- marked_prob)  % Chance all five belong to the central group
+share_gap = fraction[1] - fraction[2]  % Difference in broad-source shares

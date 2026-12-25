@@ -1,0 +1,91 @@
+%%%
+# How many pigeons make a pathology panel?
+
+Four trained pigeons classified the same tissue images. Does counting votes
+separate malignant from benign slides better than asking one bird?
+
+**Paper.** [Levenson et al. (2015), Figure 9](https://doi.org/10.1371/journal.pone.0141357).
+
+| Score | Published area under the ROC curve |
+| --- | ---: |
+| Individual birds | 0.73, 0.79, 0.81, 0.85 |
+| Four votes combined | 0.99 |
+
+**Try it.** Compare `observed_auc` with Figure 9. Sample `Pi_post` and compare
+`one_bird`, `two_birds`, `three_birds` and `flock`. The area measures the
+ability to rank pairs of slides across all thresholds.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Let each slide count once
+
+Group the Flock rows of `exp1b-roc.csv` in
+[S3 File](https://doi.org/10.1371/journal.pone.0141357.s003) by category and vote count.
+The 48 slides give 48 observations. Each vote says “malignant”.
+###
+
+slides = table(
+    votes = [0, 1, 2, 3, 4],
+    benign = [7, 14, 3, 0, 0],
+    malignant = [0, 0, 4, 11, 9],
+)
+
+###
+## Correlated votes
+
+Fit a distribution over all five scores for each category. This allows several
+birds to make the same error on a difficult slide. A half count per bin gives
+unseen scores some probability on a new slide.
+###
+
+benign ~ Dirichlet(fill(0.5, 5))
+malignant ~ Dirichlet(fill(0.5, 5))
+negatives ~ Multinomial(sum(slides.benign), benign)
+positives ~ Multinomial(sum(slides.malignant), malignant)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(benign = benign, malignant = malignant))
+K_model = kernelof(record(negatives = negatives, positives = positives), benign, malignant)
+L = likelihoodof(K_model, record(negatives = slides.benign, positives = slides.malignant))
+Pi_post = bayesupdate(L, Pi_prior)  % Score distributions for new slides
+Pi_post_domain = cartprod(benign = stdsimplex(5), malignant = stdsimplex(5))
+Pi_post_input = record(
+    benign = l1unit(slides.benign .+ 0.5), malignant = l1unit(slides.malignant .+ 0.5),
+)
+
+###
+## Random panels
+
+For each slide select a fresh random subset of these four birds. To keep three,
+remove one vote uniformly. With k votes for malignancy the score falls by one
+with probability k/4. To keep two, count the six possible pairs.
+The same bird need not sit on both panels.
+
+AUC is the probability that a malignant slide outscores a benign one, plus
+half the probability of a tie. The empirical comparison has 12 ties in 576 pairs.
+###
+
+auc(b, m) = sum(m .* (cumsum(b) .- 0.5 .* b))
+single(p) = sum(slides.votes .* p) / 4
+two(p) = [
+    p[1] + p[2] / 2 + p[3] / 6,
+    p[2] / 2 + 2 * p[3] / 3 + p[4] / 2,
+    p[3] / 6 + p[4] / 2 + p[5],
+]
+three(p) = [
+    p[1] + p[2] / 4,
+    3 * p[2] / 4 + p[3] / 2,
+    p[3] / 2 + 3 * p[4] / 4,
+    p[4] / 4 + p[5],
+]
+
+observed_auc = auc(l1unit(slides.benign), l1unit(slides.malignant))  % Empirical four-bird AUC
+one_bird = (1 + single(malignant) - single(benign)) / 2  % Random bird AUC
+two_birds = auc(two(benign), two(malignant))  % Random pair AUC
+three_birds = auc(three(benign), three(malignant))  % Random trio AUC
+flock = auc(benign, malignant)  % Four-bird AUC
+gain = flock - one_bird  % Gain from pooling votes

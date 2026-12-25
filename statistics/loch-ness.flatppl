@@ -1,0 +1,85 @@
+%%%
+# How long is the longest eel in Loch Ness?
+
+Fit the distribution of eel lengths and ask how large the maximum could
+be among 8,000 animals. A change in the fitted tail can transform the answer.
+
+**Paper.** [Foxon (2023), Figure 1 and Table 1](https://xbio.jmir.org/2023/1/e49063/).
+The two fitted distributions in the accompanying notebook imply the
+following probabilities for an independent population of 8,000.
+
+| Fixed fit | At least one eel over a metre |
+| --- | ---: |
+| Skew Normal | 14.50% |
+| Bounded generalised extreme value | 0.214% |
+
+**Try it.** Sample `Pi_post`. Compare the mean of `over_metre` with the
+fixed extreme value fit. What changes when the tail parameters are uncertain?
+%%%
+flatppl_compat = "0.1"
+
+###
+## From mass to length
+
+The [analysis notebook](https://osf.io/download/ygf6w/) transcribes Mackal's
+Appendix G. Traps caught 129 eels in 1970–71. Follow Foxon in converting
+each mass midpoint to metres using a separate Scottish survey. The largest
+midpoint implies a length of 0.695 m. Trap selectivity and conversion
+uncertainty lie outside this model.
+###
+
+catch_data = table(
+    grams = [
+        45, 75, 105, 135, 165, 195, 225, 255, 285, 315, 345,
+        375, 405, 435, 465, 495, 525, 555, 585, 615, 645,
+    ],
+    count = [10, 29, 12, 13, 12, 10, 9, 7, 7, 3, 4, 5, 0, 3, 2, 0, 0, 0, 1, 1, 1],
+)
+metres = 0.797961 .* (catch_data.grams ./ 1000) .^ 0.316596
+population = 8000  % Rounded stock scenario in the paper
+
+###
+## A bounded tail
+
+Use the notebook's positive shape c. For u = 1 − c (x − location) / scale,
+the cumulative probability at length x is exp(−u^(1/c)) when u is positive.
+All lengths lie below the endpoint location + scale / c. Fit this family
+to individual lengths before taking a maximum.
+###
+
+location ~ Normal(0.4, 0.1)  % Location in metres
+scale ~ LogNormal(log(0.08), 0.5)  % Scale in metres
+shape ~ Uniform(interval(0.01, 0.3))  % Positive shape restricts the tail
+u = 1 .- shape .* (metres .- location) ./ scale
+inside = minimum(u) > 0
+valid_u = ifelse(inside, u, ones(lengthof(metres)))
+log_pdf = (1 / shape - 1) .* log.(valid_u) .- (valid_u .^ (1 / shape)) .- log(scale)
+score = ifelse(inside, sum(catch_data.count .* log_pdf), -inf)
+observation = logweighted(score, Dirac(0))
+
+###
+## Posterior
+
+The notebook's fitted parameters give log likelihood 124.7284 at the
+point below. Use the same likelihood with uncertainty in all three parameters.
+###
+
+Pi_prior = lawof(record(location = location, scale = scale, shape = shape))
+L = likelihoodof(functionof(observation, location, scale, shape), 0)
+Pi_post = bayesupdate(L, Pi_prior)  % Fitted length distribution
+Pi_post_domain = cartprod(location = reals, scale = posreals, shape = interval(0.01, 0.3))
+Pi_post_input = record(location = 0.404742273, scale = 0.083171565, shape = 0.115328624)
+
+###
+## The biggest eel
+
+For independent eels the maximum has cumulative probability F(x)^population.
+Average the exceedance probability over draws. The conditional median solves
+F(x)^population = 1/2 for each parameter draw.
+###
+
+endpoint = location + scale / shape  % Upper endpoint in metres
+exceed(x, n, mu, s, c) = -expm1(-n * max(0.0, 1 - c * (x - mu) / s)^(1 / c))
+over_metre = exceed(1, population, location, scale, shape)  % Any eel over one metre
+over_six = exceed(6, population, location, scale, shape)  % Any eel over six metres
+median_max = location + scale * (1 - (log(2) / population)^shape) / shape  % Metres
