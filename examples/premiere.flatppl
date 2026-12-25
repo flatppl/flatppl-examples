@@ -1,0 +1,64 @@
+%%%
+# Can you spot the season premiere?
+
+Someone hands you the first two episodes of a season in random order.
+Pick the one with more bytes per second. How often do you get the premiere?
+
+**Source.** Anonymous metadata from a video collection. Across 50 seasons
+the rule succeeds 31 times. Picking the larger file also wins 31 times,
+but the two rules disagree on four seasons.
+
+**Try it.** Sample `Pi_post`. Compare `season_accuracy` with 31/50 and
+`series_accuracy` with a coin toss. Which series gain most from pooling?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Blind comparisons
+
+Keep seasons with at least five numbered episodes, one file for each number
+from one to the last available. Divide each file size by its runtime.
+One row per series counts how often the first episode outranks the second.
+The comparison uses metadata alone.
+###
+
+shows = table(
+    seasons = [1, 2, 2, 2, 4, 5, 6, 8, 20],
+    correct = [1, 2, 2, 1, 3, 2, 2, 6, 12],
+)
+
+###
+## Borrow information across series
+
+The rule may favour a particular production or encoding style.
+Give each series its own log odds around a common centre.
+###
+
+centre ~ Normal(0, 1)
+spread ~ LogNormal(log(0.5), 0.6)  % Between-series spread in log odds
+offset ~ iid(Normal(0, 1), lengthof(shows))
+accuracy = invlogit.(centre .+ spread .* offset)
+wins ~ Binomial.(shows.seasons, accuracy)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(centre = centre, spread = spread, offset = offset))
+K_model = kernelof(record(wins = wins), centre, spread, offset)
+L = likelihoodof(K_model, record(wins = shows.correct))
+Pi_post = bayesupdate(L, Pi_prior)  % Accuracy of the premiere rule
+Pi_post_domain = cartprod(
+    centre = reals, spread = posreals, offset = cartpow(reals, lengthof(shows)),
+)
+Pi_post_input = record(centre = 0.5, spread = 0.5, offset = zeros(lengthof(shows)))
+
+###
+## Which collection?
+
+For new comparisons, weight each series by its observed season count
+or give every series an equal vote.
+###
+
+season_accuracy = sum(accuracy .* shows.seasons) / sum(shows.seasons)  % Random season
+series_accuracy = sum(accuracy) / lengthof(shows)  % Random series

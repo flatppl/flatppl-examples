@@ -1,0 +1,87 @@
+%%%
+# Also, one more thing :)
+
+Does one extra thought lead to another? Use the last three messages to predict
+whether the same writer will start the next one with “also”.
+
+**Source.** Anonymous counts from 482 conversations by one writer. An earlier
+conversation suggested that a smiley mattered too. Reserve that conversation
+for comparison and fit the others.
+
+| Previous message | Next starts with “also” |
+| --- | ---: |
+| Neither mark | 1,198 / 23,337 |
+| Smiley alone | 10 / 174 |
+| “Also” alone | 267 / 1,456 |
+| Both marks | 0 / 12 |
+
+**Try it.** Sample `Pi_post`. Compare `quiet`, `one_more` and `three_more`.
+How do the other 174 smiley pairs inform `with_smile`?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Messages as the clock
+
+Order the writer's messages within conversations. Skip blank entries and those
+starting with `/` or `<`. Allow an opening parenthesis, “and also” and any case.
+A smiley means the literal `:)` anywhere in the preceding message.
+
+The 25,461 messages give 24,979 transitions. At the start of each conversation
+set missing history to zero. Each row groups identical histories.
+###
+
+history = table(
+    previous = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+    two_back = [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1],
+    three_back = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+    smile = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+    total = [21100, 152, 1096, 7, 977, 8, 202, 2, 1066, 9, 98, 2, 194, 5, 60, 1],
+    next_also = [1001, 9, 185, 0, 82, 0, 42, 0, 97, 1, 21, 0, 18, 0, 19, 0],
+)
+
+###
+## A self-exciting sequence
+
+Each “also” adds a pulse to the background rate. With each message the pulse
+retains a fraction of its strength. After three messages it expires. A smiley
+modifies the rate for one step. The chance of at least one event at rate r is
+1 − exp(−r). Grouping the transition factors preserves the likelihood up to a constant.
+###
+
+background ~ LogNormal(log(0.05), 1)
+pulse ~ LogNormal(log(0.1), 1)  % Extra rate after one “also”
+retention ~ Beta(2, 2)  % Fraction retained per message
+smile_shift ~ Normal(0, 1)  % Log rate ratio after a smiley
+memory = history.previous .+ retention .* history.two_back .+ retention^2 .* history.three_back
+rate = (background .+ pulse .* memory) .* exp.(smile_shift .* history.smile)
+hits ~ Binomial.(history.total, -expm1.(-rate))
+
+###
+## Posterior
+
+A shared topic can explain runs of “also”. The outcome measures wording alone.
+###
+
+Pi_prior = lawof(record(
+    background = background, pulse = pulse, retention = retention, smile_shift = smile_shift,
+))
+K_model = kernelof(record(hits = hits), background, pulse, retention, smile_shift)
+L = likelihoodof(K_model, record(hits = history.next_also))
+Pi_post = bayesupdate(L, Pi_prior)  % Opening rates and persistence
+Pi_post_domain = cartprod(
+    background = posreals, pulse = posreals, retention = unitinterval, smile_shift = reals,
+)
+Pi_post_input = record(background = 0.05, pulse = 0.12, retention = 0.25, smile_shift = 0.0)
+
+###
+## Predict the next opening
+
+Compare runs of zero, one and three “also” openings. Change just the smiley
+in the one-opening case.
+###
+
+quiet = -expm1(-background)  % No recent “also”
+one_more = -expm1(-(background + pulse))  % One just now
+three_more = -expm1(-(background + pulse * (1 + retention + retention^2)))  % Three in a row
+with_smile = -expm1(-(background + pulse) * exp(smile_shift))  % One just now with a smiley

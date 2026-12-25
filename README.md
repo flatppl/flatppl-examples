@@ -24,6 +24,13 @@ Examples of FlatPPL, the Flat Portable Probabilistic Language.
 - **Stopping.** Solve the [secretary problem](examples/secretary.flatppl) with noisy
   interviews and imperfect memory.
 
+## Everyday predictions
+
+- Does [“also”](examples/also.flatppl) predict another “also”? Estimate how long the pattern lasts.
+- After a [switch between projects](examples/side-quest.flatppl), how often does the next switch
+  lead back? Estimate whether [one more commit](examples/last-commit.flatppl) will follow tonight.
+- Identify a [season premiere](examples/premiere.flatppl) from file size and runtime alone.
+
 ## About FlatPPL
 
 FlatPPL is a minimal, inference-agnostic stochastic language for specifying
