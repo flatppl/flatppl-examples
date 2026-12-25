@@ -1,0 +1,71 @@
+%%%
+# Can you beat HHT?
+
+In Penney's game the first player picks HHT. Choose a different three-letter word.
+Both players watch the same coin tosses until one word appears. Overlaps count.
+
+**Try it.** Sample `Pi_post`. Compare the means of `win` in the order below. Choose
+one word before play. With these practice tosses, THH wins with probability 0.6581.
+
+| Reply | HHH | HTH | HTT | THH | THT | TTH | TTT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fair coin | 1/2 | 1/3 | 1/3 | 3/4 | 3/8 | 1/2 | 3/10 |
+%%%
+flatppl_compat = "0.1"
+
+###
+## Learn the bias
+
+In a synthetic practice round the coin produced 14 heads in 24 tosses.
+The game starts with a fresh sequence from the same coin.
+###
+
+tosses = 24
+heads_data = 14
+p ~ Beta(1, 1)  % Chance of heads
+heads ~ Binomial(tosses, p)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(p = p))
+K_model = kernelof(record(heads = heads), p)
+L = likelihoodof(K_model, record(heads = heads_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Coin bias
+Pi_post_domain = cartprod(p = unitinterval)
+Pi_post_input = record(p = 0.5)
+
+###
+## Why THH wins so often
+
+If play starts HH, the next tail completes HHT. Otherwise a tail precedes
+the first pair of consecutive heads, so THH arrives first. Under the Beta(15, 11)
+posterior the predictive win probability is $1 - (15/26)(16/27)$.
+
+For each reply, track the longest suffix that starts either word. At a prefix
+the win probability is p times the value after H plus q times the value after T.
+Set the reply's value to one and HHT's to zero. Solving gives the seven entries below.
+###
+
+q = 1 - p
+thh = 1 - p^2
+win = [
+    p,
+    q / (1 + q),
+    q^2 / (p + q^2),
+    thh,
+    thh * q,
+    thh * q / (p + q^2),
+    thh * q^2 / (q^2 + p^2 * q + p^2),
+]
+
+###
+## The price of uncertainty
+
+HHH and THH each offer a better chance than any other reply in some part
+of the range. If the bias were known before play, take the best reply for that
+bias. Compare the mean of this maximum with the best of the seven means.
+###
+
+known_bias = maximum(win)  % Win chance with perfect information

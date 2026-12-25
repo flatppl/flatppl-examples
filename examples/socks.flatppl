@@ -1,0 +1,55 @@
+%%%
+# Does the washing machine eat socks in pairs?
+
+You wash 100 labelled pairs. Afterwards you find 72 intact pairs, 16 single socks
+and 12 pairs with neither sock left. Could independent losses explain the empty pairs?
+
+**Try it.** Sample `Pi_post`. Compare `both_missing` with `independent_loss`.
+Both predictions have the same chance of losing any one sock.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Synthetic laundry
+
+Each pair enters the wash once. The labels tell us which two socks belong together.
+The three counts refer to pairs, including those with only one sock left.
+###
+
+wash = table(
+    left = [2, 1, 0],
+    pairs = [72, 16, 12],
+)
+
+###
+## Two ways to lose a sock
+
+With probability `pair_loss` the whole pair vanishes. Otherwise each sock vanishes
+independently with probability `single_loss`. A singleton can arise in two ways.
+###
+
+pair_loss ~ Beta(1, 1)
+single_loss ~ Beta(1, 1)
+intact = (1 - pair_loss) * (1 - single_loss)^2
+singleton = (1 - pair_loss) * 2 * single_loss * (1 - single_loss)
+both_missing = pair_loss + (1 - pair_loss) * single_loss^2
+counts ~ Multinomial(sum(wash.pairs), [intact, singleton, both_missing])
+
+###
+## Posterior
+
+Forty of 200 socks disappeared. Independent loss at that rate predicts four
+empty pairs per 100 pairs. The observed frequencies give fitted rates of
+0.10 for an individual loss and 1/9 for a whole-pair loss.
+###
+
+Pi_prior = lawof(record(pair_loss = pair_loss, single_loss = single_loss))
+K_model = kernelof(record(counts = counts), pair_loss, single_loss)
+L = likelihoodof(K_model, record(counts = wash.pairs))
+Pi_post = bayesupdate(L, Pi_prior)  % Pair and individual loss rates
+Pi_post_domain = cartprod(pair_loss = unitinterval, single_loss = unitinterval)
+Pi_post_input = record(pair_loss = 0.11, single_loss = 0.1)
+
+sock_loss = pair_loss + (1 - pair_loss) * single_loss
+independent_loss = sock_loss^2  % Both missing with no common cause
+shared_cause = pair_loss / both_missing  % Fraction of empty pairs lost together

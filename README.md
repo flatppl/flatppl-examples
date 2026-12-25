@@ -12,6 +12,18 @@ Examples of FlatPPL, the Flat Portable Probabilistic Language.
 - [`epinow2/`](epinow2): estimate daily infections and reproduction numbers from reported case counts.
 - [`physics/`](physics): the MAGIC Crab Nebula spectrum, the LEGEND-200 double-beta decay search, the MADMAX axion search, the CRESST-III low-mass dark matter search, KamLAND geoneutrinos, the CUPID-Mo double-beta decay search, and the Belle II and NA62 rare-decay measurements.
 
+## Puzzles and decisions
+
+- **Selection.** How impressive is a [psychic octopus](examples/psychic-octopus.flatppl)?
+  What can a [speedrun leaderboard](examples/speedrun.flatppl) tell us about unpublished attempts?
+- **Dependence.** Does a washing machine lose [socks in pairs](examples/socks.flatppl)?
+  Does a [cursed painting](examples/cursed-painting.flatppl) change what people report?
+- **Games.** Count [riffle shuffles](examples/riffles.flatppl), compare
+  [nontransitive dice](examples/nontransitive-dice.flatppl) or choose a reply in
+  [Penney’s game](examples/penney.flatppl).
+- **Stopping.** Solve the [secretary problem](examples/secretary.flatppl) with noisy
+  interviews and imperfect memory.
+
 ## About FlatPPL
 
 FlatPPL is a minimal, inference-agnostic stochastic language for specifying
