@@ -1,0 +1,99 @@
+%%%
+# Do vampire bats feed the bats that feed them?
+
+A bat can share food with a hungry roost mate. Does the amount given in one
+direction predict the amount given in return, even after accounting for kinship?
+
+**Source.** [Carter and Wilkinson (2013), §2e and Figure 1a,c](https://doi.org/10.1098/rspb.2012.2573).
+
+**Try it.** Sample `Pi_post`. Compare `reverse_effect` with `kin_effect` in standard
+deviation units. The published correlations imply regression coefficients near
+0.50 and 0.10 in this two-predictor analysis.
+
+Both directions cover the same period. A strong association can reflect stable
+social bonds. It does not show that one gift caused the next.
+%%%
+flatppl_compat = "0.1"
+
+###
+## From two correlations to 156 pairs
+
+The paper standardizes log food per opportunity and relatedness. Its 312 directions
+include both directions of each eligible pair. Figure 1 gives two positive slopes
+and rounded squared correlations. Use those summaries as approximate inputs.
+###
+
+pairs = 156
+reverse_r = sqrt(0.27)  % Correlation with the reverse direction
+kin_r = sqrt(0.04)  % Correlation with relatedness
+
+###
+## A shared effect for each pair
+
+Model each direction as a linear function of kinship plus a Normal pair effect and
+independent Normal noise. The pair mean retains the shared effect. The half-difference
+cancels it. These two quantities are independent under the model.
+###
+
+intercept ~ Normal(0, 1)
+kin_slope ~ Normal(0, 1)
+pair_sd ~ Exponential(1)  % Variation in shared bonds
+noise_sd ~ Exponential(1)  % Variation specific to one direction
+difference_var = noise_sd^2 / 2
+mean_var = pair_sd^2 + difference_var
+
+###
+## Likelihood of the regression summaries
+
+Write T for the sum of squares of the standardized donations across both directions.
+For a pair with values a and b, its mean is (a+b)/2 and its contrast is (a-b)/2.
+Expanding the squares gives the two sums below. Relatedness occurs twice per pair.
+
+The regression of pair means on kinship has two fitted coefficients. Its residual
+sum of squares has 154 degrees of freedom. The contrast has known mean zero and
+retains all 156. A sum of k squared centred Normals with variance v has a Gamma
+law with shape k/2 and rate 1/(2v).
+###
+
+total = 2 * pairs - 1
+kin_ss = total / 2
+mean_ss = total * (1 + reverse_r) / 4
+difference_ss = total * (1 - reverse_r) / 4
+residual_ss = mean_ss - kin_r^2 * kin_ss
+
+average ~ Normal(intercept, sqrt(mean_var / pairs))
+slope ~ Normal(kin_slope, sqrt(mean_var / kin_ss))
+residual ~ Gamma((pairs - 2) / 2, 1 / (2 * mean_var))
+contrast ~ Gamma(pairs / 2, 1 / (2 * difference_var))
+
+###
+## Posterior
+
+The fit treats pairs as independent even though individual bats recur. It also
+smooths over the many zero donations. The intervals can be too narrow.
+###
+
+Pi_prior = lawof(record(
+    intercept = intercept, kin_slope = kin_slope, pair_sd = pair_sd, noise_sd = noise_sd,
+))
+K_model = kernelof(
+    record(average = average, slope = slope, residual = residual, contrast = contrast),
+    intercept, kin_slope, pair_sd, noise_sd,
+)
+observed = record(average = 0.0, slope = kin_r, residual = residual_ss, contrast = difference_ss)
+L = likelihoodof(K_model, observed)
+Pi_post = bayesupdate(L, Pi_prior)  % Kinship and shared bonds
+Pi_post_domain = cartprod(
+    intercept = reals, kin_slope = reals, pair_sd = posreals, noise_sd = posreals,
+)
+Pi_post_input = record(intercept = 0.0, kin_slope = 0.2, pair_sd = 0.7, noise_sd = 0.7)
+
+###
+## Predict one direction from the other
+
+The fraction of variance shared within a pair gives the slope for reverse giving.
+Holding the reverse amount fixed leaves only part of the kinship effect.
+###
+
+reverse_effect = pair_sd^2 / (pair_sd^2 + noise_sd^2)
+kin_effect = kin_slope * (1 - reverse_effect)

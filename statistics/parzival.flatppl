@@ -1,0 +1,64 @@
+%%%
+# Can copying errors recover a manuscript family tree?
+
+Volunteers copied a passage of *Parzival* by hand. We know who copied from whom.
+Can we recover the relationships among four copies from their variant readings alone?
+
+**Check.** [Camps and Cafiero, Figure 5, left](https://hal.science/halshs-01435633/document)
+places p1 with p4 and p5 with p10. Keep that information out of the fit.
+
+**Try it.** Sample `Pi_post`. The three values of `tree` pair p1 with p4, p5 or p10.
+The first split has probability above 0.9999 in this model. Compare the mean of
+`flip` with 0.1082 from integration over all three trees.
+%%%
+flatppl_compat = "0.1"
+
+###
+## From readings to splits
+
+Take columns p1, p4, p5 and p10 from the
+[Parzival data in stemmatology 0.3.2](https://cran.r-project.org/src/contrib/stemmatology_0.3.2.tar.gz).
+Treat an omission as a reading. Omit the four sites with three readings among these copies.
+Of the 135 remaining sites, 73 agree, 48 have one dissenter and 14 split two against two.
+All 14 pair p1 with p4. The last three bins count the three possible pairings in order.
+###
+
+patterns_data = [73, 48, 14, 0, 0]
+tree ~ Categorical(l1unit(ones(3)))  % Each unrooted split is equally likely
+twice_flip ~ Beta(1, 1)
+flip = twice_flip / 2  % Chance of changing a reading on an edge
+keep = 1 - flip
+
+###
+## Four outer edges and one middle edge
+
+Each edge independently flips a binary reading with the same probability.
+With no middle flip, all four copies agree if all four outer edges flip or none do.
+A middle flip exchanges agreement with the split that matches the tree.
+Each conflicting split requires one outer flip on each side.
+###
+
+unanimous = keep^4 + flip^4
+conflict = 2 * keep^2 * flip^2
+agree = keep * unanimous + flip * conflict
+matching = flip * unanimous + keep * conflict
+singleton = 4 * keep * flip * (keep^2 + flip^2)
+pairing = ifelse.([1, 2, 3] .== tree, matching, conflict)
+patterns ~ Multinomial(sum(patterns_data), cat([agree, singleton], pairing))
+
+###
+## Posterior
+
+The editors selected variant sites across 16 copies. The fitted probability applies
+to this subset. The model assumes independent sites and equal edge lengths, and
+the inferred split says nothing about the direction of copying.
+###
+
+Pi_prior = lawof(record(tree = tree, twice_flip = twice_flip))
+K_model = kernelof(record(patterns = patterns), tree, twice_flip)
+L = likelihoodof(K_model, record(patterns = patterns_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Split and probability of a change
+Pi_post_domain = cartprod(tree = posintegers, twice_flip = unitinterval)
+Pi_post_input = record(tree = 1, twice_flip = 0.2)
+
+paired_with = [4, 5, 10][tree]  % Manuscript number paired with p1
