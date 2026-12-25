@@ -37,14 +37,15 @@ independent_any = -expm1(voxels * log1p(-threshold))  % At least one threshold c
 Nearby voxels can cross the threshold together. Model the number of
 retained clusters as Poisson. Each has three voxels plus a geometric
 number of extras. This teaching model approximates sparse clusters and
-ignores their positions. The poster gives the total, so the two parameters
-depend strongly on their priors.
+ignores their positions. The poster also reports one 81 mm³ cluster, which
+the model does not use. Only the total enters, so the two parameters depend
+strongly on their priors.
 ###
 
 active = 16  % Uncorrected total in the poster
 minimum_size = 3
 rate ~ Gamma(2, 1)  % Expected retained clusters per scan
-stop ~ Beta(2, 2)  % Chance a cluster ends after each eligible voxel
+stop ~ Beta(2, 2)  % Chance each extra voxel ends the cluster
 
 ###
 ## Sum over unknown cluster counts

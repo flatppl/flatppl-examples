@@ -24,7 +24,7 @@ flatppl_compat = "0.1"
 ## Messages as the clock
 
 Order the writer's messages within conversations. Skip blank entries and those
-starting with `/` or `<`. Allow an opening parenthesis, “and also” and any case.
+without prose. Allow an opening parenthesis, “and also” and any case.
 A smiley means the literal `:)` anywhere in the preceding message.
 
 The 25,461 messages give 24,979 transitions. At the start of each conversation
