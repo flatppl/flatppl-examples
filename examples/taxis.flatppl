@@ -1,0 +1,51 @@
+%%%
+# How many taxis serve the town?
+
+Four different taxis pass the station. Their serial numbers start at 1 and have no gaps.
+Assume a simple random sample without replacement from a fleet of 5 to 24 taxis.
+
+**Try it.** Sample `Pi_post` and select `fleet_size`. Its mean is 14.77.
+The smallest possible fleet, 12, has probability 0.272. Change a smaller serial
+number while keeping all four distinct. Why does the posterior stay the same?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Four synthetic sightings
+
+If the largest observed number is $m$, exactly $m-k$ of the unseen taxis have smaller
+numbers, where $k$ is the sample size.
+###
+
+serials = [2, 6, 9, 12]  % Sorted in increasing order
+seen = lengthof(serials)
+below_data = serials[seen] - seen
+
+###
+## Random ranks
+
+Give every taxi an independent uniform mark and number the fleet by increasing mark.
+The largest mark among the four sampled taxis has a Beta(4, 1) distribution. Conditional
+on this mark, each unseen taxi independently falls below it with that probability.
+###
+
+unseen ~ Categorical(l1unit(ones(20)))  % One to twenty unseen taxis
+largest_mark ~ Beta(seen, 1)
+below ~ Binomial(unseen, largest_mark)  % Unseen taxis below the largest observed number
+
+###
+## Posterior
+
+Of the $\binom{N}{k}$ equally likely samples from $N$ taxis, $\binom{m-1}{k-1}$
+have maximum $m$. The exact posterior weights therefore vary as $1/\binom{N}{k}$
+for $N \ge m$ and vanish for smaller fleets.
+###
+
+Pi_prior = lawof(record(unseen = unseen, largest_mark = largest_mark))
+K_model = kernelof(record(below = below), unseen, largest_mark)
+L = likelihoodof(K_model, record(below = below_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Missing taxis and the largest sampled mark
+Pi_post_domain = cartprod(unseen = posintegers, largest_mark = unitinterval)
+Pi_post_input = record(unseen = 12, largest_mark = 0.7)
+
+fleet_size = seen + unseen  % Number of taxis in service

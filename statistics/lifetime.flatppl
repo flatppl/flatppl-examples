@@ -1,0 +1,61 @@
+%%%
+# What do the ten survivors tell us?
+
+Twenty units entered a lifetime test. Ten failed. The others still worked when the test
+ended at 500 hours. Each survivor contributes a lower bound on its lifetime.
+
+**Source.** [NIST Engineering Statistics Handbook, §8.4.1.3](https://www.itl.nist.gov/div898/handbook/apr/section4/apr413.htm).
+
+| Variable | Meaning | NIST maximum likelihood estimate |
+| --- | --- | ---: |
+| `shape` | Weibull shape | 1.7208 |
+| `scale` | Weibull scale in hours | 606.5280 |
+
+**Try it.** Fit `Pi_post` by maximum likelihood and compare with NIST to two decimal
+places. Then sample the posterior and inspect `survival_750` and `tenth_percentile`.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Test results
+
+The NIST table lists each failure time and gives the frequency of censoring at 500 hours.
+###
+
+failure_data = [54, 187, 216, 240, 244, 335, 361, 373, 375, 386]  % Hours to failure
+test_end = 500  % Hours under observation
+survivors = 10  % Working units at the end
+
+###
+## Lifetimes
+
+For a Weibull lifetime the probability of surviving beyond $t$ is
+$S(t) = \exp(-(t/\mathrm{scale})^{\mathrm{shape}})$. Each surviving unit contributes
+one factor of $S(500)$. The ten observed failures contribute their densities.
+###
+
+shape ~ LogNormal(0, 0.8)  % Shape of the lifetime distribution
+scale ~ LogNormal(log(500), 1)  % Characteristic life in hours
+survival(t, k, s) = exp(-((t / s)^k))
+failure ~ iid(Weibull(shape, scale), lengthof(failure_data))
+still_working ~ Binomial(survivors, survival(test_end, shape, scale))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(shape = shape, scale = scale))
+K_model = kernelof(record(failure = failure, still_working = still_working), shape, scale)
+L = likelihoodof(K_model, record(failure = failure_data, still_working = survivors))
+Pi_post = bayesupdate(L, Pi_prior)  % Lifetime parameters
+Pi_post_domain = cartprod(shape = posreals, scale = posreals)
+Pi_post_input = record(shape = 1.5, scale = 500.0)
+
+###
+## Reliability
+
+The tenth percentile is the time by which one in ten new units would fail.
+###
+
+survival_750 = survival(750, shape, scale)  % Fraction lasting beyond 750 hours
+tenth_percentile = scale * (-log(0.9))^(1 / shape)  % Hours until 10% fail

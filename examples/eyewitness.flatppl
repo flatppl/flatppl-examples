@@ -1,0 +1,56 @@
+%%%
+# How much is a second eyewitness worth?
+
+Two witnesses report that a car was red. A third says blue. The second witness heard
+the first report and may have repeated it. How much does that change the evidence?
+
+**Try it.** Sample `Pi_post`. The mean of `red` should be about 0.557.
+Set `copy_chance` to zero. Independent reports raise that probability to 0.90.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Three synthetic reports
+
+Assume red and blue cars are equally common. Each witness recognizes both colours
+with the same accuracy. Independent Beta priors give mean accuracies of 80%, 90% and 80%.
+###
+
+copy_chance = 0.75
+red ~ Bernoulli(0.5)  % True colour, one for red
+first ~ Beta(8, 2)
+second ~ Beta(9, 1)
+third ~ Beta(8, 2)
+
+###
+## Dependence between reports
+
+The second witness either copies the first answer or reports independently.
+Condition on what the first witness actually said when constructing the next report.
+###
+
+say_red(is_red, accuracy) = ifelse(is_red == 1, accuracy, 1 - accuracy)
+report_a ~ Bernoulli(say_red(red, first))
+own_opinion = say_red(red, second)
+report_b ~ Bernoulli(copy_chance * report_a + (1 - copy_chance) * own_opinion)
+report_c ~ Bernoulli(say_red(red, third))
+
+###
+## Posterior
+
+The first and third reports cancel after averaging over their identical accuracy priors.
+Given the first red report, the second is red with probability 0.975 for a red car
+and 0.775 for a blue car.
+###
+
+Pi_prior = lawof(record(red = red, first = first, second = second, third = third))
+K_model = kernelof(
+    record(report_a = report_a, report_b = report_b, report_c = report_c),
+    red, first, second, third,
+)
+L = likelihoodof(K_model, record(report_a = true, report_b = true, report_c = false))
+Pi_post = bayesupdate(L, Pi_prior)  % Car colour and witness accuracies
+Pi_post_domain = cartprod(
+    red = booleans, first = unitinterval, second = unitinterval, third = unitinterval,
+)
+Pi_post_input = record(red = true, first = 0.8, second = 0.9, third = 0.8)

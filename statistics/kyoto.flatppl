@@ -1,0 +1,74 @@
+%%%
+# When did the cherry trees bloom in Kyoto?
+
+Diaries and chronicles record the dates of full bloom. How much earlier did the trees
+flower in 1981–2010 than in 1881–1910?
+
+**Source.** [Aono and colleagues, NOAA archive](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/noaa-historical-26430/html).
+
+| Period | Years recorded | Mean day of year |
+| --- | ---: | ---: |
+| 1881–1910 | 29 | 105 |
+| 1981–2010 | 30 | 97 |
+
+**Try it.** Sample `Pi_post`. Plot intervals by index for `bloom_day`. Compare
+`days_earlier` with the exact posterior mean of 7.74 days and standard deviation of 1.54.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Flowering records
+
+Group the [annual observations](https://www.ncei.noaa.gov/pub/data/paleo/historical/phenology/japan/kyoto2010flower.txt)
+by the start years below. The final period ends in 2010. Omit missing dates and six dates
+imputed from wisteria (source 11). The remaining 779 years contribute one date each.
+###
+
+periods = table(
+    first_year = [
+        801, 831, 881, 931, 981, 1031, 1081, 1131, 1181, 1231, 1281, 1331, 1381,
+        1431, 1481, 1531, 1581, 1631, 1681, 1731, 1781, 1831, 1881, 1911, 1946, 1981,
+    ],
+    recorded = [
+        2, 6, 11, 18, 12, 8, 27, 25, 30, 23, 25, 28, 34,
+        42, 50, 44, 44, 41, 46, 49, 50, 41, 29, 29, 35, 30,
+    ],
+    day_total = [
+        197, 609, 1137, 1828, 1273, 832, 2848, 2662, 3183, 2402, 2616, 2972, 3453,
+        4367, 5278, 4713, 4603, 4368, 4915, 5165, 5302, 4387, 3045, 3015, 3499, 2910,
+    ],
+)
+
+###
+## Period means
+
+Assume a six-day standard deviation between years within a period. The standard error
+of each mean falls with the square root of the number of records. A Normal prior with
+the same spread contributes the equivalent of one observation on day 105.
+###
+
+annual_sd = 6.0  % Assumed annual scatter in days
+bloom_day ~ iid(Normal(105, 6), lengthof(periods.recorded))  % Mean day by period
+observed_mean ~ Normal.(bloom_day, annual_sd ./ sqrt.(periods.recorded))
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(bloom_day = bloom_day))
+K_model = kernelof(record(observed_mean = observed_mean), bloom_day)
+L = likelihoodof(K_model, record(observed_mean = periods.day_total ./ periods.recorded))
+Pi_post = bayesupdate(L, Pi_prior)  % Flowering dates by period
+Pi_post_domain = cartprod(bloom_day = cartpow(reals, lengthof(periods.recorded)))
+Pi_post_input = record(bloom_day = periods.day_total ./ periods.recorded)
+
+###
+## Compare two periods
+
+The shorter windows at the end give two equally long periods a century apart. The model
+assumes that recording a date is independent of how early the trees flowered.
+###
+
+early_period = 23  % 1881–1910
+late_period = 26  % 1981–2010
+days_earlier = bloom_day[early_period] - bloom_day[late_period]  % Advance in days

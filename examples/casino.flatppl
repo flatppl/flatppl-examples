@@ -1,0 +1,48 @@
+%%%
+# When did the dealer change dice?
+
+The dealer starts with a fair die and changes once to a die that favours sixes.
+Where in the sequence did the switch take place?
+
+**Try it.** Sample `Pi_post`. The highest bar of `last_fair` should be at roll 6,
+with about 34% of the mass. Move the first six to the beginning and compare the bars.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Twelve synthetic rolls
+
+The loaded die forces a six with probability `bias`. Otherwise it rolls fairly. The
+five other faces remain equally likely given a non-six, so their identities carry
+no information about the switch.
+###
+
+rolls = [2, 4, 1, 6, 5, 3, 6, 6, 1, 6, 6, 6]
+six_data = rolls .== 6
+
+###
+## One change of die
+
+All eleven gaps have equal prior probability. Each side contains at least one roll.
+###
+
+last_fair ~ Categorical(l1unit(ones(lengthof(rolls) - 1)))  % Last roll with the fair die
+bias ~ Beta(2, 2)  % Chance of forcing a six
+loaded_six = bias + (1 - bias) / 6  % Probability of six after the switch
+six_chance = ifelse.(indicesof(rolls) .> last_fair, loaded_six, 1 / 6)
+six ~ Bernoulli.(six_chance)
+
+###
+## Posterior
+
+One can check the switch probabilities by integrating the likelihood against the
+Beta density separately for each gap. Even the most likely gap leaves substantial
+probability on other gaps.
+###
+
+Pi_prior = lawof(record(last_fair = last_fair, bias = bias))
+K_model = kernelof(record(six = six), last_fair, bias)
+L = likelihoodof(K_model, record(six = six_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Switch position and degree of loading
+Pi_post_domain = cartprod(last_fair = posintegers, bias = unitinterval)
+Pi_post_input = record(last_fair = 6, bias = 0.5)

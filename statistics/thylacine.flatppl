@@ -1,0 +1,77 @@
+%%%
+# When did the thylacine disappear?
+
+Reports can continue after extinction. Separate a background of mistaken sightings from
+an extra rate of sightings while the animal survives.
+
+**Paper.** [Brook et al. (2023)](https://doi.org/10.1016/j.scitotenv.2023.162878) study
+when and where the thylacine disappeared. This teaching model uses the expert sightings
+in version 1.1.1 of the database. See the [archived code and data](https://doi.org/10.5281/zenodo.23935032).
+
+**Try it.** Sample `Pi_post`. Plot `cutoff` and compare the masses with the exact
+calculation below. How much does a late sighting tell us when `background` is large?
+
+| First year without a true sighting rate | Posterior probability |
+| --- | ---: |
+| 1970 | 0.0918 |
+| 1980 | 0.9035 |
+| 1990 | 0.0048 |
+
+The estimates depend on constant reporting effort, a constant true sighting rate until
+extinction and coarse time bins. Declining search effort could produce a similar pattern.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Expert reports
+
+The last physical records with rating 5 date to 1933. Condition on survival through that
+year. Count the 249 rows with `edec = EO` in the
+[revised sightings table](https://github.com/BWBrook/ttsrd/blob/404c263aa8c8efe09dbb2ffe67010f3835508ad8/ttsrd_database/ttsrd.csv)
+from 1934 through 2019. A report of several animals counts once. Include years with no reports.
+###
+
+periods = table(
+    start = [1934, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010],
+    years = [6, 10, 10, 10, 10, 10, 10, 10, 10],
+    reports = [56, 47, 47, 47, 25, 16, 9, 1, 1],
+)
+
+###
+## Two independent sources of reports
+
+Give equal prior weight to the nine possible period starts and survival through 2019.
+The last case has no observed post-extinction period.
+###
+
+first_absent ~ Categorical(l1unit(ones(10)))  % Index of first absent period
+background ~ Exponential(1)  % Mistaken reports per year
+signal ~ Exponential(1)  % Extra reports per year before extinction
+present = indicesof(periods.start) .< first_absent
+annual_rate = background .+ ifelse.(present, signal, 0.0)
+reports ~ Poisson.(periods.years .* annual_rate)
+
+###
+## Posterior
+
+For each cutoff the likelihood contains a power of `background + signal` for reports
+before the cutoff. Expanding that power gives a sum of Gamma integrals for the two rates.
+Normalizing the ten integrals gives the probabilities above. The other seven scenarios
+have less than 0.0001 probability in total.
+###
+
+Pi_prior = lawof(record(first_absent = first_absent, background = background, signal = signal))
+K_model = kernelof(record(reports = reports), first_absent, background, signal)
+L = likelihoodof(K_model, record(reports = periods.reports))
+Pi_post = bayesupdate(L, Pi_prior)  % Cutoff and reporting rates
+Pi_post_domain = cartprod(first_absent = posintegers, background = posreals, signal = posreals)
+Pi_post_input = record(first_absent = 6, background = 1.0, signal = 4.0)
+
+###
+## Calendar time
+
+A cutoff of 2020 means that the record ended before we observed extinction.
+###
+
+cutoff = [1934, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020][first_absent]
+false_fraction = background / (background + signal)  % Mistaken fraction before extinction
