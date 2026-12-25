@@ -1,0 +1,63 @@
+%%%
+# Did that octopus aim at its neighbour?
+
+An octopus can shoot debris between its front two arms or redirect it
+to one side. Does the direction predict a hit at the same throw strength?
+
+**Paper.** [Godfrey-Smith et al. (2022), Results](https://doi.org/10.1371/journal.pone.0276482).
+
+| Release | Hits in all settings, paper | Hits in social settings, model |
+| --- | ---: | ---: |
+| Central | 11 / 84 | 11 / 45 |
+| Offset | 6 / 14 | 6 / 8 |
+
+**Try it.** Sample `Pi_post`. Compare `central_hit` and `offset_hit` for throws
+of medium strength. Neither distance to the neighbour nor intent was measured.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Throws with another octopus involved
+
+Use [S1 Data](https://doi.org/10.1371/journal.pone.0276482.s003), columns Hit,
+SDE, Vigor and Arms. Keep S and D S contexts. Count L1/R1 and Probably L1/R1
+as central, and releases under or outside either front arm as offset.
+Drop Unknown and the three entries labelled Not clear. Omit event 27-5,
+whose hit field is blank, from the fitted counts.
+###
+
+throws = table(
+    offset = [0, 0, 0, 1, 1, 1],
+    vigor = [-1, 0, 1, -1, 0, 1],
+    total = [16, 14, 15, 2, 5, 1],
+    hits = [2, 3, 6, 2, 3, 1],
+)
+
+###
+## Release direction and strength
+
+Give low, medium and high vigor equal spacing on the log odds scale.
+The common direction effect pools the eight offset throws. Repeated throws
+by one animal may be more alike than this model allows.
+###
+
+intercept ~ Normal(0, 2)
+direction ~ Normal(0, 1.5)  % Offset effect on log odds
+strength ~ Normal(0, 1.5)  % Effect of one vigor step
+chance = invlogit.(intercept .+ direction .* throws.offset .+ strength .* throws.vigor)
+hits ~ Binomial.(throws.total, chance)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(intercept = intercept, direction = direction, strength = strength))
+K_model = kernelof(record(hits = hits), intercept, direction, strength)
+L = likelihoodof(K_model, record(hits = throws.hits))
+Pi_post = bayesupdate(L, Pi_prior)  % Probability of hitting another octopus
+Pi_post_domain = cartprod(intercept = reals, direction = reals, strength = reals)
+Pi_post_input = record(intercept = -1.2, direction = 2.0, strength = 0.7)
+
+central_hit = invlogit(intercept)  % Central release at medium vigor
+offset_hit = invlogit(intercept + direction)  % Offset release at medium vigor
+difference = offset_hit - central_hit  % Change in hit probability

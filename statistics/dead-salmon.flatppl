@@ -1,0 +1,83 @@
+%%%
+# Did a dead salmon recognise an emotion?
+
+Researchers showed a dead salmon photographs of people. A brain scan
+produced apparent activity. How often might an equally unresponsive
+subject produce at least one apparent discovery?
+
+**Source.** [Bennett et al. (2009), GLM results](https://prefrontal.org/files/posters/Bennett-Salmon-2009.pdf).
+
+| Analysis | Active voxels |
+| --- | ---: |
+| Uncorrected p below 0.001, minimum cluster size 3 | 16 of 8,064 |
+| After either familywise or false discovery rate correction | 0 |
+
+**Try it.** Sample `Pi_post`. Compare `independent_any` with the posterior
+mean of `any_cluster`, about 0.890. Inspect `cluster_count` to see how many
+groups could account for 16 voxels.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Independent tests as a benchmark
+
+Use the search volume and nominal voxel threshold in the poster.
+Before any cluster filter, independent uniform null p-values would
+produce 8.064 threshold crossings on average. With every null true,
+the false discovery proportion is one whenever there is a discovery.
+###
+
+voxels = 8064
+threshold = 0.001
+independent_any = -expm1(voxels * log1p(-threshold))  % At least one threshold crossing
+
+###
+## Clumps of false positives
+
+Nearby voxels can cross the threshold together. Model the number of
+retained clusters as Poisson. Each has three voxels plus a geometric
+number of extras. This teaching model approximates sparse clusters and
+ignores their positions. The poster also reports one 81 mm³ cluster, which
+the model does not use. Only the total enters, so the two parameters depend
+strongly on their priors.
+###
+
+active = 16  % Uncorrected total in the poster
+minimum_size = 3
+rate ~ Gamma(2, 1)  % Expected retained clusters per scan
+stop ~ Beta(2, 2)  % Chance each extra voxel ends the cluster
+
+###
+## Sum over unknown cluster counts
+
+With k clusters there are active − 3k extras. They can be allocated to the
+clusters in choose(extras + k − 1, k − 1) ways. Multiply by the probability
+of k clusters and sum over all possible positive k for this observed total.
+###
+
+k = indicesof(ones(div(active, minimum_size)))
+extras = active .- minimum_size .* k
+log_ways = loggamma.(extras .+ k) .- loggamma.(k) .- loggamma.(extras .+ 1)
+log_count = k .* log(rate) .- rate .- loggamma.(k .+ 1)
+log_sizes = log_ways .+ k .* log(stop) .+ extras .* log1p(-stop)
+terms = log_count .+ log_sizes
+observation = logweighted(logsumexp(terms), Dirac(0))
+
+###
+## Posterior
+
+Conditional on k clusters the rate has a Gamma(k + 2, 2) posterior. The chance
+of zero clusters in a repeat is then (2/3)^(k + 2). Averaging over the five
+possible counts gives 0.1104. The corrected count describes the same scan
+and supplies no independent trial.
+###
+
+Pi_prior = lawof(record(rate = rate, stop = stop))
+L = likelihoodof(functionof(observation, rate, stop), 0)
+Pi_post = bayesupdate(L, Pi_prior)  % Rate and size of apparent clusters
+Pi_post_domain = cartprod(rate = posreals, stop = unitinterval)
+Pi_post_input = record(rate = 2.0, stop = 0.4)
+
+cluster_count = softmax(terms)  % Probabilities of one through five clusters
+any_cluster = -expm1(-rate)  % At least one retained cluster in a repeat
+mean_size = minimum_size + (1 - stop) / stop  % Expected voxels per retained cluster

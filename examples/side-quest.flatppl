@@ -1,0 +1,85 @@
+%%%
+# Is this a side quest?
+
+A developer switches from project A to B. Does the next switch go back to A?
+Use the number of commits in B to distinguish brief detours from longer visits.
+
+**Source.** Anonymous counts from one developer's Git history. Across 2,025
+complete visits, 591 ended in a return. Among single-commit visits, 447 of
+1,613 ended in a return.
+
+**Try it.** Sample `Pi_post`. Compare `back_after_one` with `back_after_six`.
+Does a short visit really predict a return?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Visits
+
+Order non-merge commits by author time within each local day. Collapse consecutive
+commits in one repository into a visit. Keep visits with a predecessor and a
+successor that day. A return means that those neighbours share a repository.
+Group six or more commits in the final row.
+###
+
+visits = table(
+    commits = [1, 2, 3, 4, 5, 6],
+    returns = [447, 99, 22, 12, 3, 8],
+    onward = [1166, 169, 52, 23, 11, 13],
+)
+
+###
+## A hidden choice on entry
+
+Each visit independently draws a short or long stay. Each commit brings the same
+chance of staying for another, conditional on the type. Order the two continuation
+probabilities. Learn the return probabilities separately, so a short visit need
+not be a detour.
+###
+
+share ~ Beta(2, 2)  % Share of short visits
+short ~ Beta(1, 4)  % Continue a short visit
+extra ~ Beta(2, 2)
+long = short + (1 - short) * extra  % Continue a long visit
+back ~ iid(Beta(1, 1), 2)  % Return probability by type
+
+###
+## Marginalise the type
+
+For k commits the probability is q^(k−1) (1−q). Reaching six takes five
+continuations. The last bin includes every subsequent departure time.
+###
+
+duration(q) = q .^ (visits.commits .- 1) .* ifelse.(visits.commits .< 6, 1 - q, 1.0)
+brief = share .* duration(short)
+extended = (1 - share) .* duration(long)
+return_mass = back[1] .* brief .+ back[2] .* extended
+onward_mass = (1 - back[1]) .* brief .+ (1 - back[2]) .* extended
+counts_data = cat(visits.returns, visits.onward)
+counts ~ Multinomial(sum(counts_data), cat(return_mass, onward_mass))
+
+###
+## Posterior
+
+The sample describes completed visits. Simultaneous work on several projects
+can generate the same pattern as a change of focus.
+###
+
+Pi_prior = lawof(record(share = share, short = short, extra = extra, back = back))
+K_model = kernelof(record(counts = counts), share, short, extra, back)
+L = likelihoodof(K_model, record(counts = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Durations and destinations
+Pi_post_domain = cartprod(
+    share = unitinterval, short = unitinterval,
+    extra = unitinterval, back = cartpow(unitinterval, 2),
+)
+Pi_post_input = record(share = 0.8, short = 0.1, extra = 0.45, back = [0.28, 0.35])
+
+###
+## Predict the next switch
+###
+
+back_by_length = return_mass ./ (brief .+ extended)
+back_after_one = back_by_length[1]  % Return after one commit
+back_after_six = back_by_length[6]  % Return after six or more commits
+return_rate = sum(return_mass)  % Return after a complete visit

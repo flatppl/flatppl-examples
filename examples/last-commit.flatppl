@@ -1,0 +1,63 @@
+%%%
+# Was that the last commit of the evening?
+
+A developer makes a commit at night. What is the chance of another within
+an hour? Does the answer change after fifteen minutes of silence?
+
+**Source.** Anonymous waiting times from one developer's local Git history.
+Of 61 evenings, 39 had another commit within an hour. On 29 of those 39
+evenings the next commit went to a different project.
+
+**Try it.** Sample `Pi_post`. Compare `another_hour` with 39/61, then
+`after_quarter` with the 11 further commits among 33 evenings still at risk.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Time at risk
+
+Take the first non-merge commit between 20:00 inclusive and 23:00 exclusive,
+by local author time. Follow it until the next strictly later commit or sixty
+minutes, whichever comes first. Right censor the 22 waits without another commit.
+Times sum the minutes spent at risk in each interval, rounded to 0.01 minute.
+###
+
+waits = table(
+    width = [5, 10, 15, 30],
+    minutes = [248.82, 371.90, 458.97, 733.52],
+    events = [18, 10, 4, 7],
+)
+
+###
+## A changing hazard
+
+Within each interval a constant hazard h contributes h for each event
+and exp(−h t) for t minutes at risk. Poisson counts with the same exposure
+give the same likelihood up to constants. Each prior adds one event and
+thirty minutes of exposure.
+###
+
+hazard ~ iid(Gamma(1, 30), lengthof(waits))  % Rate per minute
+events ~ Poisson.(hazard .* waits.minutes)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(hazard = hazard))
+K_model = kernelof(record(events = events), hazard)
+L = likelihoodof(K_model, record(events = waits.events))
+Pi_post = bayesupdate(L, Pi_prior)  % Four waiting rates
+Pi_post_domain = cartprod(hazard = cartpow(posreals, lengthof(waits)))
+Pi_post_input = record(hazard = [0.07, 0.03, 0.01, 0.01])
+
+###
+## How much longer?
+
+After fifteen quiet minutes, only the last two intervals remain. Git timestamps
+record activity that may include automated work.
+###
+
+exposure = hazard .* waits.width
+another_hour = -expm1(-sum(exposure))  % Another commit within the original hour
+after_quarter = -expm1(-(exposure[3] + exposure[4]))  % Another in the remaining 45 minutes

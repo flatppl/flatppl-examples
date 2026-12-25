@@ -1,0 +1,80 @@
+%%%
+# Can you answer a maths question in your sleep?
+
+During verified lucid dreams, participants answered questions with eye
+movements or muscle contractions. What fraction of attempts produced a
+readable answer? How often was that answer right?
+
+**Paper.** [Konkoly et al. (2021), Table 2](https://doi.org/10.1016/j.cub.2021.01.026).
+
+| Task | Correct | Incorrect | Ambiguous | Silent |
+| --- | ---: | ---: | ---: | ---: |
+| Maths | 8 | 3 | 8 | 74 |
+| Other | 21 | 2 | 20 | 22 |
+
+**Try it.** Sample `Pi_post`. Compare `solved` with 8/93 and `accuracy` with
+8/11. Both concern the same eight correct answers.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Keep the silent trials
+
+Table 2 gives the US, two German and Dutch maths tasks, followed here by
+five French tasks. Preserve the four possible outcomes in the order above.
+Team and task differ together. The contrast cannot isolate an effect of maths.
+###
+
+trials = table(
+    arithmetic = [1, 1, 1, 1, 0, 0, 0, 0, 0],
+    correct = [6, 0, 1, 1, 7, 0, 0, 12, 2],
+    incorrect = [1, 0, 2, 0, 2, 0, 0, 0, 0],
+    ambiguous = [5, 0, 2, 1, 2, 2, 0, 14, 2],
+    silent = [19, 4, 45, 6, 2, 2, 4, 13, 1],
+)
+totals(mask) = [
+    sum(trials.correct .* mask), sum(trials.incorrect .* mask),
+    sum(trials.ambiguous .* mask), sum(trials.silent .* mask),
+]
+maths_data = totals(trials.arithmetic)
+other_data = totals(1 .- trials.arithmetic)
+
+###
+## Share information between tasks
+
+Split attempts into clear and unclear responses. For a clear response model
+whether it is correct. For an unclear response model whether the raters saw
+an ambiguous signal or nothing. Each group has three log odds around a common
+centre. Repeated questions to one sleeper may be more alike than the model allows.
+###
+
+centre ~ iid(Normal(0, 1.5), 3)  % Common log odds for the three splits
+maths_shift ~ iid(Normal(0, 1), 3)
+other_shift ~ iid(Normal(0, 1), 3)
+outcomes(p) = [
+    p[1] * p[2], p[1] * (1 - p[2]),
+    (1 - p[1]) * p[3], (1 - p[1]) * (1 - p[3]),
+]
+maths = outcomes(invlogit.(centre .+ maths_shift))
+other = outcomes(invlogit.(centre .+ other_shift))
+answers ~ Multinomial(sum(maths_data), maths)
+controls ~ Multinomial(sum(other_data), other)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(centre = centre, maths_shift = maths_shift, other_shift = other_shift))
+K_model = kernelof(record(answers = answers, controls = controls), centre, maths_shift, other_shift)
+L = likelihoodof(K_model, record(answers = maths_data, controls = other_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Outcome probabilities by task
+triple = cartpow(reals, 3)
+Pi_post_domain = cartprod(centre = triple, maths_shift = triple, other_shift = triple)
+Pi_post_input = record(
+    centre = [-1.0, 1.0, -1.0], maths_shift = [-1.0, 0.0, -1.0], other_shift = [0.5, 1.0, 1.0],
+)
+
+solved = maths[1]  % Correct answer per maths attempt
+readable = maths[1] + maths[2]  % Unambiguous answer per maths attempt
+accuracy = solved / readable  % Correct given an unambiguous answer
+other_accuracy = other[1] / (other[1] + other[2])  % Same condition on other tasks

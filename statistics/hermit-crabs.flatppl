@@ -1,0 +1,64 @@
+%%%
+# How many crabs move house when one shell arrives?
+
+A hermit crab takes an empty shell and leaves another behind. A second crab
+can then move in. How far does one vacancy travel in 45 minutes?
+
+**Paper.** [Chase, Weissburg and DeWitt (1988), Table II](https://doi.org/10.1016/S0003-3472(88)80195-7).
+
+**Try it.** Sample `Pi_post`. The mean of `four_moves` should be near 0.123.
+Compare `capped_mean` with the observed 402/188. Why is it a lower bound?
+%%%
+flatppl_compat = "0.1"
+
+###
+## Vacancies at West Meadow Beach
+
+Recover counts from each row's sample size and percentages in Table II.
+Rows follow the six starting shell types in the paper. Each percentage
+rounded to one decimal place permits exactly one count. The authors group
+chains with four or more recipients. Use the standard 45-minute window.
+###
+
+trials = table(
+    none = [0, 0, 0, 1, 0, 2],
+    one = [10, 12, 7, 12, 8, 12],
+    two = [8, 10, 5, 3, 15, 13],
+    three = [12, 7, 12, 4, 7, 5],
+    longer = [7, 5, 7, 0, 3, 1],
+)
+counts_data = [
+    sum(trials.none), sum(trials.one), sum(trials.two), sum(trials.three), sum(trials.longer),
+]
+
+###
+## An absorbing chain
+
+Pool starting shells in their observed proportions. At stage j the vacancy
+either reaches crab j or stops for the rest of the window. Reaching stage
+four ends our observation, even if a fifth crab later takes a shell.
+###
+
+advance ~ iid(Beta(1, 1), 4)  % Chance of each move given the preceding ones
+reach = cumprod(advance)
+stop = cat([1.0], reach[[1, 2, 3]]) .* (1 .- advance)
+counts ~ Multinomial(sum(counts_data), cat(stop, [reach[4]]))
+
+###
+## Posterior
+
+The four stages have 185/188, 124/185, 70/124 and 23/70 successes.
+Add one success and one failure to each stage. The product of the four
+posterior means gives the probability of reaching the fourth crab.
+###
+
+Pi_prior = lawof(record(advance = advance))
+K_model = kernelof(record(counts = counts), advance)
+L = likelihoodof(K_model, record(counts = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Four transition probabilities
+Pi_post_domain = cartprod(advance = cartpow(unitinterval, 4))
+Pi_post_input = record(advance = [0.98, 0.67, 0.56, 0.33])
+
+four_moves = reach[4]  % At least four recipients
+capped_mean = sum(reach)  % Expected recipients counting at most four
+hand_me_downs = capped_mean - reach[1]  % Expected later recipients up to the cap
