@@ -1,0 +1,56 @@
+%%%
+# Does the host know where the prize is?
+
+You pick one of three doors. The host opens another door and reveals a goat. Should
+you switch? The answer depends on how the host chose the door.
+
+**Source.** [The Monty Hall problem](https://www.stat.berkeley.edu/~stark/SticiGui/Text/montyHall.htm).
+Here the host sometimes chooses at random and could reveal the prize.
+
+| Host policy | Win probability if you switch after seeing a goat |
+| --- | ---: |
+| Always avoids the prize | 2/3 |
+| Opens a random unchosen door | 1/2 |
+| Equally likely to follow either policy before the reveal | 3/5 |
+
+**Try it.** Sample `Pi_post`. Compare the mean of `switch_win` with 3/5. Change
+the prior on `knowledge` to `Beta(9, 1)` and predict the direction of the change.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Before the host opens a door
+
+A uniform prior gives the two policies equal probability on the first play. The prize
+location is independent of the host's knowledge.
+###
+
+knowledge ~ Beta(1, 1)  % Chance the host knows and avoids the prize
+correct ~ Bernoulli(1 / 3)  % The initial choice wins
+
+###
+## Observe a goat
+
+When the initial choice wins, both remaining doors hide goats. Otherwise an uninformed
+host reveals a goat only half the time.
+###
+
+goat_chance = ifelse(correct == 1, 1.0, knowledge + (1 - knowledge) / 2)
+goat ~ Bernoulli(goat_chance)
+
+###
+## Posterior
+
+Switching wins precisely when the original choice was wrong. Its joint probability with
+a goat reveal is $(2/3)(3/4) = 1/2$. Add $1/3$ for a correct first choice to obtain
+the probability of a goat reveal. The conditional probability is $(1/2)/(5/6) = 3/5$.
+###
+
+Pi_prior = lawof(record(knowledge = knowledge, correct = correct))
+K_model = kernelof(record(goat = goat), knowledge, correct)
+L = likelihoodof(K_model, record(goat = true))
+Pi_post = bayesupdate(L, Pi_prior)  % Host knowledge and initial choice
+Pi_post_domain = cartprod(knowledge = unitinterval, correct = booleans)
+Pi_post_input = record(knowledge = 0.5, correct = false)
+
+switch_win = 1 - correct  % One when switching wins

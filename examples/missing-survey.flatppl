@@ -1,0 +1,59 @@
+%%%
+# What did the people who stayed silent think?
+
+Forty of 100 people ignored a survey. Among those who answered, 36 of 60 supported a
+proposal. How much does estimated support depend on the missing opinions?
+
+**Try it.** Sample `Pi_post`. Compare `random_missing` with `lower_support` and
+`higher_support`. The same 60 replies support all three scenarios.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Synthetic survey
+
+The response rate and the support rate among respondents have independent uniform priors.
+Each person replies yes, replies no or stays silent.
+###
+
+invited = 100
+replies_data = 60
+support_data = 36
+
+response_rate ~ Beta(1, 1)
+support_rate ~ Beta(1, 1)  % Support among respondents
+outcome = [
+    response_rate * support_rate,
+    response_rate * (1 - support_rate),
+    1 - response_rate,
+]
+counts ~ Multinomial(invited, outcome)  % Yes, no and missing
+
+###
+## Posterior
+
+The response rate has posterior Beta(61, 41). Among respondents, support has
+posterior Beta(37, 25), with mean 0.597.
+###
+
+Pi_prior = lawof(record(response_rate = response_rate, support_rate = support_rate))
+K_model = kernelof(record(counts = counts), response_rate, support_rate)
+counts_data = [support_data, replies_data - support_data, invited - replies_data]
+L = likelihoodof(K_model, record(counts = counts_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Response and conditional support rates
+Pi_post_domain = cartprod(response_rate = unitinterval, support_rate = unitinterval)
+Pi_post_input = record(response_rate = 0.6, support_rate = 0.6)
+
+###
+## Sensitivity to nonresponse
+
+Suppose the odds of support among nonrespondents are half, equal to or twice those
+among respondents. The survey cannot identify this odds ratio. Average the two groups'
+support probabilities using the estimated response rate in the population.
+###
+
+other_rate(p, ratio) = ratio * p / (1 - p + ratio * p)
+population(r, p, ratio) = r * p + (1 - r) * other_rate(p, ratio)
+lower_support = population(response_rate, support_rate, 0.5)
+random_missing = support_rate  % Equal odds in both groups
+higher_support = population(response_rate, support_rate, 2.0)

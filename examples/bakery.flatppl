@@ -1,0 +1,65 @@
+%%%
+# How much bread should the baker make?
+
+The bakery stocks six loaves and often sells out. Six sales could mean six customers
+wanted a loaf, or demand could have been higher. Estimate tomorrow's demand and choose
+a batch size.
+
+**Try it.** Sample `Pi_post`. Plot the mean of `expected_loss` by index. The minimum
+occurs at seven loaves. The posterior mean losses for six, seven and eight are about
+2.35, 1.93 and 2.32 cost units.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Thirty synthetic trading days
+
+Ten potential customers each buy at most one loaf per day. The last row counts all
+18 days when demand reached or exceeded six.
+###
+
+sales = table(
+    loaves = [0, 1, 2, 3, 4, 5, 6],
+    days = [0, 0, 1, 1, 3, 7, 18],
+)
+
+###
+## Sales at the stock limit
+
+For each possible demand from zero through ten, compute the Binomial probability.
+Pool the upper tail into one outcome before comparing it with the sales histogram.
+###
+
+buy ~ Beta(1, 1)  % Daily purchase probability per customer
+demand = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+ways = [1, 10, 45, 120, 210, 252, 210, 120, 45, 10, 1]  % Binomial coefficients
+mass = ways .* (buy .^ demand) .* ((1 - buy) .^ (10 .- demand))
+sold_out = sum(mass[[7, 8, 9, 10, 11]])  % At least six buyers
+sales_mass = cat(mass[[1, 2, 3, 4, 5, 6]], [sold_out])
+days ~ Multinomial(sum(sales.days), sales_mass)
+
+###
+## Posterior
+###
+
+Pi_prior = lawof(record(buy = buy))
+K_model = kernelof(record(days = days), buy)
+L = likelihoodof(K_model, record(days = sales.days))
+Pi_post = bayesupdate(L, Pi_prior)  % Purchase probability
+Pi_post_domain = cartprod(buy = unitinterval)
+Pi_post_input = record(buy = 0.6)
+
+###
+## Tomorrow's decision
+
+A leftover costs one unit. Each unmet request costs three. For every candidate batch,
+average the loss over tomorrow's possible demand. Choose the batch with the lowest
+posterior mean loss.
+###
+
+batches = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+# Each row represents a batch size and each column a possible demand.
+surplus = addaxes(batches, 0, 1) .- addaxes(demand, 1, 0)
+cost = max.(surplus, 0) .+ 3 .* max.(-surplus, 0)
+expected_loss = cost * mass  % Expected cost for one to ten loaves
+expected_demand = 10 * buy  % Expected requests before the stock limit

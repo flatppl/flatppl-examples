@@ -1,0 +1,49 @@
+%%%
+# Can an anonymous survey estimate a sensitive proportion?
+
+A private coin toss tells each respondent whether to answer honestly or to give a
+random answer. Only the number of yes answers reaches the researcher.
+
+**Try it.** Sample `Pi_post`. Compare the observed 38% yes rate with the posterior
+mean of `prevalence`, about 26.5%. Then change `honesty` to 1 and compare interval widths.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Synthetic responses
+
+A person who receives the random instruction flips a second fair coin. Heads means yes.
+Both tosses are independent of the person's true answer.
+###
+
+respondents = 100
+yes_data = 38
+honesty = 0.5  % Probability of the honest instruction
+
+###
+## Observation model
+
+Marginalize the private coin tosses. A yes can come from an honest yes or from a
+random answer. Each person contributes one response.
+###
+
+prevalence ~ Beta(1, 1)  % Population fraction whose true answer is yes
+reported_rate = honesty * prevalence + (1 - honesty) / 2
+yes ~ Binomial(respondents, reported_rate)
+
+###
+## Posterior
+
+With a fair first coin the prior on `reported_rate` is uniform from 0.25 to 0.75.
+Updating gives a Beta(39, 63) law restricted to that interval. Subtract 0.25 and
+double to recover the posterior on prevalence.
+###
+
+Pi_prior = lawof(record(prevalence = prevalence))
+K_model = kernelof(record(yes = yes), prevalence)
+L = likelihoodof(K_model, record(yes = yes_data))
+Pi_post = bayesupdate(L, Pi_prior)  % Underlying prevalence
+Pi_post_domain = cartprod(prevalence = unitinterval)
+Pi_post_input = record(prevalence = 0.3)
+
+honest_yes_share = honesty * prevalence / reported_rate  % Honest share of reported yes answers

@@ -1,0 +1,53 @@
+%%%
+# Is it worth trying the less familiar machine?
+
+Two plays remain. Machine A has a slightly better estimated win rate. Machine B
+has little history. A win on B would make it the better choice for the last play.
+
+**Try it.** Sample `Pi_post`. Compare the posterior means of `greedy_wins` and
+`explore_wins`. The strategies yield 1.039 and 1.060 expected wins respectively.
+With just one play left, A is the better choice.
+%%%
+flatppl_compat = "0.1"
+
+###
+## Synthetic play history
+
+Assume a constant probability of winning on each machine. Each play costs the same
+and each win pays one unit. Rows A and B have independent uniform priors.
+###
+
+history = table(plays = [100, 2], wins = [52, 1])
+rate ~ iid(Beta(1, 1), 2)  % Win probabilities on A and B
+wins ~ Binomial.(history.plays, rate)
+
+###
+## Posterior
+
+Machine A has posterior Beta(53, 49) and B has Beta(2, 2).
+###
+
+Pi_prior = lawof(record(rate = rate))
+K_model = kernelof(record(wins = wins), rate)
+L = likelihoodof(K_model, record(wins = history.wins))
+Pi_post = bayesupdate(L, Pi_prior)  % Both win probabilities
+Pi_post_domain = cartprod(rate = cartpow(unitinterval, 2))
+Pi_post_input = record(rate = [0.52, 0.5])
+
+###
+## Two decisions
+
+After playing A its posterior mean stays above 0.5 regardless of the result. After
+playing B its mean becomes 0.6 on a win or 0.4 on a loss. Compare starting on A
+with starting on B, choosing the higher posterior mean for the second play in each case.
+
+For each possible pair of true rates, average over the first outcome. Then average
+over the posterior. Using the square of B's posterior mean would lose the value of
+learning from a win.
+###
+
+a = rate[1]  % True rate on A
+b = rate[2]  % True rate on B
+greedy_wins = 2 * a  % Choose A twice
+explore_wins = b + b * b + (1 - b) * a  % Try B, repeat B only after a win
+gain = explore_wins - greedy_wins  % Expected extra wins from trying B
