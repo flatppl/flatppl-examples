@@ -3925,25 +3925,27 @@ model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_histosys_shifts = sub.(
   ),
 )
 model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_EWWW_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_EWWW_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_histosys_shifts[[1, 2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[355],
   [staterror[14], staterror[15], staterror[16], staterror[17]],
 )
 model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_0J,
   normsys_interp_poly6_exp_products[339],
@@ -4072,13 +4074,14 @@ model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_otherH_SR_0j_DF_DNN_ptH_0_10
   normsys_interp_poly6_exp_products[363],
 )
 model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_qqWW_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_qqWW_SR_0j_DF_DNN_ptH_0_10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_0_10_x_complete_ggFVBF_01jDF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_0jet_ptH_0_10
   .* normsys_interp_poly6_exp_products[352],
@@ -4381,37 +4384,40 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts = sub.(
   ),
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_EWWW_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_EWWW_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[1, 2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[381],
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_0J,
   normsys_interp_poly6_exp_products[365],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[366],
@@ -4471,25 +4477,27 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_WZ_SR_0j_DF_DNN_ptH_gt10_x_o
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ZZ_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ZZ_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[385],
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_Ztt_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_Ztt_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[386],
   [staterror[18], staterror[19], staterror[20], staterror[21]],
@@ -4500,25 +4508,27 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ddFakes_SR_0j_DF_DNN_ptH_gt1
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_0J_pTH_all_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_0J_pTH_all_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[372],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_0_60_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_0_60_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[373],
@@ -4529,13 +4539,14 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_120_200_SR_0
   normsys_interp_poly6_exp_products[374],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_60_120_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_60_120_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[10], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[375],
@@ -4566,22 +4577,26 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ggWW_SR_0j_DF_DNN_ptH_gt10_x
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_otherH_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_otherH_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[11], :][.row, .col],
+  max.(
+    model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_otherH_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[11], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[389],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_qqWW_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_qqWW_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[12, 13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_0jet_ptH_gt10
   .* normsys_interp_poly6_exp_products[378],
@@ -4599,13 +4614,14 @@ model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_ttbar_SR_0j_DF_DNN_ptH_gt10_
   [staterror[18], staterror[19], staterror[20], staterror[21]],
 )
 model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_wt_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_wt_SR_0j_DF_DNN_ptH_gt10_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_0j_DF_DNN_ptH_gt10_x_complete_ggFVBF_01jDF_histosys_shifts[[14, 15], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_0jet_ptH_gt10
   .* normsys_interp_poly6_exp_products[380],
@@ -5577,11 +5593,14 @@ model_SR_1j_DF_VBF_DNN_ptH_gt120_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_VBF_DNN_
   [staterror[28], staterror[29], staterror[30]],
 )
 model_SR_1j_DF_VBF_DNN_ptH_gt120_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_VBF_DNN_ptH_gt120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  hepphys.interp_poly6_lin.(
-    [1.0936859846115112, 0.8930931091308594, 0.9581809043884277],
-    model_SR_1j_DF_VBF_DNN_ptH_gt120_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_VBF_DNN_ptH_gt120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal,
-    [1.605122685432434, 0.7902034521102905, 0.5496339797973633],
-    theo_wt_shower_1j,
+  max.(
+    hepphys.interp_poly6_lin.(
+      [1.0936859846115112, 0.8930931091308594, 0.9581809043884277],
+      model_SR_1j_DF_VBF_DNN_ptH_gt120_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_VBF_DNN_ptH_gt120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal,
+      [1.605122685432434, 0.7902034521102905, 0.5496339797973633],
+      theo_wt_shower_1j,
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[465],
@@ -5893,13 +5912,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_1j_D
   normsys_interp_poly6_exp_products[475],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[476],
@@ -5910,11 +5930,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_fwdH_SR_1j
   normsys_interp_poly6_exp_products[477],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[2, 3], :][.row, .col],
+  max.(
+    model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[2, 3], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[494],
 )
@@ -5959,13 +5982,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_Vgamma_SR_1j_DF_ggF_D
   [staterror[31], staterror[32], staterror[33], staterror[34]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[496],
   [staterror[31], staterror[32], staterror[33], staterror[34]],
@@ -5976,13 +6000,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_p
   [staterror[31], staterror[32], staterror[33], staterror[34]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[5, 6, 7, 8, 9, 10, 11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_1jet_ptH_000_060
   .* normsys_interp_poly6_exp_products[482],
@@ -5994,13 +6019,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ddFakes_SR_1j_DF_ggF_
   [staterror[31], staterror[32], staterror[33], staterror[34]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ggF_gg2H_0J_pTH_all_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ggF_gg2H_0J_pTH_all_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[12, 13, 14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[483],
@@ -6050,13 +6076,14 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_otherH_SR_1j_DF_ggF_D
   normsys_interp_poly6_exp_products[500],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[15, 16], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_1jet_ptH_000_060
   .* normsys_interp_poly6_exp_products[490],
@@ -6068,26 +6095,28 @@ model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF
   [staterror[31], staterror[32], staterror[33], staterror[34]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_000_060
   .* normsys_interp_poly6_exp_products[491],
   [staterror[31], staterror[32], staterror[33], staterror[34]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_000_060_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_000_060_x_complete_ggFVBF_01jDF_histosys_shifts[[18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_000_060
   .* normsys_interp_poly6_exp_products[492],
@@ -6361,13 +6390,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts = sub
   ),
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_EWWW_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_EWWW_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[523],
   [staterror[35], staterror[36], staterror[37], staterror[38]],
@@ -6378,13 +6408,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_0J_SR_1j_D
   normsys_interp_poly6_exp_products[502],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_1J_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[503],
@@ -6395,11 +6426,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_fwdH_SR_1j
   normsys_interp_poly6_exp_products[504],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[3], :][.row, .col],
+  max.(
+    model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[3], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[524],
 )
@@ -6419,13 +6453,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_3
   normsys_interp_poly6_exp_products[507],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200,
   normsys_interp_poly6_exp_products[508],
@@ -6451,13 +6486,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_Vgamma_SR_1j_DF_ggF_D
   [staterror[35], staterror[36], staterror[37], staterror[38]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[5, 6], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[526],
   [staterror[35], staterror[36], staterror[37], staterror[38]],
@@ -6468,13 +6504,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_p
   [staterror[35], staterror[36], staterror[37], staterror[38]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_1jet_ptH_060_120
   .* normsys_interp_poly6_exp_products[512],
@@ -6491,13 +6528,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_0J_pTH_all_S
   normsys_interp_poly6_exp_products[513],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_0_60_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_0_60_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[514],
@@ -6508,13 +6546,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_120_2
   normsys_interp_poly6_exp_products[515],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_60_120_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggF_gg2H_1J_ptH_60_120_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[516],
@@ -6545,22 +6584,26 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ggWW_SR_1j_DF_ggF_DNN
   [staterror[35], staterror[36], staterror[37], staterror[38]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_otherH_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_otherH_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[10], :][.row, .col],
+  max.(
+    model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_otherH_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[10], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[530],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_1jet_ptH_060_120
   .* normsys_interp_poly6_exp_products[520],
@@ -6572,13 +6615,14 @@ model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF
   [staterror[35], staterror[36], staterror[37], staterror[38]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_060_120_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_060_120_x_complete_ggFVBF_01jDF_histosys_shifts[[12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_060_120
   .* normsys_interp_poly6_exp_products[521],
@@ -6882,13 +6926,14 @@ model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts = sub
   ),
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_EWWW_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_EWWW_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[552],
   [staterror[39], staterror[40], staterror[41], staterror[42]],
@@ -6928,13 +6973,14 @@ model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_3
   normsys_interp_poly6_exp_products[536],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[2, 3, 4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200,
   normsys_interp_poly6_exp_products[537],
@@ -6960,25 +7006,27 @@ model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_Vgamma_SR_1j_DF_ggF_D
   [staterror[39], staterror[40], staterror[41], staterror[42]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[555],
   [staterror[39], staterror[40], staterror[41], staterror[42]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[556],
   [staterror[39], staterror[40], staterror[41], staterror[42]],
@@ -7020,13 +7068,14 @@ model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ggF_gg2H_fwdH_SR_1j_D
   normsys_interp_poly6_exp_products[546],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ggF_gg2H_ge2J_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ggF_gg2H_ge2J_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[547],
@@ -7057,38 +7106,41 @@ model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN
   [staterror[39], staterror[40], staterror[41], staterror[42]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[9, 10, 11, 12, 13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[560],
   [staterror[39], staterror[40], staterror[41], staterror[42]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[14, 15, 16], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[550],
   [staterror[39], staterror[40], staterror[41], staterror[42]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_120_200_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_120_200_x_complete_ggFVBF_01jDF_histosys_shifts[[17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[551],
@@ -7441,13 +7493,14 @@ model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_1
   normsys_interp_poly6_exp_products[564],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200,
   normsys_interp_poly6_exp_products[565],
@@ -7483,25 +7536,27 @@ model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_WZ_SR_1j_DF_ggF_DNN_p
   [staterror[43], staterror[44], staterror[45], staterror[46]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ZZ_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[583],
   [staterror[43], staterror[44], staterror[45], staterror[46]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_Ztt_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[570],
@@ -7538,37 +7593,40 @@ model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_fwdH_SR_1j_D
   normsys_interp_poly6_exp_products[572],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ge2J_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ge2J_ptH_0_200_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[573],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ptH_200_300_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ptH_200_300_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[15], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[574],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ptH_gt300_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ggF_gg2H_ptH_gt300_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[16], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_gt300,
   normsys_interp_poly6_exp_products[575],
@@ -7589,38 +7647,41 @@ model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_qqWW_SR_1j_DF_ggF_DNN
   [staterror[43], staterror[44], staterror[45], staterror[46]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[17, 18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[587],
   [staterror[43], staterror[44], staterror[45], staterror[46]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[19, 20, 21], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[577],
   [staterror[43], staterror[44], staterror[45], staterror[46]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_wt_SR_1j_DF_ggF_DNN_ptH_200_300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_200_300_x_complete_ggFVBF_01jDF_histosys_shifts[[22], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[578],
@@ -7859,13 +7920,14 @@ model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_100
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[590],
@@ -7891,13 +7953,14 @@ model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_gt1
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_HistSyst_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200,
   normsys_interp_poly6_exp_products[592],
@@ -7989,13 +8052,14 @@ model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_triboson_SR_1j_DF_ggF_D
   [staterror[47], staterror[48], staterror[49]],
 )
 model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_expected = mul.(
-  (
+  max.(
     model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_ttbar_SR_1j_DF_ggF_DNN_ptH_gt300_x_overallSyst_x_StatUncert_ggFVBF_01jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_1j_DF_ggF_DNN_ptH_gt300_x_complete_ggFVBF_01jDF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_1jet_ptH_gt120
   .* normsys_interp_poly6_exp_products[597],
@@ -8347,13 +8411,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_0J_S
   normsys_interp_poly6_exp_products[608],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_1J_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_1J_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1, 2, 3, 4, 5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[609],
@@ -8368,13 +8433,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J
   normsys_interp_poly6_exp_products[630],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200,
   normsys_interp_poly6_exp_products[611],
@@ -8395,13 +8461,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J
   normsys_interp_poly6_exp_products[614],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200,
   normsys_interp_poly6_exp_products[615],
@@ -8432,26 +8499,28 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ
   [staterror[50], staterror[51]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[9, 10], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_mJJ_gt1000_ptH_0_200
   .* normsys_interp_poly6_exp_products[618],
   [staterror[50], staterror[51]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[619],
@@ -8468,25 +8537,27 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_0J_pTH
   normsys_interp_poly6_exp_products[620],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[621],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[14, 15, 16], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_120_200,
   normsys_interp_poly6_exp_products[622],
@@ -8502,13 +8573,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_fwdH_S
   normsys_interp_poly6_exp_products[624],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[17, 18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[625],
@@ -8543,26 +8615,28 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_triboson_SR_VBF
   [staterror[50], staterror[51]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ttbar_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ttbar_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[19], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[627],
   [staterror[50], staterror[51]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[20, 21, 22], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[628],
@@ -8845,13 +8919,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Vgamma_SR_VBF2J
   [staterror[52], staterror[53], staterror[54]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_WZ_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_WZ_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[660],
   [staterror[52], staterror[53], staterror[54]],
@@ -8862,26 +8937,28 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ
   [staterror[52], staterror[53], staterror[54]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[648],
   [staterror[52], staterror[53], staterror[54]],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[649],
@@ -8918,13 +8995,14 @@ model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_fwdH_S
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_1000_1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[652],
@@ -9210,13 +9288,14 @@ model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_
   normsys_interp_poly6_exp_products[670],
 )
 model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200,
   normsys_interp_poly6_exp_products[671],
@@ -9257,26 +9336,28 @@ model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_
   [staterror[55], staterror[56], staterror[57]],
 )
 model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[676],
   [staterror[55], staterror[56], staterror[57]],
 )
 model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_1000_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[677],
@@ -9615,13 +9696,14 @@ model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_m
   normsys_interp_poly6_exp_products[700],
 )
 model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200,
   normsys_interp_poly6_exp_products[701],
@@ -9652,38 +9734,41 @@ model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_WZ_SR_VBF2J_MJJ_3
   [staterror[58], staterror[59], staterror[60]],
 )
 model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[719],
   [staterror[58], staterror[59], staterror[60]],
 )
 model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_mJJ_350_700_ptH_0_200
   .* normsys_interp_poly6_exp_products[704],
   [staterror[58], staterror[59], staterror[60]],
 )
 model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_350_700_ptH_0_200
   .* normsys_interp_poly6_exp_products[705],
@@ -9710,13 +9795,14 @@ model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_1
   normsys_interp_poly6_exp_products[708],
 )
 model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_350_700_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[709],
@@ -10055,26 +10141,28 @@ model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_
   [staterror[61], staterror[62], staterror[63]],
 )
 model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_mJJ_700_1000_ptH_0_200
   .* normsys_interp_poly6_exp_products[734],
   [staterror[61], staterror[62], staterror[63]],
 )
 model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[735],
@@ -10151,13 +10239,14 @@ model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ttbar_SR_VBF2J_M
   [staterror[61], staterror[62], staterror[63]],
 )
 model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_700_1000_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[744],
@@ -10422,13 +10511,14 @@ model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJ
   normsys_interp_poly6_exp_products[761],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200,
   normsys_interp_poly6_exp_products[762],
@@ -10454,26 +10544,28 @@ model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_GT
   [staterror[64], staterror[65], staterror[66]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_mJJ_gt1000_ptH_0_200
   .* normsys_interp_poly6_exp_products[764],
   [staterror[64], staterror[65], staterror[66]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_0_200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3, 4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[765],
@@ -10803,13 +10895,14 @@ model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJ
   normsys_interp_poly6_exp_products[786],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1, 2, 3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[787],
@@ -10835,13 +10928,14 @@ model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJ
   normsys_interp_poly6_exp_products[790],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200,
   normsys_interp_poly6_exp_products[791],
@@ -10857,38 +10951,41 @@ model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_WZ_SR_VBF2J_MJJ_GT
   [staterror[67], staterror[68]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ZZ_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[5, 6], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[804],
   [staterror[67], staterror[68]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Zll_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[7, 8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[792],
   [staterror[67], staterror[68]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_Ztt_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[793],
@@ -10930,25 +11027,27 @@ model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_
   normsys_interp_poly6_exp_products[795],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[10, 11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[796],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_gt300_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_gt300_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_gt300,
   normsys_interp_poly6_exp_products[797],
@@ -10973,26 +11072,28 @@ model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_triboson_SR_VBF2J_
   [staterror[67], staterror[68]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ttbar_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_ttbar_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[798],
   [staterror[67], staterror[68]],
 )
 model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_wt_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_MJJ_GT1500_PTH_GT200_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[799],
@@ -11375,13 +11476,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts = su
   ),
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_EWWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_EWWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[830],
   [staterror[69], staterror[70], staterror[71], staterror[72]],
@@ -11392,13 +11494,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_0J_SR_VBF
   normsys_interp_poly6_exp_products[810],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[2, 3, 4, 5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[811],
@@ -11413,13 +11516,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_
   normsys_interp_poly6_exp_products[831],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[6, 7, 8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200,
   normsys_interp_poly6_exp_products[813],
@@ -11440,25 +11544,27 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_
   normsys_interp_poly6_exp_products[816],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200,
   normsys_interp_poly6_exp_products[817],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[10, 11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200,
   normsys_interp_poly6_exp_products[818],
@@ -11474,13 +11580,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[833],
   [staterror[69], staterror[70], staterror[71], staterror[72]],
@@ -11491,13 +11598,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ZZ_SR_VBF2J_mJJ_1000
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[13, 14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[820],
@@ -11509,13 +11617,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ddFakes_SR_VBF2J_mJJ
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[15, 16, 17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[821],
@@ -11526,13 +11635,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60
   normsys_interp_poly6_exp_products[822],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_120_200,
   normsys_interp_poly6_exp_products[823],
@@ -11548,25 +11658,27 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_VBF
   normsys_interp_poly6_exp_products[825],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[19, 20], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[826],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[21], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[827],
@@ -11577,34 +11689,39 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_S
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[22], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[836],
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[23, 24], :][.row, .col],
+  max.(
+    model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[23, 24], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[837],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[25, 26, 27, 28, 29, 30], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[838],
   [staterror[69], staterror[70], staterror[71], staterror[72]],
@@ -11615,26 +11732,28 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_VBF2J_mJ
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[31, 32], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[828],
   [staterror[69], staterror[70], staterror[71], staterror[72]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_1000_1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[33], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[829],
@@ -11956,13 +12075,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts = su
   ),
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_EWWW_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_EWWW_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[856],
   [staterror[73], staterror[74]],
@@ -11992,25 +12112,27 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_
   normsys_interp_poly6_exp_products[842],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[2, 3, 4, 5, 6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[843],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200,
   normsys_interp_poly6_exp_products[844],
@@ -12031,25 +12153,27 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_
   normsys_interp_poly6_exp_products[847],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200,
   normsys_interp_poly6_exp_products[848],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[10, 11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[858],
   [staterror[73], staterror[74]],
@@ -12060,25 +12184,27 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_1000
   [staterror[73], staterror[74]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ZZ_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ZZ_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[13, 14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[860],
   [staterror[73], staterror[74]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[15], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[849],
@@ -12115,37 +12241,40 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_VBF
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[16, 17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[851],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[18, 19, 20], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[852],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[21], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_gt300,
   normsys_interp_poly6_exp_products[853],
@@ -12160,13 +12289,14 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_
   normsys_interp_poly6_exp_products[863],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[864],
   [staterror[73], staterror[74]],
@@ -12177,26 +12307,28 @@ model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_triboson_SR_VBF2J_mJ
   [staterror[73], staterror[74]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[35], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[854],
   [staterror[73], staterror[74]],
 )
 model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_1000_1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_1000_1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[36, 37, 38], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[855],
@@ -12463,13 +12595,14 @@ model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_3
   [staterror[75], staterror[76], staterror[77]],
 )
 model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_350_1000_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_350_1000_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[887],
   [staterror[75], staterror[76], staterror[77]],
@@ -12501,13 +12634,14 @@ model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_350_1000_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_350_1000_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_350_1000_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_120_200,
   normsys_interp_poly6_exp_products[876],
@@ -12781,13 +12915,14 @@ model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_0J_SR_VBF2J
   normsys_interp_poly6_exp_products[894],
 )
 model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[895],
@@ -12817,13 +12952,14 @@ model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_35
   normsys_interp_poly6_exp_products[899],
 )
 model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200,
   normsys_interp_poly6_exp_products[900],
@@ -12895,13 +13031,14 @@ model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_VBF2J
   normsys_interp_poly6_exp_products[909],
 )
 model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_350_700_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_350_700_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[910],
@@ -13337,13 +13474,14 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_0J_SR_VBF2
   normsys_interp_poly6_exp_products[924],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[925],
@@ -13378,13 +13516,14 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_3
   normsys_interp_poly6_exp_products[930],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[2, 3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200,
   normsys_interp_poly6_exp_products[931],
@@ -13400,25 +13539,27 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_g
   normsys_interp_poly6_exp_products[933],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[4, 5, 6], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[947],
   [staterror[81], staterror[82], staterror[83], staterror[84]],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[7, 8, 9, 10, 11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[948],
   [staterror[81], staterror[82], staterror[83], staterror[84]],
@@ -13440,25 +13581,27 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ddFakes_SR_VBF2J_mJJ_
   [staterror[81], staterror[82], staterror[83], staterror[84]],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[935],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[936],
@@ -13469,13 +13612,14 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_2
   normsys_interp_poly6_exp_products[937],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[938],
@@ -13486,25 +13630,27 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_VBF2
   normsys_interp_poly6_exp_products[939],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[26, 27, 28], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[940],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[29, 30], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[941],
@@ -13515,58 +13661,65 @@ model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR
   normsys_interp_poly6_exp_products[942],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[31, 32, 33], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[951],
   [staterror[81], staterror[82], staterror[83], staterror[84]],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[34], :][.row, .col],
+  max.(
+    model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[34], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[952],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[35], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[953],
   [staterror[81], staterror[82], staterror[83], staterror[84]],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[36, 37, 38], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[954],
   [staterror[81], staterror[82], staterror[83], staterror[84]],
 )
 model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_700_1000_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_700_1000_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[39], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[943],
@@ -13920,13 +14073,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_0J_SR_VBF2J_
   normsys_interp_poly6_exp_products[955],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[1, 2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[956],
@@ -13941,13 +14095,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_0_3
   normsys_interp_poly6_exp_products[975],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[3, 4, 5, 6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200,
   normsys_interp_poly6_exp_products[958],
@@ -13973,13 +14128,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700
   normsys_interp_poly6_exp_products[961],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[8, 9], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200,
   normsys_interp_poly6_exp_products[962],
@@ -13995,13 +14151,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_gt1
   [staterror[85], staterror[86], staterror[87], staterror[88]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[10, 11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[977],
   [staterror[85], staterror[86], staterror[87], staterror[88]],
@@ -14012,13 +14169,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ZZ_SR_VBF2J_mJJ_gt1500_
   [staterror[85], staterror[86], staterror[87], staterror[88]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[964],
@@ -14030,49 +14188,53 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ddFakes_SR_VBF2J_mJJ_gt
   [staterror[85], staterror[86], staterror[87], staterror[88]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[13], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[965],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[14, 15, 16], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[966],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_120_200,
   normsys_interp_poly6_exp_products[967],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[968],
@@ -14083,25 +14245,27 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_VBF2J_
   normsys_interp_poly6_exp_products[969],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[19], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[970],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[20, 21], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[971],
@@ -14121,13 +14285,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_gt1
   normsys_interp_poly6_exp_products[981],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[22, 23, 24], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[982],
   [staterror[85], staterror[86], staterror[87], staterror[88]],
@@ -14138,26 +14303,28 @@ model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_VBF2J_mJJ_g
   [staterror[85], staterror[86], staterror[87], staterror[88]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[25], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[972],
   [staterror[85], staterror[86], staterror[87], staterror[88]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_gt1500_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[26, 27], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_mJJ_gt700_ptH_0_200
   .* normsys_interp_poly6_exp_products[973],
@@ -14426,13 +14593,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_100
   normsys_interp_poly6_exp_products[986],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[1, 2, 3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[987],
@@ -14453,37 +14621,40 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[4, 5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200,
   normsys_interp_poly6_exp_products[990],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[6], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200,
   normsys_interp_poly6_exp_products[991],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_Vgamma_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[7, 8, 9, 10], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1002],
   [staterror[89], staterror[90]],
@@ -14499,13 +14670,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ZZ_SR_VBF2J_mJJ_gt1500_
   [staterror[89], staterror[90]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_Ztt_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[992],
@@ -14547,25 +14719,27 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200
   normsys_interp_poly6_exp_products[995],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[13, 14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[996],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[15], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_gt300,
   normsys_interp_poly6_exp_products[997],
@@ -14576,11 +14750,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ggWW_SR_VBF2J_mJJ_gt150
   [staterror[89], staterror[90]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[16, 17], :][.row, .col],
+  max.(
+    model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_otherH_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[16, 17], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[1007],
 )
@@ -14601,13 +14778,14 @@ model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_ttbar_SR_VBF2J_mJJ_gt15
   [staterror[89], staterror[90]],
 )
 model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_wt_SR_VBF2J_mJJ_gt1500_ptH_gt200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_VBF2J_mJJ_gt1500_ptH_gt200_complete_ggFVBF_2jDF_histosys_shifts[[18], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_VBF_ptH_gt200
   .* normsys_interp_poly6_exp_products[999],
@@ -16999,13 +17177,14 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts = sub.(
   ),
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_EWWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_EWWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[1, 2, 3, 4, 5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1032],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
@@ -17016,13 +17195,14 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_0J_SR_ggF2J_ptH_0_200_o
   normsys_interp_poly6_exp_products[1010],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_1J_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[6, 7, 8, 9, 10, 11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_1J,
   normsys_interp_poly6_exp_products[1011],
@@ -17033,22 +17213,26 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_fwdH_SR_ggF2J_ptH_0_200
   normsys_interp_poly6_exp_products[1012],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[13, 14, 15, 16, 17, 18], :][.row, .col],
+  max.(
+    model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_0_350_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[13, 14, 15, 16, 17, 18], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[1033],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[19, 20, 21], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_0_200,
   normsys_interp_poly6_exp_products[1013],
@@ -17064,37 +17248,40 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_g
   normsys_interp_poly6_exp_products[1015],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[22, 23, 24, 25], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_700_ptH_0_200,
   normsys_interp_poly6_exp_products[1016],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[26, 27, 28, 29, 30, 31], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_700_1000_ptH_0_200,
   normsys_interp_poly6_exp_products[1017],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[32, 33, 34, 35, 36], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_0_200,
   normsys_interp_poly6_exp_products[1018],
@@ -17110,37 +17297,40 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_Vgamma_SR_ggF2J_ptH_0_200_overallS
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_WZ_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[37, 38, 39, 40, 41], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1035],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ZZ_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ZZ_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[42, 43], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1036],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_Ztt_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[44, 45, 46, 47], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_ggF_ptH_0_200
   .* normsys_interp_poly6_exp_products[1020],
@@ -17152,49 +17342,53 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ddFakes_SR_ggF2J_ptH_0_200_overall
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_0J_pTH_all_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[48, 49, 50, 51, 52, 53], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_0J,
   normsys_interp_poly6_exp_products[1021],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_0_60_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[54, 55, 56, 57, 58, 59, 60], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_000_060,
   normsys_interp_poly6_exp_products[1022],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_120_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[61, 62, 63], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_120_200,
   normsys_interp_poly6_exp_products[1023],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_1J_ptH_60_120_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[64, 65, 66, 67, 68, 69, 70, 71, 72], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_1J_ptH_060_120,
   normsys_interp_poly6_exp_products[1024],
@@ -17205,25 +17399,27 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_fwdH_SR_ggF2J_ptH_0_200_o
   normsys_interp_poly6_exp_products[1025],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ge2J_ptH_0_200_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[73, 74, 75, 76, 77, 78, 79, 80, 81, 82], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ge2J_ptH_000_200,
   normsys_interp_poly6_exp_products[1026],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[83, 84, 85, 86], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[1027],
@@ -17234,72 +17430,80 @@ model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggF_gg2H_ptH_gt300_SR_ggF2J_ptH_0_
   normsys_interp_poly6_exp_products[1028],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ggWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[87, 88, 89, 90], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1038],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_expected = mul.(
-  model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
-  .+ aggregate(
-    sum,
-    [.col],
-    model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[91, 92, 93, 94], :][.row, .col],
+  max.(
+    model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_otherH_SR_ggF2J_ptH_0_200_overallSyst_x_HistSyst_ggFVBF_2jDF_nominal
+    .+ aggregate(
+      sum,
+      [.col],
+      model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[91, 92, 93, 94], :][.row, .col],
+    ),
+    0.0,
   ),
   normsys_interp_poly6_exp_products[1039],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_qqWW_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[95, 96, 97, 98, 99], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_2jet_ggF_ptH_0_200
   .* normsys_interp_poly6_exp_products[1029],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_triboson_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[100], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1040],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_ttbar_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[101, 102, 103, 104, 105, 106, 107, 108, 109], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_ggF_ptH_0_200
   .* normsys_interp_poly6_exp_products[1030],
   [staterror[91], staterror[92], staterror[93], staterror[94], staterror[95], staterror[96]],
 )
 model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_wt_SR_ggF2J_ptH_0_200_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_0_200_complete_ggFVBF_2jDF_histosys_shifts[[110, 111, 112, 113], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_ggF_ptH_0_200
   .* normsys_interp_poly6_exp_products[1031],
@@ -17638,25 +17842,27 @@ model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_15
   normsys_interp_poly6_exp_products[1043],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1, 2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[1044],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3, 4], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_350_1000_ptH_gt200,
   normsys_interp_poly6_exp_products[1045],
@@ -17697,26 +17903,28 @@ model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_ZZ_SR_ggF2J_ptH_200_300_2jS
   [staterror[97], staterror[98], staterror[99], staterror[100]],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_Zll_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_Zll_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[5, 6], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1050],
   [staterror[97], staterror[98], staterror[99], staterror[100]],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_Ztt_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_Ztt_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1051],
@@ -17758,13 +17966,14 @@ model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_
   normsys_interp_poly6_exp_products[1055],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[8, 9, 10], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[1056],
@@ -17784,13 +17993,14 @@ model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_otherH_SR_ggF2J_ptH_200_300
   normsys_interp_poly6_exp_products[1068],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_qqWW_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_qqWW_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[11], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1058],
@@ -17808,13 +18018,14 @@ model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_ttbar_SR_ggF2J_ptH_200_300_
   [staterror[97], staterror[98], staterror[99], staterror[100]],
 )
 model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_wt_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_wt_SR_ggF2J_ptH_200_300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_200_300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1060],
@@ -18121,11 +18332,14 @@ model_SR_ggF2J_ptH_200_300_complete_ggFVBF_2jDF_otherH_SR_ggF2J_ptH_200_300_over
   normsys_interp_poly6_exp_products[1095],
 )
 model_SR_ggF2J_ptH_200_300_complete_ggFVBF_2jDF_qqWW_SR_ggF2J_ptH_200_300_overallSyst_x_StatUncert_ggFVBF_2jDF_expected = mul.(
-  hepphys.interp_poly6_lin.(
-    [89.8990249633789, 30.881759643554688, 19.98627471923828],
-    model_SR_ggF2J_ptH_200_300_complete_ggFVBF_2jDF_qqWW_SR_ggF2J_ptH_200_300_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal,
-    [93.05692291259766, 29.891292572021484, 17.818859100341797],
-    theo_ww_scale_2jggF,
+  max.(
+    hepphys.interp_poly6_lin.(
+      [89.8990249633789, 30.881759643554688, 19.98627471923828],
+      model_SR_ggF2J_ptH_200_300_complete_ggFVBF_2jDF_qqWW_SR_ggF2J_ptH_200_300_overallSyst_x_StatUncert_ggFVBF_2jDF_nominal,
+      [93.05692291259766, 29.891292572021484, 17.818859100341797],
+      theo_ww_scale_2jggF,
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1085],
@@ -18413,13 +18627,14 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[1], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_1000_1500_ptH_gt200,
   normsys_interp_poly6_exp_products[1098],
@@ -18445,13 +18660,14 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_pt
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[2], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_VBF_qq2Hqq_ge2J_mJJ_gt1500_ptH_gt200,
   normsys_interp_poly6_exp_products[1100],
@@ -18462,50 +18678,54 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_Vgamma_SR_ggF2J_ptH_gt300_2jS
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_WZ_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_WZ_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[3], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1112],
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ZZ_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ZZ_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[4, 5], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* normsys_interp_poly6_exp_products[1113],
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_Zll_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_Zll_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[6, 7], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Zll_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1101],
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_Ztt_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_Ztt_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[8], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_Ztt_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1102],
@@ -18547,25 +18767,27 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ge2J_ptH_0_200_SR_gg
   normsys_interp_poly6_exp_products[5],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_200_300_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[9, 10], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_200_300,
   normsys_interp_poly6_exp_products[1104],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_gt300_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ggF_gg2H_ptH_gt300_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_HistSyst_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[11, 12], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* mu_ggF_gg2H_ptH_gt300,
   normsys_interp_poly6_exp_products[1105],
@@ -18580,13 +18802,14 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_otherH_SR_ggF2J_ptH_gt300_2jS
   normsys_interp_poly6_exp_products[1116],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_qqWW_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_qqWW_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[13, 14], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_WW_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1106],
@@ -18598,26 +18821,28 @@ model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_triboson_SR_ggF2J_ptH_gt300_2
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ttbar_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_ttbar_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[15], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1107],
   [staterror[104], staterror[105]],
 )
 model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_wt_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_expected = mul.(
-  (
+  max.(
     model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_wt_SR_ggF2J_ptH_gt300_2jSF_overallSyst_x_StatUncert_ggFVBF_2jSF_nominal
     .+ aggregate(
       sum,
       [.col],
       model_SR_ggF2J_ptH_gt300_2jSF_complete_ggFVBF_2jSF_histosys_shifts[[16, 17], :][.row, .col],
-    )
+    ),
+    0.0,
   )
   .* ATLAS_norm_top_2jet_ggF_ptH_gt200
   .* normsys_interp_poly6_exp_products[1108],
