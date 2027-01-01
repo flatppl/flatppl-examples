@@ -50,12 +50,13 @@ Asimov counts or fitted snapshots enter the model.
 The converter batches all 55 HistFactory regions and builds auxiliary measurements. The latter
 constrain 473 shared systematic shifts and 121 simulation-statistics factors. Each factor multiplies
 the bin expectations of the affected samples. The Poisson auxiliary scales come from the template
-errors.
+errors. As in ROOT, add each sample’s shape shifts to its nominal yield and set negative bin
+contents to zero before multiplying by the rate factors. The fitted signal strengths may be negative.
 
 Download `likelihood-stxs-xs.json` from the linked resource. Keep the observed likelihood, the
 channel distributions it names and their bin counts. FlatPPL reconstructs the constraints from the
 channel modifiers. The output below uses
-[flatppl-rust `12e9601e`](https://github.com/flatppl/flatppl-rust/commit/12e9601e3348ddad3c35144039a4bb0d7b7ad5c1)
+[flatppl-rust `5a722a3c`](https://github.com/flatppl/flatppl-rust/commit/5a722a3cbf600ede8e8bb10082aea6baaff9ad3c)
 with the `hs3` feature.
 
 ```sh
